@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
 const config = window.ILM_SUPABASE_CONFIG || {};
 const configured = Boolean(config.url && config.anonKey);
@@ -365,6 +365,25 @@ const cloud = {
       ? await client.from('post_reactions').delete().eq('post_id', postId).eq('user_id', currentUser.id)
       : await client.from('post_reactions').upsert({ post_id: postId, user_id: currentUser.id, kind }, { onConflict: 'post_id,user_id' });
     if (result.error) throw result.error;
+  },
+  async isCommunityModerator() {
+    if (!client || !currentUser) return false;
+    const result = await client.from('community_moderators').select('user_id').eq('user_id', currentUser.id).maybeSingle();
+    if (result.error) throw result.error;
+    return Boolean(result.data);
+  },
+  async dailyQuoteCandidates() {
+    if (!client || !currentUser) return [];
+    const result = await client.rpc('daily_quote_candidates');
+    if (result.error) throw result.error;
+    return result.data || [];
+  },
+  async reviewDailyQuote(postId, status, moderatorNote = '') {
+    if (!client || !currentUser) throw new Error('Admin akkaunti kerak.');
+    if (!['approved','rejected','featured'].includes(status)) throw new Error('Noto‘g‘ri holat.');
+    const result = await client.from('community_posts').update({ status, moderator_note: String(moderatorNote).slice(0,500), featured_at: status === 'featured' ? new Date().toISOString() : null }).eq('id', postId).select('*').single();
+    if (result.error) throw result.error;
+    return result.data;
   },
   async commentOnPost(postId, body) {
     if (!client || !currentUser) throw new Error('Izoh qoldirish uchun akkauntga kiring.');
