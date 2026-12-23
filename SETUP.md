@@ -85,6 +85,8 @@ Bot har bir a'zoga o'zi tanlagan vaqtda (Profil → Kunlik eslatma) eslatma va o
 4. Worker manzilini (`https://ilm-yolida-cron.<sizning-nomingiz>.workers.dev`) brauzerda bir marta oching. `next_run` chiqsa, zanjir ishga tushdi; keyin `last` ichida `"status":"200"` ko'rinadi.
 5. Tekshirish: eslatma vaqtini 10 daqiqa keyinga qo'ying va kuting. Eslatma faqat botga bir marta /start yozgan a'zolarga boradi.
 
+Bazani yangilash: yangi versiyada qo'shilgan ustunlar `migrations/` papkasida. Mavjud bazaga D1 → Console orqali bir marta ishga tushiriladi (002 allaqachon 2026-12-24 da qo'llangan).
+
 ## 10-qadam. Tekshirish
 
 - Kanal a'zosi bo'lmagan odam ilovani ochsa, "Avval kanalga a'zo bo'ling" degan oyna chiqadi.
@@ -95,6 +97,10 @@ Bot har bir a'zoga o'zi tanlagan vaqtda (Profil → Kunlik eslatma) eslatma va o
 
 ## Ilovada nimalar bor
 
+- **Birinchi kirish va ➕ tugmasi:** yangi a'zoga 3 ta qisqa tanishtiruv ekrani chiqadi (Profil → «Ilova qanday ishlaydi» orqali qayta ko'rish mumkin). Pastdagi ➕ tugmasi bilan istalgan joydan bugungi betlar, kitob, yozuv yoki video qo'shiladi. Lentada «Boshlash uchun 3 qadam» kartasi bor.
+- **Kitob progressi va «Shu kitobni kim o'qiyapti»:** kitobga jami betlar va hozirgi betni yozasiz, foiz chizig'i chiqadi; oxirgi betga yetsa kitob o'zi «tugatdim» bo'ladi. Kitob nomini bossangiz, shu kitobni o'qiyotgan a'zolar va ularning ochiq yozuvlari ko'rinadi.
+- **Qidiruv:** O'rganganlarim tepasida o'z yozuvlaringiz bo'yicha qidiruv.
+- **Haftalik eng faollar (admin):** Profil → Admin paneli. Oxirgi 7 kun natijasi tayyor post bo'lib chiqadi, kanalga faqat siz bosganingizda ketadi; faqat roziligi bor a'zolar nomi yoziladi.
 - **Lenta:** obuna bo'lganlaringizning ochiq yozuvlari yoki "Hammasi". Yurakcha (qizil kitob) va izohlar.
 - **O'rganganlarim:** kunlik o'qilgan betlar va ketma-ketlik (bugun yoki kecha uchun), kitob qo'shish (nomi, muallifi, muqova rasmi), iqtibos / xulosa / eslatma, har biri shaxsiy yoki ochiq. Iqtibosdan poster yasash: story'ga ulashish yoki bot orqali rasm olish.
 - **Mavzu teglari:** yozuvga `sabr, shukr` kabi teglar qo'shiladi (matndagi #teglar ham olinadi). Tegni bossangiz, shu mavzudagi barcha kitob va video yozuvlaringiz, hamda a'zolarning ochiq yozuvlari bitta sahifada chiqadi.
@@ -102,7 +108,7 @@ Bot har bir a'zoga o'zi tanlagan vaqtda (Profil → Kunlik eslatma) eslatma va o
 - **O'qish hamrohi:** bitta a'zoni hamroh qilib olasiz, bir-biringizning oxirgi 7 kunlik o'qishingiz va ketma-ketligingizni ko'rasiz, kuniga bir marta "turtib qo'yish" mumkin.
 - **Kunlik eslatma va takrorlash:** har kim vaqtini o'zi tanlaydi; bot eslatma va o'z yozuvlaridan birini yuboradi (avval eng uzoq takrorlanmaganlari).
 - **Yillik "Ilm yo'lim" hisoboti:** yil bo'yi betlar, kunlar, kitoblar, yozuvlar, mavzular va sevimli iqtibos bitta story rasmida.
-- **Video:** YouTube havolasini qo'shing, video ilova ichida o'ynaydi. "Shu joyda yozish" videoni to'xtatadi va yozuvga vaqt belgisi qo'yadi. Vaqt belgisini bossangiz, video o'sha joydan davom etadi.
+- **Video** (O'rganganlarim → «Video va podkastlar»): YouTube havolasini qo'shing, video ilova ichida o'ynaydi. "Shu joyda yozish" videoni to'xtatadi va yozuvga vaqt belgisi qo'yadi. Vaqt belgisini bossangiz, video o'sha joydan davom etadi.
 - **Chellenj:** admin o'qish chellenji yaratadi (nomi, kitob, necha kun, kuniga necha bet, boshlanish sanasi, sovg'a), reyting, kanalda e'lon qilish. Shaxsiy maqsadlar ham bor.
 - **Profil:** nishonlar, a'zolar ro'yxati va obuna, kanalga uzatishga rozilik belgisi, til (O'zbek / English).
 - **Admin:** rozilik bergan a'zoning ochiq yozuvini muallif nomi bilan kanalga uzatish, nojo'ya yozuv yoki izohni o'chirish.

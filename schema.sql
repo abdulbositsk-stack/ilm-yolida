@@ -31,9 +31,13 @@ CREATE TABLE IF NOT EXISTS books (
   cover TEXT DEFAULT '',             -- kichik JPEG (data:image/jpeg;base64,...)
   status TEXT DEFAULT 'reading',     -- reading | done
   done_at INTEGER,
-  created_at INTEGER NOT NULL
+  created_at INTEGER NOT NULL,
+  total_pages INTEGER DEFAULT 0,     -- kitobdagi jami betlar (0 = noma'lum)
+  cur_page INTEGER DEFAULT 0,        -- hozir qaysi betda
+  bkey TEXT                          -- "shu kitobni kim o'qiyapti" uchun nomning soddalashgan ko'rinishi
 );
 CREATE INDEX IF NOT EXISTS books_user ON books(user_id);
+CREATE INDEX IF NOT EXISTS books_bkey ON books(bkey);
 CREATE TABLE IF NOT EXISTS videos (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL,

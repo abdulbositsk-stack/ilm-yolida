@@ -185,8 +185,12 @@ on('GET', '/feed', async (c) => {
 
 on('GET', '/library', async (c) => {
   const db = c.env.DB, uid = c.user.id;
+  const nokey = await db.prepare('SELECT id,title FROM books WHERE user_id=? AND bkey IS NULL').bind(uid).all();
+  if (nokey.results.length) await db.batch(nokey.results.map((x) => db.prepare('UPDATE books SET bkey=? WHERE id=?').bind(bookKey(x.title), x.id)));
   const [b, v, n] = await db.batch([
-    db.prepare('SELECT id,title,author,cover,status,done_at,created_at FROM books WHERE user_id=? ORDER BY id DESC').bind(uid),
+    db.prepare(`SELECT id,title,author,cover,status,done_at,created_at,total_pages,cur_page,
+      (SELECT COUNT(DISTINCT b2.user_id) FROM books b2 WHERE b2.bkey=books.bkey AND b2.bkey<>'' AND b2.user_id<>?1) AS peers
+      FROM books WHERE user_id=?1 ORDER BY id DESC`).bind(uid),
     db.prepare('SELECT id,yt_id,title,created_at FROM videos WHERE user_id=? ORDER BY id DESC').bind(uid),
     db.prepare(NOTE_SELECT + ' WHERE n.user_id=?1 ORDER BY n.id DESC').bind(uid),
   ]);
@@ -211,11 +215,19 @@ on('POST', '/reads', async (c) => {
 
 // --- Kitoblar ---
 function coverOk(cv) { return cv === '' || (cv.length <= 200000 && COVER_RE.test(cv)); }
+// Bir xil kitobni topish uchun nomni soddalashtiramiz: «O'tkan kunlar» -> "otkankunlar"
+export function bookKey(title) {
+  return String(title || '').toLocaleLowerCase('uz').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[ʻʼ‘’`'"«»]/g, '').replace(/[^\p{L}\p{N}]+/gu, '').slice(0, 80);
+}
+const pagesNum = (v, max = 20000) => { const n = int(v); return n === null ? null : Math.max(0, Math.min(max, n)); };
 on('POST', '/books', async (c) => {
   const title = str(c.body.title, 200), author = str(c.body.author, 200), cover = String(c.body.cover || '');
   if (!title) return err('title');
   if (!coverOk(cover)) return err('cover');
-  const r = await c.env.DB.prepare('INSERT INTO books (user_id,title,author,cover,status,created_at) VALUES (?,?,?,?,?,?)').bind(c.user.id, title, author, cover, 'reading', now()).run();
+  const total = pagesNum(c.body.total_pages) || 0;
+  const r = await c.env.DB.prepare('INSERT INTO books (user_id,title,author,cover,status,created_at,total_pages,cur_page,bkey) VALUES (?,?,?,?,?,?,?,?,?)')
+    .bind(c.user.id, title, author, cover, 'reading', now(), total, 0, bookKey(title)).run();
   return json({ id: r.meta.last_row_id });
 });
 on('PATCH', '/books/:id', async (c) => {
@@ -225,10 +237,18 @@ on('PATCH', '/books/:id', async (c) => {
   const author = 'author' in c.body ? str(c.body.author, 200) : b.author;
   const cover = 'cover' in c.body ? String(c.body.cover || '') : b.cover;
   if (!coverOk(cover)) return err('cover');
-  const status = c.body.status === 'done' ? 'done' : c.body.status === 'reading' ? 'reading' : b.status;
+  const total = 'total_pages' in c.body ? (pagesNum(c.body.total_pages) || 0) : (b.total_pages || 0);
+  let cur = 'cur_page' in c.body ? (pagesNum(c.body.cur_page) || 0) : (b.cur_page || 0);
+  if (total && cur > total) cur = total;
+  let status = c.body.status === 'done' ? 'done' : c.body.status === 'reading' ? 'reading' : b.status;
+  // Oxirgi betga yetsa, kitob o'zi "tugatdim" bo'ladi (xohlasa "Qayta o'qiyapman" bilan qaytaradi)
+  let autoDone = false;
+  if (!('status' in c.body) && 'cur_page' in c.body && total && cur >= total && status !== 'done') { status = 'done'; autoDone = true; }
+  if (c.body.status === 'reading' && total && cur >= total) cur = 0;
   const doneAt = status === 'done' ? (b.done_at || now()) : null;
-  await c.env.DB.prepare('UPDATE books SET title=?,author=?,cover=?,status=?,done_at=? WHERE id=?').bind(title, author, cover, status, doneAt, b.id).run();
-  return json({ ok: true });
+  await c.env.DB.prepare('UPDATE books SET title=?,author=?,cover=?,status=?,done_at=?,total_pages=?,cur_page=?,bkey=? WHERE id=?')
+    .bind(title, author, cover, status, doneAt, total, cur, bookKey(title), b.id).run();
+  return json({ ok: true, status, cur_page: cur, total_pages: total, auto_done: autoDone });
 });
 async function deleteNotesWhere(db, where, arg) {
   await db.batch([
@@ -244,6 +264,26 @@ on('DELETE', '/books/:id', async (c) => {
   await deleteNotesWhere(c.env.DB, 'book_id=?', b.id);
   await c.env.DB.prepare('DELETE FROM books WHERE id=?').bind(b.id).run();
   return json({ ok: true });
+});
+
+// --- Kitob sahifasi: shu kitobni kim o'qiyapti ---
+on('GET', '/book/:id', async (c) => {
+  const db = c.env.DB, uid = c.user.id;
+  const b = await db.prepare('SELECT b.*, u.name FROM books b JOIN users u ON u.id=b.user_id WHERE b.id=?').bind(c.p.id).first();
+  if (!b) return err('not_found', 404);
+  const key = b.bkey || bookKey(b.title);
+  const [rd, ns, mine] = await db.batch([
+    db.prepare(`SELECT b.user_id, b.status, b.cur_page, b.total_pages, u.name, u.username, u.photo_url
+      FROM books b JOIN users u ON u.id=b.user_id WHERE b.bkey=?1 AND b.bkey<>'' GROUP BY b.user_id ORDER BY (b.status='reading') DESC, b.id DESC LIMIT 60`).bind(key),
+    db.prepare(NOTE_SELECT + ` WHERE n.public=1 AND n.book_id IN (SELECT id FROM books WHERE bkey=?2 AND bkey<>'') ORDER BY n.id DESC LIMIT 50`).bind(uid, key),
+    db.prepare('SELECT id FROM books WHERE user_id=? AND bkey=? LIMIT 1').bind(uid, key),
+  ]);
+  return json({
+    book: { id: b.id, title: b.title, author: b.author, cover: b.cover },
+    my_book_id: mine.results[0] ? mine.results[0].id : null,
+    readers: rd.results.map((r) => ({ user: { id: r.user_id, name: r.name, username: r.username, photo: r.photo_url }, status: r.status, cur_page: r.cur_page || 0, total_pages: r.total_pages || 0 })),
+    notes: ns.results.map(noteOut),
+  });
 });
 
 // --- Videolar ---
@@ -771,6 +811,49 @@ on('GET', '/admin/status', async (c) => {
     webhook_url: wh.ok ? wh.result.url || '' : '', pending: wh.ok ? wh.result.pending_update_count : 0,
     expected_url: c.url.origin + '/api/bot', bot: me.ok ? me.result.username : '', users: users.k, channel: channelId(c.env),
   });
+});
+// Admin: haftalik eng faollar (oxirgi 7 kun). Kanalda faqat roziligi bor a'zolar nomi chiqadi.
+async function weekly(c) {
+  const db = c.env.DB, to = c.today, from = addDays(c.today, -6);
+  const [pg, nt, tot] = await db.batch([
+    db.prepare(`SELECT r.user_id, u.name, u.consent, SUM(r.pages) AS pages, COUNT(*) AS days FROM reads r JOIN users u ON u.id=r.user_id
+      WHERE r.day>=?1 AND r.day<=?2 AND r.pages>0 GROUP BY r.user_id ORDER BY pages DESC LIMIT 40`).bind(from, to),
+    db.prepare(`SELECT n.user_id, u.name, u.consent, COUNT(*) AS k FROM notes n JOIN users u ON u.id=n.user_id
+      WHERE n.public=1 AND n.created_at>=?1 GROUP BY n.user_id ORDER BY k DESC LIMIT 40`).bind(Date.parse(from + 'T00:00:00Z') / 1000 - 5 * 3600),
+    db.prepare(`SELECT COALESCE(SUM(pages),0) AS pages, COUNT(DISTINCT user_id) AS readers FROM reads WHERE day>=?1 AND day<=?2 AND pages>0`).bind(from, to),
+  ]);
+  const ok = (r) => !!r.consent;
+  return {
+    from, to, total_pages: tot.results[0].pages, readers: tot.results[0].readers,
+    top_pages: pg.results.filter(ok).slice(0, 5).map((r) => ({ name: r.name, pages: r.pages, days: r.days })),
+    top_notes: nt.results.filter(ok).slice(0, 3).map((r) => ({ name: r.name, k: r.k })),
+    hidden: new Set([...pg.results, ...nt.results].filter((r) => !ok(r)).map((r) => r.user_id)).size,
+  };
+}
+function weeklyText(w, bot) {
+  const medal = ['🥇', '🥈', '🥉', '4.', '5.'];
+  const L = [`🏆 <b>Haftaning eng faol o'quvchilari</b>`, `${w.from} — ${w.to}`, ''];
+  L.push(`📖 Jamoa bu hafta <b>${w.total_pages}</b> bet o'qidi (${w.readers} kishi).`);
+  if (w.top_pages.length) { L.push('', "<b>Eng ko'p o'qiganlar:</b>"); w.top_pages.forEach((r, i) => L.push(`${medal[i]} ${escHtml(r.name)} — ${r.pages} bet, ${r.days} kun`)); }
+  if (w.top_notes.length) { L.push('', "<b>Eng ko'p ulashganlar:</b>"); w.top_notes.forEach((r) => L.push(`✍️ ${escHtml(r.name)} — ${r.k} ta yozuv`)); }
+  L.push('', "Siz ham qo'shiling: kunlik betlaringizni belgilang 👇");
+  return L.join('\n');
+}
+on('GET', '/admin/weekly', async (c) => {
+  if (!c.isAdmin) return err('forbidden', 403);
+  const w = await weekly(c);
+  return json({ ...w, text: weeklyText(w, botUsername(c.env)) });
+});
+on('POST', '/admin/weekly/send', async (c) => {
+  if (!c.isAdmin) return err('forbidden', 403);
+  const w = await weekly(c);
+  if (!w.top_pages.length && !w.top_notes.length) return err('empty');
+  const j = await tg(c.env, 'sendMessage', {
+    chat_id: channelId(c.env), text: weeklyText(w, botUsername(c.env)), parse_mode: 'HTML',
+    reply_markup: { inline_keyboard: [[{ text: '📲 Ilovani ochish', url: `https://t.me/${botUsername(c.env)}?start=app` }]] },
+  });
+  if (!j.ok) return json({ error: 'telegram', detail: j.description || '' }, 502);
+  return json({ ok: true });
 });
 on('POST', '/admin/setup', async (c) => {
   if (!c.isAdmin) return err('forbidden', 403);

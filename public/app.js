@@ -15,7 +15,7 @@ const BOT_URL = 'https://t.me/ilmm_yolidabot';
 const T = {
   tagline: ["Tingla, o'qi, yoz, ulash", 'Listen, read, write, share'],
   st_streak: ['kun ketma-ket', 'day streak'], st_books: ['kitob tugatildi', 'books finished'], st_notes: ['yozuv', 'notes'],
-  tab_feed: ['Lenta', 'Feed'], tab_mine: ["O'rganganlarim", 'My learnings'], tab_watch: ['Video', 'Video'], tab_ch: ['Chellenj', 'Challenges'], tab_me: ['Profil', 'Profile'],
+  tab_feed: ['Lenta', 'Feed'], tab_mine: ["O'rganganlarim", 'My learnings'], tab_ch: ['Chellenj', 'Challenges'], tab_me: ['Profil', 'Profile'],
   feed_following: ['Obunalarim', 'Following'], feed_all: ['Hammasi', 'Everyone'],
   feed_empty: ["Hali hech narsa yo'q. \"Hammasi\" bo'limida a'zolar yozuvlarini ko'ring va yoqqanlariga obuna bo'ling.", 'Nothing yet. Open "Everyone" to see members\' notes and follow the ones you like.'],
   more: ["Yana ko'rsatish", 'Show more'],
@@ -52,7 +52,7 @@ const T = {
   goals: ['Shaxsiy maqsadlar', 'Personal goals'], g_streak: ["30 kun ketma-ket o'qish", 'Read 30 days in a row'], g_month: ['Bu oy 4 kitob', '4 books this month'],
   my_profile: ['Profilim', 'My profile'], bio_ph: ["O'zingiz haqingizda bir jumla", 'A line about yourself'],
   prof_counts: ['{0} ochiq yozuv · {1} obunachi · {2} obuna', '{0} public notes · {1} followers · {2} following'],
-  consent: ['Admin ochiq yozuvlarimni nomim bilan kanalga uzatishi mumkin', 'The admin may post my public notes to the channel under my name'],
+  consent: ["Admin ochiq yozuvlarimni va haftalik o'qish natijamni nomim bilan kanalga chiqarishi mumkin", 'The admin may post my public notes and my weekly reading results to the channel under my name'],
   badges: ['Nishonlar', 'Badges'], members: ["A'zolar", 'Members'], search: ['Ism bo\'yicha qidirish', 'Search by name'],
   follow: ["Obuna bo'lish", 'Follow'], following: ["Obunasiz ✓", 'Following ✓'], no_members: ["Hali boshqa a'zo yo'q.", 'No other members yet.'],
   back: ['← Orqaga', '← Back'], user_notes: ['Ochiq yozuvlari', 'Public notes'], no_pub: ["Hali ochiq yozuv yo'q.", 'No public notes yet.'],
@@ -96,6 +96,31 @@ const T = {
   r_pages: ['bet o\'qildi', 'pages read'], r_days: ['kun o\'qildi', 'reading days'], r_streak: ['eng uzun ketma-ketlik', 'longest streak'], r_books: ['kitob tugatildi', 'books finished'],
   r_quotes: ['iqtibos', 'quotes'], r_summ: ['xulosa', 'summaries'], r_notes: ['eslatma', 'notes'], r_voice: ['ovozli xulosa', 'voice summaries'], r_vids: ['podkast/video', 'podcasts/videos'], r_hearts: ['yurakcha olindi', 'hearts received'],
   r_topics: ['Eng ko\'p mavzular', 'Top topics'], r_quote: ['Eng sevimli iqtibos', 'Favourite quote'],
+  seg_books: ['📖 Kitoblar', '📖 Books'], seg_video: ['🎧 Video va podkastlar', '🎧 Videos & podcasts'],
+  plus: ["Qo'shish", 'Add'], sh_title: ['Nima qilamiz?', 'What would you like to do?'],
+  sh_pages: ["📖 Bugun o'qigan betlarim", '📖 Pages I read today'], sh_book: ["➕ Yangi kitob qo'shish", '➕ Add a new book'],
+  sh_note: ['✍️ Iqtibos yoki xulosa yozish', '✍️ Write a quote or summary'], sh_video: ["🎧 YouTube video yoki podkast qo'shish", '🎧 Add a YouTube video or podcast'],
+  sh_pick: ['Qaysi kitob yoki video haqida?', 'About which book or video?'], sh_nosrc: ["Avval kitob yoki video qo'shing, keyin u haqida yozasiz.", 'Add a book or video first, then write about it.'],
+  total_pages: ['Jami betlar soni (ixtiyoriy)', 'Total pages (optional)'], books_visible: ["Kitoblaringiz nomi boshqa a'zolarga «Shu kitobni kim o'qiyapti» bo'limida ko'rinadi.", 'Your book titles are visible to other members under "Who is reading this".'],
+  prog: ['{0} / {1} bet · {2}%', '{0} / {1} pages · {2}%'], prog_nototal: ['{0}-betdaman', 'On page {0}'], prog_set: ['Qaysi betdasiz?', 'Which page are you on?'],
+  prog_btn: ['📍 Betni belgilash', '📍 Update page'], cur_page: ['Hozirgi bet', 'Current page'], prog_done: ["Tabriklayman, kitobni tugatdingiz! 🎉", 'Congratulations, you finished the book! 🎉'],
+  peers: ["👥 Yana {0} kishi o'qiyapti", '👥 {0} more reading'], book_page: ['Kitob sahifasi', 'Book page'],
+  readers: ["Shu kitobni o'qiyotganlar", 'Who is reading this'], readers_none: ["Hozircha faqat siz o'qiyapsiz.", "You're the only reader so far."],
+  book_notes: ["A'zolarning ochiq yozuvlari", "Members' public notes"], book_notes_none: ["Bu kitob haqida hali ochiq yozuv yo'q.", 'No public notes on this book yet.'],
+  me_too: ["Men ham o'qiyman", "I'm reading it too"], me_too_ok: ["Kitob O'rganganlarimga qo'shildi", 'Book added to My learnings'], open_mine: ["O'rganganlarimda ochish", 'Open in My learnings'],
+  search_ph: ['🔎 Yozuvlarimdan qidirish', '🔎 Search my notes'], search_none: ["Hech narsa topilmadi.", 'Nothing found.'], search_n: ['{0} ta yozuv topildi', '{0} notes found'],
+  gs_title: ['Boshlash uchun 3 qadam', '3 steps to get started'], gs_book: ["Birinchi kitobingizni qo'shing", 'Add your first book'],
+  gs_pages: ["Bugun o'qigan betlaringizni belgilang", "Log today's pages"], gs_note: ['Birinchi iqtibos yoki xulosani yozing', 'Write your first quote or summary'], gs_hide: ['Yashirish', 'Hide'],
+  feed_go_all: ["A'zolar yozuvlarini ko'rish", "See members' notes"], first_note_btn: ['Birinchi yozuvimni yozish', 'Write my first note'],
+  no_ch_user: ["Hozircha chellenj yo'q. Admin yangi chellenj e'lon qilganda shu yerda chiqadi va qo'shilish tugmasi paydo bo'ladi.", 'No challenges yet. When the admin starts one, it appears here with a Join button.'],
+  how: ['❓ Ilova qanday ishlaydi', '❓ How the app works'],
+  i1_t: ["Ilm yo'lidaga xush kelibsiz!", "Welcome to Ilm yo'lida!"], i1_d: ["Bu kanal a'zolarining o'qish daftari: kitoblar, podkastlar va ulardan olgan ilmingiz bir joyda saqlanadi.", 'A reading notebook for channel members: your books, podcasts and what you learn from them, all in one place.'],
+  i2_t: ["Har kuni bir oz o'qing", 'Read a little every day'], i2_d: ["Pastdagi ➕ tugmasi bilan kitob qo'shing va bugun necha bet o'qiganingizni belgilang. Ketma-ket kunlar 🔥 sizni ruhlantiradi, bot esa eslatib turadi.", 'Use the ➕ button to add a book and log how many pages you read today. Your 🔥 streak keeps you going, and the bot reminds you.'],
+  i3_t: ['Yozing va ulashing', 'Write and share'], i3_d: ["Yoqqan iqtibos va xulosalarni yozing. «Ochiq» qilsangiz, a'zolar Lentada ko'radi, qizil kitob-yurakcha bosadi va izoh yozadi.", 'Save quotes and summaries you like. Make them public and members see them in the Feed, tap the red book-heart and comment.'],
+  next: ['Keyingisi', 'Next'], skip: ["O'tkazib yuborish", 'Skip'], start: ['Boshladik!', "Let's start!"],
+  weekly: ['🏆 Haftalik eng faollar', '🏆 Most active this week'], weekly_d: ["Oxirgi 7 kun natijasi kanal uchun tayyor post bo'lib chiqadi. Kanalga faqat siz bosganingizda yuboriladi. Faqat roziligi bor a'zolar nomi chiqadi.", "A ready post with the last 7 days' results. It goes to the channel only when you tap send. Only members who consented are named."],
+  weekly_show: ["Postni ko'rish", 'Preview the post'], weekly_send: ['Kanalga yuborish', 'Send to channel'], weekly_hidden: ["{0} a'zo roziligi yo'qligi uchun ro'yxatga kirmadi.", '{0} members are left out because they have not consented.'],
+  weekly_empty: ["Bu hafta ro'yxatga kiradigan natija yo'q.", 'No results to list this week.'], confirm_weekly: ["Haftalik natija kanalga chiqadi. Yuboraymi?", "This week's results will be posted to the channel. Send it?"],
   b_streak_30: ['30 kun ketma-ket', '30-day streak'], b_listener: ['Tinglovchi', 'Listener'], b_challenge: ['Chellenj g\'olibi', 'Challenge finisher'],
 };
 const BADGE_ICON = { first_note: '✍️', notes_10: '📝', notes_50: '🖋️', first_book: '📗', books_5: '📚', streak_7: '🔥', streak_30: '🏆', listener: '🎧', challenge: '🎯' };
@@ -107,7 +132,7 @@ const S = {
   tab: 'feed', me: null, admin: false, stats: null,
   feed: { scope: 'following', items: [], more: false, loaded: false },
   lib: null, reads: null, chs: null, users: null, q: '', prof: null, adminInfo: null,
-  open: null, cm: {}, vid: null, temp: null, form: {}, readDay: 'today',
+  open: null, cm: {}, vid: null, temp: null, form: {}, readDay: 'today', seg: 'books', nq: '', bookPage: null, sheet: null, weekly: null,
 };
 
 // ---------- Telegram yordamchilari ----------
@@ -152,7 +177,7 @@ const avatar = (u, big) => u.photo || u.photo_url
 const kindName = (k) => t('k_' + k);
 function srcLine(n) {
   const parts = [(n.voice ? '🎙 ' : '') + kindName(n.kind)];
-  if (n.book) parts.push('📖 ' + esc(n.book.title) + (n.book.author ? ' — ' + esc(n.book.author) : ''));
+  if (n.book) parts.push(`📖 <button class="link" data-a="book" data-id="${n.book.id}">${esc(n.book.title)}</button>` + (n.book.author ? ' — ' + esc(n.book.author) : ''));
   if (n.video) parts.push(`🎧 ${esc(n.video.title)} · <button class="link" data-a="play" data-yt="${esc(n.video.yt)}" data-ts="${n.ts || 0}" data-title="${esc(n.video.title)}" data-vid="${n.user.id === (S.me && S.me.id) ? n.video.id : ''}">▶ ${fmtTs(n.ts)}</button>`);
   if (n.page) parts.push(t('page', esc(n.page)));
   return parts.join(' · ');
@@ -256,12 +281,32 @@ function tagView() {
 
 // ---------- Ko'rinishlar ----------
 const views = {};
+const emptyBox = (msg, btns) => `<div class="card center empty"><p class="mut">${msg}</p>${btns ? `<div class="row" style="justify-content:center">${btns}</div>` : ''}</div>`;
+const pct = (b) => b.total_pages ? Math.min(100, Math.round(((b.cur_page || 0) / b.total_pages) * 100)) : 0;
+function progHtml(b) {
+  const open = S.open === 'p' + b.id;
+  const line = b.total_pages ? `<div class="bar"><i style="width:${pct(b)}%"></i></div><div class="mut">${t('prog', b.cur_page || 0, b.total_pages, pct(b))}</div>`
+    : (b.cur_page ? `<div class="mut" style="margin-top:6px">${t('prog_nototal', b.cur_page)}</div>` : '');
+  const form = open ? `<div class="row" style="margin-top:6px"><input id="pc${b.id}" inputmode="numeric" placeholder="${t('cur_page')}" value="${b.cur_page || ''}" class="grow">
+    <input id="pt${b.id}" inputmode="numeric" placeholder="${t('total_pages').replace(/ \(.*\)/, '')}" value="${b.total_pages || ''}" class="grow">
+    <button class="s" style="margin-top:8px" data-a="psave" data-id="${b.id}">${t('save')}</button></div>` : '';
+  return line + form;
+}
 
+// Yangi a'zo uchun "Boshlash uchun 3 qadam" kartasi
+function startCard() {
+  const st = S.stats;
+  if (!st || localStorage.getItem('iy_gs') === '1') return '';
+  const steps = [['book', st.books > 0, 'gs_book'], ['pages', (st.best || 0) > 0, 'gs_pages'], ['note', st.notes > 0, 'gs_note']];
+  if (steps.every((x) => x[1])) return '';
+  return `<div class="card warn"><div class="row sp"><h3>${t('gs_title')}</h3><button class="x" data-a="gshide">${t('gs_hide')}</button></div>
+  ${steps.map(([k, done, label], i) => `<button class="step${done ? ' done' : ''}" data-a="sheet" data-v="${k}" ${done ? 'disabled' : ''}><b>${done ? '✓' : i + 1}</b>${t(label)}</button>`).join('')}</div>`;
+}
 views.feed = () => {
   const f = S.feed;
-  return `<h2>${t('tab_feed')}</h2>
+  return `<h2>${t('tab_feed')}</h2>${startCard()}
   <div class="seg"><button data-a="scope" data-v="following" aria-pressed="${f.scope === 'following'}">${t('feed_following')}</button><button data-a="scope" data-v="all" aria-pressed="${f.scope === 'all'}">${t('feed_all')}</button></div>
-  ${!f.loaded ? `<div class="card mut">${t('loading')}</div>` : f.items.length ? f.items.map(postCard).join('') + (f.more ? `<button class="g" style="width:100%" data-a="feedmore">${t('more')}</button>` : '') : `<div class="card mut">${t('feed_empty')}</div>`}`;
+  ${!f.loaded ? `<div class="card mut">${t('loading')}</div>` : f.items.length ? f.items.map(postCard).join('') + (f.more ? `<button class="g" style="width:100%" data-a="feedmore">${t('more')}</button>` : '') : emptyBox(t('feed_empty'), (f.scope === 'following' ? `<button class="g s" data-a="scope" data-v="all">${t('feed_go_all')}</button>` : '') + `<button class="s" data-a="sheet" data-v="note">${t('first_note_btn')}</button>`)}`;
 };
 
 function readCard() {
@@ -278,27 +323,61 @@ function readCard() {
   ${rmap.get(today) ? `<div class="mut" style="margin-top:6px">${t('read_n', rmap.get(today))}</div>` : ''}</div>`;
 }
 
-views.mine = () => {
+function bookCard(b) {
   const L = S.lib;
-  if (!L) return `<h2>${t('tab_mine')}</h2>${readCard()}<div class="card mut">${t('loading')}</div>`;
-  const books = L.books.map((b) => {
-    const ns = L.notes.filter((n) => n.book && n.book.id === b.id);
-    return `<div class="card"><div class="book">${b.cover ? `<img class="cov" src="${esc(b.cover)}" alt="">` : `<div class="cov">${esc(b.title[0] || '?')}</div>`}
-    <div class="grow"><div class="row sp"><h3>${esc(b.title)}</h3><span class="tag">${b.status === 'done' ? t('st_done') : t('st_reading')}</span></div><div class="mut">${esc(b.author)}</div>
-    <div class="row" style="margin-top:8px"><button class="s" data-a="fopen" data-key="b${b.id}">${t('write')}</button>
+  const ns = L.notes.filter((n) => n.book && n.book.id === b.id);
+  return `<div class="card"><div class="book">${b.cover ? `<img class="cov" src="${esc(b.cover)}" alt="">` : `<div class="cov">${esc(b.title[0] || '?')}</div>`}
+    <div class="grow"><div class="row sp"><h3><button class="link title" data-a="book" data-id="${b.id}">${esc(b.title)}</button></h3><span class="tag">${b.status === 'done' ? t('st_done') : t('st_reading')}</span></div><div class="mut">${esc(b.author)}</div>
+    ${b.status === 'done' ? '' : progHtml(b)}
+    ${b.peers ? `<button class="link s" data-a="book" data-id="${b.id}">${t('peers', b.peers)}</button>` : ''}</div></div>
+    <div class="row" style="margin-top:10px"><button class="s" data-a="fopen" data-key="b${b.id}">✍️ ${t('write')}</button>
+    ${b.status === 'done' ? '' : `<button class="g s" data-a="popen" data-id="${b.id}">${t('prog_btn')}</button>`}
     <button class="g s" data-a="ropen" data-key="b${b.id}">${t('voice_btn')}</button>${attachBtn('b' + b.id)}
     <button class="g s" data-a="bstatus" data-id="${b.id}" data-v="${b.status === 'done' ? 'reading' : 'done'}">${b.status === 'done' ? t('reread') : t('finished')}</button>
-    <button class="g s" data-a="bdel" data-id="${b.id}">${t('del')}</button></div></div></div>
+    <button class="g s" data-a="bdel" data-id="${b.id}">${t('del')}</button></div>
     ${S.open === 'b' + b.id ? noteForm('b' + b.id, 'book') : ''}${S.open === 'rb' + b.id ? recPanel('b' + b.id) : ''}${ns.map(myNote).join('')}</div>`;
-  }).join('');
+}
+// O'z yozuvlarim bo'yicha qidiruv (hammasi allaqachon yuklangan, shu yerda filtrlaymiz)
+function searchHits() {
+  const q = S.nq.toLocaleLowerCase();
+  return S.lib.notes.filter((n) => [n.text, n.book && n.book.title, n.book && n.book.author, n.video && n.video.title, (n.tags || []).join(' ')]
+    .some((x) => x && String(x).toLocaleLowerCase().includes(q)));
+}
+const isVideo = () => S.tab === 'mine' && S.seg === 'video' && !S.tagPage && !S.bookPage && !S.nq;
+views.mine = () => {
+  const L = S.lib;
+  const head = `<h2>${t('tab_mine')}</h2>`;
+  if (!L) return head + readCard() + `<div class="card mut">${t('loading')}</div>`;
+  const search = `<input id="nq" type="search" placeholder="${t('search_ph')}" value="${esc(S.nq)}" style="margin:0 0 12px">`;
+  if (S.nq) {
+    const hits = searchHits();
+    return head + search + `<div class="mut" style="margin-bottom:8px">${t('search_n', hits.length)}</div>` + (hits.length ? hits.map((n) => `<div class="card">${myNote(n)}</div>`).join('') : emptyBox(t('search_none')));
+  }
+  const seg = `<div class="seg"><button data-a="seg" data-v="books" aria-pressed="${S.seg === 'books'}">${t('seg_books')}</button><button data-a="seg" data-v="video" aria-pressed="${S.seg === 'video'}">${t('seg_video')}</button></div>`;
   const pv = L.pending_voice;
-  return `<h2>${t('tab_mine')}</h2>${pv ? `<div class="card warn">🎙 ${t('pending_voice', fmtTs(pv.sec))} <button class="g s" data-a="vdiscard">${t('discard')}</button></div>` : ''}
-  ${readCard()}${buddyCard()}${topicsCard()}
-  <div class="card"><h3>${t('add_book')}</h3><input id="bt" maxlength="200" placeholder="${t('book_title')}"><input id="ba" maxlength="200" placeholder="${t('author')}">
-  <label class="mut" style="display:block;margin-top:8px">${t('cover')}<input type="file" id="bc" accept="image/*"></label>
-  <button style="margin-top:10px" data-a="badd">${t('add')}</button></div>
-  ${books || `<div class="card mut">${t('no_books')}</div>`}`;
+  const pvCard = pv ? `<div class="card warn">🎙 ${t('pending_voice', fmtTs(pv.sec))} <button class="g s" data-a="vdiscard">${t('discard')}</button></div>` : '';
+  if (S.seg === 'video') return head + search + seg + pvCard + watchView();
+  const books = L.books.map(bookCard).join('');
+  return head + search + seg + pvCard + readCard() + buddyCard() + topicsCard()
+    + `<button class="g" style="width:100%;margin-bottom:12px" data-a="sheet" data-v="book">${t('sh_book')}</button>`
+    + (books || emptyBox(t('no_books'), `<button class="s" data-a="sheet" data-v="book">${t('add_book')}</button>`));
 };
+
+// Kitob sahifasi: shu kitobni kim o'qiyapti
+function bookView() {
+  const P = S.bookPage, D = P.data;
+  const back = `<button class="g s" data-a="bookback" style="margin-bottom:10px">${t('back')}</button>`;
+  if (!D) return back + `<div class="card mut">${t('loading')}</div>`;
+  const b = D.book;
+  const readers = D.readers.map((r) => `<div class="row sp" style="padding:8px 0;border-bottom:1px solid var(--ln)"><div class="who grow">${avatar(r.user)}<div class="grow">
+    <button class="link" data-a="user" data-id="${r.user.id}">${esc(r.user.name)}</button>${S.me && r.user.id === S.me.id ? ` <span class="mut">(${t('you')})</span>` : ''}
+    ${r.status === 'done' ? `<div class="mut">✓ ${t('st_done')}</div>` : r.total_pages ? `<div class="bar" style="margin:4px 0"><i style="width:${Math.min(100, Math.round((r.cur_page / r.total_pages) * 100))}%"></i></div><div class="mut">${t('prog', r.cur_page, r.total_pages, Math.min(100, Math.round((r.cur_page / r.total_pages) * 100)))}</div>` : `<div class="mut">${t('st_reading')}</div>`}</div></div></div>`).join('');
+  return back + `<div class="card"><div class="book">${b.cover ? `<img class="cov" src="${esc(b.cover)}" alt="">` : `<div class="cov">${esc(b.title[0] || '?')}</div>`}
+  <div class="grow"><h3>${esc(b.title)}</h3><div class="mut">${esc(b.author)}</div>
+  <div class="row" style="margin-top:10px">${D.my_book_id ? `<button class="g s" data-a="bookmine" data-id="${D.my_book_id}">${t('open_mine')}</button>` : `<button class="s" data-a="metoo">${t('me_too')}</button>`}</div></div></div></div>
+  <div class="card"><h3>👥 ${t('readers')}</h3>${D.readers.length > 1 || (D.readers.length === 1 && D.readers[0].user.id !== (S.me && S.me.id)) ? readers : `<p class="mut">${t('readers_none')}</p>${readers}`}</div>
+  <h3>${t('book_notes')}</h3>${D.notes.length ? D.notes.map(postCard).join('') : emptyBox(t('book_notes_none'))}`;
+}
 
 // --- Video xona (YouTube IFrame API) ---
 let ytReady = null, player = null, playerFor = null;
@@ -329,14 +408,13 @@ function watchBody(v) {
   ${S.open === 'v' + v.id && v.id ? noteForm('v' + v.id, 'video') : ''}${S.open === 'rv' + v.id && v.id ? recPanel('v' + v.id) : ''}
   ${ns.map(myNote).join('')}`;
 }
-views.watch = () => {
+function watchView() {
   const vs = (S.lib && S.lib.videos) || [];
   const v = currentVideo();
-  return `<h2>${t('video_room')}</h2>
-  <div class="card"><h3>${t('add_yt')}</h3><input id="vu" placeholder="https://youtu.be/..."><input id="vt" maxlength="200" placeholder="${t('vid_title')}"><button style="margin-top:8px" data-a="vadd">${t('add')}</button></div>
+  return `<button class="g" style="width:100%;margin-bottom:12px" data-a="sheet" data-v="video">${t('sh_video')}</button>
   ${vs.length > 1 || (S.temp && vs.length) ? `<select id="vs">${S.temp ? `<option value="">${esc(S.temp.title)}</option>` : ''}${vs.map((x) => `<option value="${x.id}" ${!S.temp && x.id === S.vid ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}</select>` : ''}
-  ${v ? `<div class="card" style="margin-top:12px"><h3>${esc(v.title)}</h3><div class="player" id="pshell" data-key="${esc(v.yt)}"><div id="yt"></div></div><div id="wb">${watchBody(v)}</div></div>` : `<div class="card mut">${t('no_vids')}</div>`}`;
-};
+  ${v ? `<div class="card" style="margin-top:12px"><h3>${esc(v.title)}</h3><div class="player" id="pshell" data-key="${esc(v.yt)}"><div id="yt"></div></div><div id="wb">${watchBody(v)}</div></div>` : emptyBox(t('no_vids'), `<button class="s" data-a="sheet" data-v="video">${t('add_yt')}</button>`)}`;
+}
 async function mountPlayer(v) {
   await loadYT();
   if (!document.getElementById('yt')) return;
@@ -414,16 +492,74 @@ views.me = () => {
   <button class="${u.following ? 'g ' : ''}s" data-a="follow" data-id="${u.id}">${u.following ? t('following') : t('follow')}</button></div>`).join('') : `<div class="mut" style="margin-top:8px">${t('no_members')}</div>` : `<div class="mut">${t('loading')}</div>`}</div>
   ${S.admin ? `<div class="card warn"><h3>${t('admin_panel')}</h3>
   ${ai ? `<div class="mut">${t('bot_status', esc(ai.bot), ai.users)}</div><div style="margin-top:6px">${ai.webhook_url === ai.expected_url ? t('wh_ok') : t('wh_bad', esc(ai.webhook_url || t('wh_none')))}</div>` : `<div class="mut">${t('loading')}</div>`}
-  <p class="mut">${t('setup_warn')}</p><button data-a="setup">${t('setup_bot')}</button></div>` : ''}`;
+  <p class="mut">${t('setup_warn')}</p><button data-a="setup">${t('setup_bot')}</button></div>
+  <div class="card warn"><h3>${t('weekly')}</h3><p class="mut" style="margin:4px 0 8px">${t('weekly_d')}</p>${weeklyHtml()}</div>` : ''}
+  <button class="g" style="width:100%" data-a="how">${t('how')}</button>`;
 };
+function weeklyHtml() {
+  const W = S.weekly;
+  if (!W) return `<button class="s" data-a="weeklyshow">${t('weekly_show')}</button>`;
+  const plain = W.text.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  const has = W.top_pages.length || W.top_notes.length;
+  return `<div class="pv">${esc(plain)}</div>${W.hidden ? `<p class="mut">${t('weekly_hidden', W.hidden)}</p>` : ''}
+  ${has ? `<button data-a="weeklysend">${t('weekly_send')}</button>` : `<p class="mut">${t('weekly_empty')}</p>`}`;
+}
 
 function reportYears() {
   const d = new Date(), y = d.getFullYear();
   return d.getMonth() === 0 ? [y - 1, y] : [y];
 }
 
+// --- "+" pastki oyna (bitta joydan qo'shish) ---
+let sheetKey = null;
+function sheetBody(k) {
+  const tl = (x) => `<h3 style="margin:0">${x}</h3>`;
+  if (k === 'menu') return tl(t('sh_title')) + ['pages', 'book', 'note', 'video'].map((x) => `<button class="big g" data-a="sheet" data-v="${x}">${t('sh_' + x)}</button>`).join('');
+  if (k === 'pages') {
+    const st = S.stats || {};
+    return tl(t('sh_pages')) + `<input id="shp" inputmode="numeric" placeholder="${t('pages_q')}" value="${st.today_pages || ''}"><button class="big" data-a="shpages">${st.today_pages ? t('update') : t('log')}</button>`;
+  }
+  if (k === 'book') return tl(t('add_book')) + `<input id="bt" maxlength="200" placeholder="${t('book_title')}"><input id="ba" maxlength="200" placeholder="${t('author')}">
+    <input id="btp" inputmode="numeric" placeholder="${t('total_pages')}"><label class="mut" style="display:block;margin-top:8px">${t('cover')}<input type="file" id="bc" accept="image/*"></label>
+    <p class="mut" style="margin:8px 0 0">${t('books_visible')}</p><button class="big" data-a="badd">${t('add')}</button>`;
+  if (k === 'video') return tl(t('add_yt')) + `<input id="vu" placeholder="https://youtu.be/..."><input id="vt" maxlength="200" placeholder="${t('vid_title')}"><button class="big" data-a="vadd">${t('add')}</button>`;
+  if (k === 'note') {
+    const L = S.lib;
+    if (!L) return tl(t('sh_pick')) + `<p class="mut">${t('loading')}</p>`;
+    const src = L.books.filter((b) => b.status !== 'done').concat(L.books.filter((b) => b.status === 'done'))
+      .map((b) => `<button class="big g" data-a="shpick" data-key="b${b.id}">📖 ${esc(b.title)}</button>`)
+      .concat(L.videos.map((v) => `<button class="big g" data-a="shpick" data-key="v${v.id}">🎧 ${esc(v.title)}</button>`));
+    return tl(t('sh_pick')) + (src.length ? src.join('') : `<p class="mut">${t('sh_nosrc')}</p><button class="big" data-a="sheet" data-v="book">${t('sh_book')}</button><button class="big g" data-a="sheet" data-v="video">${t('sh_video')}</button>`);
+  }
+  return '';
+}
+function drawSheet() {
+  let el = $('sheet');
+  const key = S.sheet ? S.sheet + ':' + LANG + ':' + (S.sheet === 'note' ? !!S.lib : '') : null;
+  if (key === sheetKey) return;
+  sheetKey = key;
+  if (!S.sheet) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'sheet'; document.body.append(el); }
+  el.innerHTML = `<div class="sheet-bg" id="sheetbg"></div><div class="sheet" role="dialog" aria-modal="true"><div class="row sp" style="margin-bottom:4px">
+    ${S.sheet !== 'menu' ? `<button class="x" data-a="sheet" data-v="menu">${t('back')}</button>` : '<span></span>'}<button class="x" data-a="shclose" aria-label="${t('close')}">✕</button></div>${sheetBody(S.sheet)}</div>`;
+  const f = el.querySelector('input'); if (f && S.sheet !== 'book') setTimeout(() => f.focus(), 50);
+}
+function closeSheet() { S.sheet = null; drawSheet(); }
+
+// --- Birinchi kirish: 3 ta qisqa ekran ---
+function drawIntro() {
+  let el = $('intro');
+  if (S.intro == null) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'intro'; document.body.append(el); }
+  const i = S.intro, ic = ['📚', '🔥', '❤️'][i];
+  el.innerHTML = `<div class="intro"><img src="/logo.png" alt="" class="ilogo"><div class="iic">${ic}</div><h2>${t('i' + (i + 1) + '_t')}</h2><p>${t('i' + (i + 1) + '_d')}</p>
+  <div class="dots">${[0, 1, 2].map((x) => `<i class="${x === i ? 'on' : ''}"></i>`).join('')}</div>
+  <button class="big" data-a="inext">${i < 2 ? t('next') : t('start')}</button>${i < 2 ? `<button class="big g" data-a="iskip">${t('skip')}</button>` : ''}</div>`;
+}
+function endIntro() { S.intro = null; localStorage.setItem('iy_intro', '1'); drawIntro(); }
+
 // ---------- Chizish ----------
-const TABS = [['feed', '🏠'], ['mine', '📚'], ['watch', '🎧'], ['ch', '🎯'], ['me', '👤']];
+const TABS = [['feed', '🏠'], ['mine', '📚'], ['ch', '🎯'], ['me', '👤']];
 function header() {
   $('tagline').textContent = t('tagline');
   const st = S.stats || {};
@@ -433,16 +569,17 @@ function header() {
 }
 function draw() {
   header();
-  if (S.tagPage) {
+  drawSheet();
+  if (S.tagPage || S.bookPage) {
     if (player) { tgTry(() => player.destroy()); player = null; playerFor = null; }
-    $('m').innerHTML = tagView();
+    $('m').innerHTML = S.tagPage ? tagView() : bookView();
     return;
   }
-  if (S.tab === 'watch') {
+  if (isVideo()) {
     const v = currentVideo();
     const shell = $('pshell');
     if (v && shell && shell.dataset.key === v.yt && playerFor === v.yt) { $('wb').innerHTML = watchBody(v); return; }
-    $('m').innerHTML = views.watch();
+    $('m').innerHTML = views.mine();
     if (v) mountPlayer(v); else if (player) { tgTry(() => player.destroy()); player = null; playerFor = null; }
     return;
   }
@@ -467,11 +604,10 @@ async function loadUsers() { S.users = await api('GET', '/users?q=' + encodeURIC
 async function loadAdmin() { if (S.admin) S.adminInfo = await api('GET', '/admin/status'); }
 async function refreshStats() { const j = await api('GET', '/me'); S.me = j.user; S.stats = j.stats; }
 async function enterTab(tab) {
-  S.tab = tab; S.open = null; S.prof = null; S.tagPage = null; draw(); scrollTo(0, 0);
+  S.tab = tab; S.open = null; S.prof = null; S.tagPage = null; S.bookPage = null; draw(); scrollTo(0, 0);
   try {
-    if (tab === 'feed') await loadFeed();
+    if (tab === 'feed') await Promise.all([loadFeed(), refreshStats()]);
     else if (tab === 'mine') await Promise.all([loadLib(), loadBuddy(), loadTags()]);
-    else if (tab === 'watch') await loadLib();
     else if (tab === 'ch') await loadCh();
     else if (tab === 'me') await Promise.all([loadUsers(), loadAdmin(), refreshStats(), loadBuddy()]);
   } catch (e) { showErr(e); }
@@ -688,10 +824,10 @@ function notMember() {
 // ---------- Harakatlar ----------
 const A = {
   tab: (d) => enterTab(d.v),
-  lang: async (d) => { LANG = d.v; localStorage.setItem('iy_lang', LANG); document.documentElement.lang = LANG; draw(); api('PATCH', '/me', { lang: LANG }).catch(() => {}); },
+  lang: async (d) => { LANG = d.v; localStorage.setItem('iy_lang', LANG); document.documentElement.lang = LANG; draw(); drawIntro(); if ($('fab')) $('fab').setAttribute('aria-label', t('plus')); api('PATCH', '/me', { lang: LANG }).catch(() => {}); },
   scope: async (d) => { S.feed.scope = d.v; S.feed.loaded = false; draw(); await loadFeed(); draw(); },
   feedmore: async () => { await loadFeed(true); draw(); },
-  user: async (d) => { const id = +d.id; if (S.me && id === S.me.id) return enterTab('me'); S.tab = 'me'; S.tagPage = null; const [pr] = await Promise.all([api('GET', '/users/' + id), S.buddy ? null : loadBuddy()]); S.prof = pr; draw(); scrollTo(0, 0); },
+  user: async (d) => { const id = +d.id; if (S.me && id === S.me.id) return enterTab('me'); S.tab = 'me'; S.tagPage = null; S.bookPage = null; const [pr] = await Promise.all([api('GET', '/users/' + id), S.buddy ? null : loadBuddy()]); S.prof = pr; draw(); scrollTo(0, 0); },
   profback: () => { S.prof = null; draw(); },
   follow: async (d) => {
     const j = await api('POST', `/users/${d.id}/follow`);
@@ -758,8 +894,10 @@ const A = {
     const title = $('bt').value.trim(); if (!title) return toast(t('need_title'));
     b.disabled = true;
     const cover = await resizeCover($('bc').files[0]);
-    await api('POST', '/books', { title, author: $('ba').value.trim(), cover });
-    await loadLib(); await refreshStats(); draw();
+    const total = parseInt(($('btp') && $('btp').value) || '', 10) || 0;
+    await api('POST', '/books', { title, author: $('ba').value.trim(), cover, total_pages: total });
+    closeSheet(); S.tab = 'mine'; S.seg = 'books'; S.nq = ''; S.prof = null; S.tagPage = null; S.bookPage = null;
+    await Promise.all([loadLib(), refreshStats()]); draw(); scrollTo(0, 0);
   },
   bstatus: async (d) => { await api('PATCH', `/books/${d.id}`, { status: d.v }); await loadLib(); await refreshStats(); draw(); },
   bdel: async (d) => {
@@ -780,7 +918,11 @@ const A = {
     const url = $('vu').value.trim();
     if (!/^https?:\/\/(www\.|m\.|music\.)?(youtube\.com|youtu\.be)\//.test(url)) return toast(t('bad_url'));
     b.disabled = true;
-    try { const j = await api('POST', '/videos', { url, title: $('vt').value.trim() }); S.temp = null; await loadLib(); S.vid = j.id; draw(); }
+    try {
+      const j = await api('POST', '/videos', { url, title: $('vt').value.trim() });
+      closeSheet(); S.temp = null; S.tab = 'mine'; S.seg = 'video'; S.nq = ''; S.prof = null; S.tagPage = null; S.bookPage = null;
+      await loadLib(); S.vid = j.id; draw(); scrollTo(0, 0);
+    }
     catch (e) { b.disabled = false; if (e.code === 'bad_url') toast(t('bad_url')); else showErr(e); }
   },
   vkeep: async () => {
@@ -799,10 +941,10 @@ const A = {
   },
   play: async (d) => {
     const ts = +d.ts || 0;
-    if (S.tab === 'watch' && playerFor === d.yt) return seek(ts);
+    if (isVideo() && playerFor === d.yt) return seek(ts);
     if (!S.lib) await loadLib();
     const mineV = S.lib.videos.find((v) => v.yt_id === d.yt && (!d.vid || v.id === +d.vid));
-    S.tab = 'watch'; S.open = null; S.prof = null;
+    S.tab = 'mine'; S.seg = 'video'; S.nq = ''; S.open = null; S.prof = null; S.tagPage = null; S.bookPage = null;
     if (mineV) { S.temp = null; S.vid = mineV.id; } else S.temp = { id: null, yt: d.yt, title: d.title || 'YouTube', start: ts };
     draw(); scrollTo(0, 0);
     if (mineV) { const wait = () => (player && player.seekTo ? seek(ts) : setTimeout(wait, 400)); setTimeout(wait, 600); }
@@ -831,7 +973,7 @@ const A = {
     await loadAdmin(); draw();
   },
   tag: async (d) => {
-    S.tagPage = { tag: d.v, data: null }; S.open = null; draw(); scrollTo(0, 0);
+    S.tagPage = { tag: d.v, data: null }; S.bookPage = null; S.open = null; draw(); scrollTo(0, 0);
     const j = await api('GET', '/tag?t=' + encodeURIComponent(d.v));
     if (S.tagPage && S.tagPage.tag === d.v) { S.tagPage.data = j; draw(); }
   },
@@ -886,11 +1028,67 @@ const A = {
     try { const r = await api('GET', '/report?year=' + d.v); const img = await makeReport(r); imageModal(t('report') + ' ' + r.year, img, null); }
     finally { b.disabled = false; }
   },
+  sheet: (d) => {
+    S.sheet = d.v; drawSheet();
+    if (d.v === 'note' && !S.lib) loadLib().then(() => { if (S.sheet === 'note') { sheetKey = null; drawSheet(); } }).catch(showErr);
+  },
+  shclose: () => closeSheet(),
+  shpages: async (_, b) => {
+    const p = parseInt($('shp').value, 10);
+    if (!(p >= 0)) return toast(t('need_pages'));
+    b.disabled = true;
+    const j = await api('POST', '/reads', { day: localDay(), pages: p });
+    S.stats = j.stats; if (S.reads) S.reads = await api('GET', '/reads');
+    closeSheet(); if (p > 0) toast(t('read_ok', j.stats.streak)); haptic(); draw();
+  },
+  shpick: (d) => {
+    const key = d.key; closeSheet();
+    S.tab = 'mine'; S.nq = ''; S.prof = null; S.tagPage = null; S.bookPage = null;
+    if (key[0] === 'b') { S.seg = 'books'; S.open = key; S.form = { ts: 0 }; draw(); }
+    else { S.seg = 'video'; S.temp = null; S.vid = +key.slice(1); S.open = null; draw(); }
+    const target = key[0] === 'b' ? $('fx') : $('pshell');
+    if (target) { tgTry(() => target.scrollIntoView({ block: 'center' })); if (key[0] === 'b') target.focus(); }
+  },
+  gshide: () => { localStorage.setItem('iy_gs', '1'); draw(); },
+  seg: (d) => { S.seg = d.v; S.open = null; draw(); },
+  popen: (d) => { S.open = S.open === 'p' + d.id ? null : 'p' + d.id; draw(); const f = $('pc' + d.id); if (f) f.focus(); },
+  psave: async (d, b) => {
+    b.disabled = true;
+    const body = { cur_page: parseInt($('pc' + d.id).value, 10) || 0 };
+    const tp = $('pt' + d.id).value.trim(); if (tp) body.total_pages = parseInt(tp, 10) || 0;
+    const j = await api('PATCH', `/books/${d.id}`, body);
+    S.open = null; if (j.auto_done) toast(t('prog_done')); else toast('✓');
+    await loadLib(); if (j.auto_done) await refreshStats(); haptic(); draw();
+  },
+  book: async (d) => {
+    S.bookPage = { id: +d.id, data: null }; S.open = null; draw(); scrollTo(0, 0);
+    const j = await api('GET', '/book/' + d.id);
+    if (S.bookPage && S.bookPage.id === +d.id) { S.bookPage.data = j; draw(); }
+  },
+  bookback: () => { S.bookPage = null; draw(); },
+  bookmine: (d) => { S.bookPage = null; S.tab = 'mine'; S.seg = 'books'; S.nq = ''; S.prof = null; S.tagPage = null; draw(); const el = document.querySelector(`[data-a=book][data-id="${d.id}"]`); if (el) tgTry(() => el.scrollIntoView({ block: 'center' })); if (!S.lib) loadLib().then(draw); },
+  metoo: async (_, b) => {
+    const D = S.bookPage && S.bookPage.data; if (!D) return;
+    b.disabled = true;
+    const j = await api('POST', '/books', { title: D.book.title, author: D.book.author, cover: D.book.cover || '' });
+    D.my_book_id = j.id; toast(t('me_too_ok'));
+    await Promise.all([loadLib(), refreshStats()]);
+    S.bookPage.data = await api('GET', '/book/' + S.bookPage.id); draw();
+  },
+  inext: () => { if (S.intro < 2) { S.intro += 1; drawIntro(); } else endIntro(); },
+  iskip: () => endIntro(),
+  how: () => { S.intro = 0; drawIntro(); },
+  weeklyshow: async (_, b) => { b.disabled = true; S.weekly = await api('GET', '/admin/weekly'); draw(); },
+  weeklysend: async () => {
+    if (!(await confirmBox(t('confirm_weekly')))) return;
+    try { await api('POST', '/admin/weekly/send'); toast(t('announced')); } catch (e) { if (e.code === 'empty') toast(t('weekly_empty')); else showErr(e); }
+  },
   gochan: () => openTg(CHANNEL_URL),
   recheck: () => boot(),
 };
 
 document.addEventListener('click', async (e) => {
+  if (e.target.id === 'sheetbg') return closeSheet();
   const b = e.target.closest('[data-a]');
   if (!b || b.closest('.modal')) return;
   const fn = A[b.dataset.a];
@@ -905,7 +1103,17 @@ document.addEventListener('change', async (e) => {
   } catch (er) { showErr(er); }
 });
 let qTimer = null;
+let nTimer = null;
 document.addEventListener('input', (e) => {
+  if (e.target.id === 'nq') {
+    clearTimeout(nTimer);
+    nTimer = setTimeout(() => {
+      S.nq = e.target.value.trim(); S.open = null;
+      const pos = e.target.selectionStart; draw();
+      const q = $('nq'); if (q) { q.focus(); tgTry(() => q.setSelectionRange(pos, pos)); }
+    }, 250);
+    return;
+  }
   if (e.target.id !== 'uq') return;
   clearTimeout(qTimer);
   qTimer = setTimeout(async () => {
@@ -935,6 +1143,9 @@ async function boot() {
   try { await loadMe(); }
   catch (e) { if (e.code === 'not_member') return notMember(); $('m').innerHTML = `<div class="card">${esc(e.code === 'server_not_configured' ? t('err_cfg') : e.code === 'auth' ? t('err_auth') : t('err'))}</div>`; return; }
   document.documentElement.lang = LANG;
+  if (!$('fab')) { const f = document.createElement('button'); f.id = 'fab'; f.dataset.a = 'sheet'; f.dataset.v = 'menu'; document.body.append(f); }
+  $('fab').setAttribute('aria-label', t('plus')); $('fab').textContent = '+';
+  if (localStorage.getItem('iy_intro') !== '1') { S.intro = 0; drawIntro(); }
   await enterTab('feed');
   // Ilmlarim ma'lumotini oldindan yuklab qo'yamiz (video tugmalari uchun)
   loadLib().catch(() => {});
