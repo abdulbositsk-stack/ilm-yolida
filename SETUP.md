@@ -80,9 +80,9 @@ Bot har bir a'zoga o'zi tanlagan vaqtda (Profil → Kunlik eslatma) eslatma va o
 
 1. Cloudflare'da **Workers & Pages** → **Create** → **Workers** → **Import a repository** → `ilm-yolida` → nomi `ilm-yolida-cron`.
 2. **Root directory:** `/cron-worker`, **Deploy command:** `npx wrangler deploy`, build command bo'sh. Keyin Worker → **Settings** → **Builds** da production branch'ni `telegram-mini-app` qiling.
-   `cron-worker/wrangler.toml` ichida `APP_URL` va `*/5 * * * *` cron allaqachon yozilgan, ularni qo'lda kiritish shart emas.
+   `cron-worker/wrangler.toml` ichida `APP_URL` allaqachon yozilgan. Bepul tarifda 5 ta cron chegarasi bor, shuning uchun Worker cron o'rniga Durable Object "alarm" bilan har 5 daqiqada o'zini uyg'otadi.
 3. Worker → **Settings** → **Variables and Secrets** → **Add**: `CRON_SECRET` — turi **Secret**, 5-qadamda Pages'ga yozgan so'zning aynan o'zi.
-4. Worker → **Settings** → **Trigger Events** da `*/5 * * * *` cron ko'rinishini tekshiring.
+4. Worker manzilini (`https://ilm-yolida-cron.<sizning-nomingiz>.workers.dev`) brauzerda bir marta oching. `next_run` chiqsa, zanjir ishga tushdi; keyin `last` ichida `"status":"200"` ko'rinadi.
 5. Tekshirish: eslatma vaqtini 10 daqiqa keyinga qo'ying va kuting. Eslatma faqat botga bir marta /start yozgan a'zolarga boradi.
 
 ## 10-qadam. Tekshirish

@@ -1,10 +1,16 @@
-# Kunlik eslatmalar uchun kichik Worker (Cloudflare Workers Builds shu papkadan deploy qiladi)
 name = "ilm-yolida-cron"
 main = "worker.js"
 compatibility_date = "2025-01-01"
+workers_dev = true
 
-[triggers]
-crons = ["*/5 * * * *"]
+# Cron trigger o'rniga Durable Object alarm (bepul tarifdagi 5 ta cron chegarasi band).
+[[durable_objects.bindings]]
+name = "TICKER"
+class_name = "Ticker"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Ticker"]
 
 [vars]
 APP_URL = "https://ilm-yolida-app.pages.dev"
