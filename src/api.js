@@ -1,0 +1,850 @@
+// Ilm yo'lida mini ilovasining API qismi (Cloudflare Pages Functions + D1)
+import {
+  verifyInitData, tg, tgPhoto, tgFile, tgDownload, isChannelMember, channelId, botUsername, webhookSecret, escHtml,
+} from './telegram.js';
+
+const now = () => Math.floor(Date.now() / 1000);
+const json = (data, status = 200) => new Response(JSON.stringify(data), {
+  status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+});
+const err = (code, status = 400) => json({ error: code }, status);
+const isoDay = (d) => d.toISOString().slice(0, 10);
+const addDays = (day, n) => { const d = new Date(day + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return isoDay(d); };
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const str = (v, max) => String(v ?? '').trim().slice(0, max);
+const int = (v) => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : null; };
+const KINDS = ['q', 's', 'n'];
+const KIND_UZ = { q: 'Iqtibos', s: 'Xulosa', n: 'Eslatma' };
+const KIND_TAG = { q: '#iqtibos', s: '#xulosa', n: '#eslatma' };
+const COVER_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+const MEMBER_TTL = 6 * 3600;
+
+// Foydalanuvchining mahalliy sanasi (ilova X-Day sarlavhasida yuboradi), bir kundan ortiq farq qilsa UTC olinadi
+function clientDay(req) {
+  const h = req.headers.get('x-day');
+  const utc = isoDay(new Date());
+  if (h && DAY_RE.test(h) && Math.abs(Date.parse(h + 'T00:00:00Z') - Date.parse(utc + 'T00:00:00Z')) <= 86400000) return h;
+  return utc;
+}
+
+export function ytId(url) {
+  const s = String(url || '').trim();
+  const m = s.match(/^https?:\/\/(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : null;
+}
+
+function streaks(daySet, today) {
+  let cur = 0;
+  let d = daySet.has(today) ? today : addDays(today, -1);
+  while (daySet.has(d)) { cur++; d = addDays(d, -1); }
+  let best = 0, run = 0, prev = null;
+  for (const x of [...daySet].sort()) { run = prev && addDays(prev, 1) === x ? run + 1 : 1; if (run > best) best = run; prev = x; }
+  return { cur, best };
+}
+
+// ---------- Kirish (auth) ----------
+async function auth(request, env) {
+  const h = request.headers.get('authorization') || '';
+  const tu = await verifyInitData(h.startsWith('tma ') ? h.slice(4) : '', env.BOT_TOKEN);
+  if (!tu) return { res: err('auth', 401) };
+  const isAdmin = !!env.ADMIN_ID && String(tu.id) === String(env.ADMIN_ID).trim();
+  const name = str([tu.first_name, tu.last_name].filter(Boolean).join(' ') || tu.username || "A'zo", 80);
+  const username = tu.username || null, photo = tu.photo_url || null;
+  const t = now();
+  let u = await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(tu.id).first();
+  const stale = !u || t - (u.member_ok_at || 0) > MEMBER_TTL;
+  if (stale && !isAdmin && !(await isChannelMember(env, tu.id))) return { res: err('not_member', 403) };
+  if (!u) {
+    const lang = (tu.language_code || '').startsWith('en') ? 'en' : 'uz';
+    await env.DB.prepare('INSERT INTO users (id,name,username,photo_url,lang,member_ok_at,created_at) VALUES (?,?,?,?,?,?,?)')
+      .bind(tu.id, name, username, photo, lang, t, t).run();
+    u = { id: tu.id, name, username, photo_url: photo, bio: '', consent: 0, lang, member_ok_at: t, created_at: t };
+  } else if (stale || u.name !== name || u.username !== username || u.photo_url !== photo) {
+    await env.DB.prepare('UPDATE users SET name=?,username=?,photo_url=?,member_ok_at=? WHERE id=?')
+      .bind(name, username, photo, stale ? t : u.member_ok_at, tu.id).run();
+    Object.assign(u, { name, username, photo_url: photo });
+  }
+  return { user: u, isAdmin };
+}
+
+// ---------- Umumiy so'rovlar ----------
+const NOTE_SELECT = `SELECT n.*, u.name, u.username, u.photo_url, u.consent,
+  b.title AS book_title, b.author AS book_author, v.title AS video_title, v.yt_id,
+  (SELECT COUNT(*) FROM hearts h WHERE h.note_id=n.id) AS hearts,
+  EXISTS(SELECT 1 FROM hearts h WHERE h.note_id=n.id AND h.user_id=?1) AS my_heart,
+  (SELECT COUNT(*) FROM comments c WHERE c.note_id=n.id) AS comments,
+  (SELECT group_concat(t.tag, ' ') FROM note_tags t WHERE t.note_id=n.id) AS tags
+  FROM notes n JOIN users u ON u.id=n.user_id
+  LEFT JOIN books b ON b.id=n.book_id LEFT JOIN videos v ON v.id=n.video_id`;
+
+const noteOut = (r) => ({
+  id: r.id, kind: r.kind, text: r.text, page: r.page || '', ts: r.ts, public: !!r.public, sent: !!r.sent_at,
+  created_at: r.created_at, hearts: r.hearts || 0, my_heart: !!r.my_heart, comments: r.comments || 0,
+  user: { id: r.user_id, name: r.name, username: r.username, photo: r.photo_url, consent: !!r.consent },
+  book: r.book_id ? { id: r.book_id, title: r.book_title, author: r.book_author } : null,
+  video: r.video_id ? { id: r.video_id, title: r.video_title, yt: r.yt_id } : null,
+  tags: r.tags ? r.tags.split(' ').sort() : [], voice: !!r.voice_file, voice_sec: r.voice_sec || 0,
+});
+
+// Teglar: "sabr, #shukr Ilm" -> ['sabr','shukr','ilm']; matndagi #teglar ham olinadi
+export function normTags(input, text) {
+  const raw = (Array.isArray(input) ? input.join(' ') : String(input || '')) + ' ' + ((String(text || '').match(/#[\p{L}\p{N}_'ʻʼ‘’-]+/gu)) || []).join(' ');
+  const out = [];
+  for (let w of raw.split(/[\s,;#]+/)) {
+    w = w.toLocaleLowerCase('uz').replace(/[‘’ʼ`]/g, 'ʻ').replace(/[^\p{L}\p{N}_'ʻ-]/gu, '').slice(0, 30);
+    if (w && !out.includes(w)) out.push(w);
+    if (out.length >= 6) break;
+  }
+  return out;
+}
+async function setTags(db, noteId, uid, tags) {
+  await db.batch([
+    db.prepare('DELETE FROM note_tags WHERE note_id=?').bind(noteId),
+    ...tags.map((t) => db.prepare('INSERT OR IGNORE INTO note_tags (note_id,user_id,tag) VALUES (?,?,?)').bind(noteId, uid, t)),
+  ]);
+}
+
+async function loadNote(env, uid, id) {
+  return env.DB.prepare(NOTE_SELECT + ' WHERE n.id=?2').bind(uid, id).first();
+}
+const canSee = (n, uid) => n && (n.public || n.user_id === uid);
+
+async function userStats(env, uid, today) {
+  const db = env.DB;
+  const [c, rd, ch] = await db.batch([
+    db.prepare(`SELECT
+      (SELECT COUNT(*) FROM notes WHERE user_id=?1) AS notes,
+      (SELECT COUNT(*) FROM notes WHERE user_id=?1 AND public=1) AS public_notes,
+      (SELECT COUNT(*) FROM notes WHERE user_id=?1 AND video_id IS NOT NULL) AS video_notes,
+      (SELECT COUNT(*) FROM books WHERE user_id=?1) AS books,
+      (SELECT COUNT(*) FROM books WHERE user_id=?1 AND status='done') AS books_done,
+      (SELECT COUNT(*) FROM books WHERE user_id=?1 AND status='done' AND done_at>=?2) AS books_month,
+      (SELECT COUNT(*) FROM follows WHERE followee=?1) AS followers,
+      (SELECT COUNT(*) FROM follows WHERE follower=?1) AS following`).bind(uid, Date.parse(today.slice(0, 8) + '01T00:00:00Z') / 1000 - 5 * 3600),
+    db.prepare('SELECT day, pages FROM reads WHERE user_id=? AND pages>0').bind(uid),
+    db.prepare(`SELECT c.days, (SELECT COUNT(*) FROM reads r WHERE r.user_id=?1 AND r.day>=c.start
+       AND r.day<=date(c.start, '+'||(c.days-1)||' days') AND r.pages>=c.pages) AS done
+       FROM challenges c JOIN challenge_members m ON m.challenge_id=c.id AND m.user_id=?1`).bind(uid),
+  ]);
+  const s = c.results[0];
+  const days = new Set(rd.results.map((r) => r.day));
+  const { cur, best } = streaks(days, today);
+  const challengesDone = ch.results.filter((x) => x.done >= x.days).length;
+  const todayRow = rd.results.find((r) => r.day === today);
+  const badges = [
+    ['first_note', s.notes >= 1], ['notes_10', s.notes >= 10], ['notes_50', s.notes >= 50],
+    ['first_book', s.books_done >= 1], ['books_5', s.books_done >= 5],
+    ['streak_7', best >= 7], ['streak_30', best >= 30],
+    ['listener', s.video_notes >= 5], ['challenge', challengesDone >= 1],
+  ].map(([id, on]) => ({ id, on }));
+  return { ...s, streak: cur, best, today_pages: todayRow ? todayRow.pages : 0, challenges_done: challengesDone, badges };
+}
+
+// ---------- Marshrutlar ----------
+const routes = [];
+const on = (method, pattern, fn) => {
+  const keys = [];
+  const re = new RegExp('^' + pattern.replace(/:(\w+)/g, (_, k) => { keys.push(k); return '(\\d+)'; }) + '$');
+  routes.push({ method, re, keys, fn });
+};
+
+on('GET', '/me', async (c) => {
+  const st = await userStats(c.env, c.user.id, c.today);
+  const u = c.user;
+  return json({
+    user: {
+      id: u.id, name: u.name, username: u.username, photo: u.photo_url, bio: u.bio || '', consent: !!u.consent, lang: u.lang || 'uz',
+      remind_on: u.remind_on !== 0, remind_at: u.remind_at || '21:00', recall_on: u.recall_on !== 0, tz_min: u.tz_min ?? 300,
+    },
+    admin: c.isAdmin, stats: st, today: c.today, channel: channelId(c.env), bot: botUsername(c.env),
+  });
+});
+
+on('PATCH', '/me', async (c) => {
+  const b = c.body, u = c.user;
+  const consent = 'consent' in b ? (b.consent ? 1 : 0) : u.consent;
+  const lang = b.lang === 'en' ? 'en' : b.lang === 'uz' ? 'uz' : u.lang;
+  const bio = 'bio' in b ? str(b.bio, 300) : u.bio;
+  const remindOn = 'remind_on' in b ? (b.remind_on ? 1 : 0) : (u.remind_on ?? 1);
+  const remindAt = /^([01]\d|2[0-3]):[0-5]\d$/.test(b.remind_at || '') ? b.remind_at : (u.remind_at || '21:00');
+  const recallOn = 'recall_on' in b ? (b.recall_on ? 1 : 0) : (u.recall_on ?? 1);
+  const tz = int(b.tz_min);
+  const tzMin = tz !== null && tz >= -720 && tz <= 840 ? tz : (u.tz_min ?? 300);
+  await c.env.DB.prepare('UPDATE users SET consent=?,lang=?,bio=?,remind_on=?,remind_at=?,recall_on=?,tz_min=? WHERE id=?')
+    .bind(consent, lang, bio, remindOn, remindAt, recallOn, tzMin, u.id).run();
+  return json({ ok: true });
+});
+
+on('GET', '/feed', async (c) => {
+  const scope = c.url.searchParams.get('scope') === 'all' ? 'all' : 'following';
+  const before = int(c.url.searchParams.get("before")) || Number.MAX_SAFE_INTEGER;
+  const where = scope === 'all' ? '' : ' AND (n.user_id=?1 OR n.user_id IN (SELECT followee FROM follows WHERE follower=?1))';
+  const r = await c.env.DB.prepare(NOTE_SELECT + ` WHERE n.public=1 AND n.id<?2${where} ORDER BY n.id DESC LIMIT 30`).bind(c.user.id, before).all();
+  return json({ notes: r.results.map(noteOut) });
+});
+
+on('GET', '/library', async (c) => {
+  const db = c.env.DB, uid = c.user.id;
+  const [b, v, n] = await db.batch([
+    db.prepare('SELECT id,title,author,cover,status,done_at,created_at FROM books WHERE user_id=? ORDER BY id DESC').bind(uid),
+    db.prepare('SELECT id,yt_id,title,created_at FROM videos WHERE user_id=? ORDER BY id DESC').bind(uid),
+    db.prepare(NOTE_SELECT + ' WHERE n.user_id=?1 ORDER BY n.id DESC').bind(uid),
+  ]);
+  const pv = await db.prepare('SELECT sec, created_at FROM pending_voice WHERE user_id=?').bind(uid).first();
+  return json({ books: b.results, videos: v.results, notes: n.results.map(noteOut), pending_voice: pv || null });
+});
+
+// --- Kunlik o'qish ---
+on('GET', '/reads', async (c) => {
+  const r = await c.env.DB.prepare('SELECT day,pages FROM reads WHERE user_id=? AND day>=? ORDER BY day').bind(c.user.id, addDays(c.today, -60)).all();
+  return json({ reads: r.results, today: c.today });
+});
+on('POST', '/reads', async (c) => {
+  const day = c.body.day || c.today;
+  if (day !== c.today && day !== addDays(c.today, -1)) return err('bad_day');
+  const pages = int(c.body.pages);
+  if (pages === null || pages < 0 || pages > 2000) return err('bad_pages');
+  if (pages === 0) await c.env.DB.prepare('DELETE FROM reads WHERE user_id=? AND day=?').bind(c.user.id, day).run();
+  else await c.env.DB.prepare('INSERT INTO reads (user_id,day,pages) VALUES (?,?,?) ON CONFLICT(user_id,day) DO UPDATE SET pages=excluded.pages').bind(c.user.id, day, pages).run();
+  return json({ ok: true, stats: await userStats(c.env, c.user.id, c.today) });
+});
+
+// --- Kitoblar ---
+function coverOk(cv) { return cv === '' || (cv.length <= 200000 && COVER_RE.test(cv)); }
+on('POST', '/books', async (c) => {
+  const title = str(c.body.title, 200), author = str(c.body.author, 200), cover = String(c.body.cover || '');
+  if (!title) return err('title');
+  if (!coverOk(cover)) return err('cover');
+  const r = await c.env.DB.prepare('INSERT INTO books (user_id,title,author,cover,status,created_at) VALUES (?,?,?,?,?,?)').bind(c.user.id, title, author, cover, 'reading', now()).run();
+  return json({ id: r.meta.last_row_id });
+});
+on('PATCH', '/books/:id', async (c) => {
+  const b = await c.env.DB.prepare('SELECT * FROM books WHERE id=? AND user_id=?').bind(c.p.id, c.user.id).first();
+  if (!b) return err('not_found', 404);
+  const title = 'title' in c.body ? str(c.body.title, 200) || b.title : b.title;
+  const author = 'author' in c.body ? str(c.body.author, 200) : b.author;
+  const cover = 'cover' in c.body ? String(c.body.cover || '') : b.cover;
+  if (!coverOk(cover)) return err('cover');
+  const status = c.body.status === 'done' ? 'done' : c.body.status === 'reading' ? 'reading' : b.status;
+  const doneAt = status === 'done' ? (b.done_at || now()) : null;
+  await c.env.DB.prepare('UPDATE books SET title=?,author=?,cover=?,status=?,done_at=? WHERE id=?').bind(title, author, cover, status, doneAt, b.id).run();
+  return json({ ok: true });
+});
+async function deleteNotesWhere(db, where, arg) {
+  await db.batch([
+    db.prepare(`DELETE FROM hearts WHERE note_id IN (SELECT id FROM notes WHERE ${where})`).bind(arg),
+    db.prepare(`DELETE FROM comments WHERE note_id IN (SELECT id FROM notes WHERE ${where})`).bind(arg),
+    db.prepare(`DELETE FROM note_tags WHERE note_id IN (SELECT id FROM notes WHERE ${where})`).bind(arg),
+    db.prepare(`DELETE FROM notes WHERE ${where}`).bind(arg),
+  ]);
+}
+on('DELETE', '/books/:id', async (c) => {
+  const b = await c.env.DB.prepare('SELECT id FROM books WHERE id=? AND user_id=?').bind(c.p.id, c.user.id).first();
+  if (!b) return err('not_found', 404);
+  await deleteNotesWhere(c.env.DB, 'book_id=?', b.id);
+  await c.env.DB.prepare('DELETE FROM books WHERE id=?').bind(b.id).run();
+  return json({ ok: true });
+});
+
+// --- Videolar ---
+on('POST', '/videos', async (c) => {
+  const id = ytId(c.body.url);
+  if (!id) return err('bad_url');
+  const title = str(c.body.title, 200) || 'YouTube video';
+  const r = await c.env.DB.prepare('INSERT INTO videos (user_id,yt_id,title,created_at) VALUES (?,?,?,?)').bind(c.user.id, id, title, now()).run();
+  return json({ id: r.meta.last_row_id, yt_id: id });
+});
+on('DELETE', '/videos/:id', async (c) => {
+  const v = await c.env.DB.prepare('SELECT id FROM videos WHERE id=? AND user_id=?').bind(c.p.id, c.user.id).first();
+  if (!v) return err('not_found', 404);
+  await deleteNotesWhere(c.env.DB, 'video_id=?', v.id);
+  await c.env.DB.prepare('DELETE FROM videos WHERE id=?').bind(v.id).run();
+  return json({ ok: true });
+});
+
+// --- Yozuvlar ---
+on('POST', '/notes', async (c) => {
+  const b = c.body, db = c.env.DB, uid = c.user.id;
+  const kind = KINDS.includes(b.kind) ? b.kind : 'n';
+  const text = str(b.text, 3500);
+  if (!text) return err('text');
+  let bookId = null, videoId = null, ts = null;
+  if (b.book_id) {
+    if (!(await db.prepare('SELECT id FROM books WHERE id=? AND user_id=?').bind(int(b.book_id), uid).first())) return err('book');
+    bookId = int(b.book_id);
+  } else if (b.video_id) {
+    if (!(await db.prepare('SELECT id FROM videos WHERE id=? AND user_id=?').bind(int(b.video_id), uid).first())) return err('video');
+    videoId = int(b.video_id);
+    ts = Math.max(0, int(b.ts) || 0);
+  }
+  const r = await db.prepare('INSERT INTO notes (user_id,kind,text,book_id,video_id,page,ts,public,created_at) VALUES (?,?,?,?,?,?,?,?,?)')
+    .bind(uid, kind, text, bookId, videoId, str(b.page, 20), ts, b.public ? 1 : 0, now()).run();
+  const id = r.meta.last_row_id;
+  const tags = normTags(b.tags, text);
+  if (tags.length) await setTags(db, id, uid, tags);
+  return json({ id });
+});
+on('PATCH', '/notes/:id', async (c) => {
+  const n = await c.env.DB.prepare('SELECT * FROM notes WHERE id=? AND user_id=?').bind(c.p.id, c.user.id).first();
+  if (!n) return err('not_found', 404);
+  const pub = 'public' in c.body ? (c.body.public ? 1 : 0) : n.public;
+  const text = 'text' in c.body ? str(c.body.text, 3500) || n.text : n.text;
+  const kind = KINDS.includes(c.body.kind) ? c.body.kind : n.kind;
+  await c.env.DB.prepare('UPDATE notes SET public=?,text=?,kind=? WHERE id=?').bind(pub, text, kind, n.id).run();
+  if ('tags' in c.body) await setTags(c.env.DB, n.id, c.user.id, normTags(c.body.tags, text));
+  return json({ ok: true });
+});
+on('DELETE', '/notes/:id', async (c) => {
+  const n = await c.env.DB.prepare('SELECT * FROM notes WHERE id=?').bind(c.p.id).first();
+  if (!n || (n.user_id !== c.user.id && !c.isAdmin)) return err('not_found', 404);
+  await deleteNotesWhere(c.env.DB, 'id=?', n.id);
+  return json({ ok: true });
+});
+on('POST', '/notes/:id/heart', async (c) => {
+  const n = await loadNote(c.env, c.user.id, c.p.id);
+  if (!canSee(n, c.user.id)) return err('not_found', 404);
+  const db = c.env.DB;
+  if (n.my_heart) await db.prepare('DELETE FROM hearts WHERE note_id=? AND user_id=?').bind(n.id, c.user.id).run();
+  else await db.prepare('INSERT OR IGNORE INTO hearts (note_id,user_id) VALUES (?,?)').bind(n.id, c.user.id).run();
+  const cnt = await db.prepare('SELECT COUNT(*) AS k FROM hearts WHERE note_id=?').bind(n.id).first();
+  return json({ hearts: cnt.k, mine: !n.my_heart });
+});
+on('GET', '/notes/:id/comments', async (c) => {
+  const n = await loadNote(c.env, c.user.id, c.p.id);
+  if (!canSee(n, c.user.id)) return err('not_found', 404);
+  const r = await c.env.DB.prepare('SELECT c.id,c.text,c.created_at,c.user_id,u.name FROM comments c JOIN users u ON u.id=c.user_id WHERE c.note_id=? ORDER BY c.id').bind(n.id).all();
+  return json({ comments: r.results.map((x) => ({ ...x, can_delete: x.user_id === c.user.id || n.user_id === c.user.id || c.isAdmin })) });
+});
+on('POST', '/notes/:id/comments', async (c) => {
+  const n = await loadNote(c.env, c.user.id, c.p.id);
+  if (!canSee(n, c.user.id)) return err('not_found', 404);
+  const text = str(c.body.text, 1000);
+  if (!text) return err('text');
+  await c.env.DB.prepare('INSERT INTO comments (note_id,user_id,text,created_at) VALUES (?,?,?,?)').bind(n.id, c.user.id, text, now()).run();
+  return json({ ok: true });
+});
+on('DELETE', '/comments/:id', async (c) => {
+  const cm = await c.env.DB.prepare('SELECT c.*, n.user_id AS owner FROM comments c JOIN notes n ON n.id=c.note_id WHERE c.id=?').bind(c.p.id).first();
+  if (!cm || (cm.user_id !== c.user.id && cm.owner !== c.user.id && !c.isAdmin)) return err('not_found', 404);
+  await c.env.DB.prepare('DELETE FROM comments WHERE id=?').bind(cm.id).run();
+  return json({ ok: true });
+});
+
+const fmtTs = (s) => { s = s || 0; const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+
+// Admin: ochiq yozuvni muallif nomi bilan kanalga uzatish
+on('POST', '/notes/:id/send', async (c) => {
+  if (!c.isAdmin) return err('forbidden', 403);
+  const n = await loadNote(c.env, c.user.id, c.p.id);
+  if (!n || !n.public) return err('not_found', 404);
+  const ownNote = String(n.user_id) === String(c.env.ADMIN_ID);
+  if (!n.consent && !ownNote) return err('no_consent', 409);
+  if (n.sent_at && !c.body.again) return err('already_sent', 409);
+  const body = n.kind === 'q' ? `<blockquote>${escHtml(n.text)}</blockquote>` : `<b>${KIND_UZ[n.kind]}:</b>\n${escHtml(n.text)}`;
+  if (!n.text && !n.voice_file) return err('empty');
+  let src = '';
+  if (n.book_id) src = `📖 <b>${escHtml(n.book_title)}</b>${n.book_author ? ' — ' + escHtml(n.book_author) : ''}${n.page ? ', ' + escHtml(n.page) + '-bet' : ''}`;
+  else if (n.video_id) src = `🎧 <a href="https://youtu.be/${n.yt_id}?t=${n.ts || 0}">${escHtml(n.video_title)}</a> · ${fmtTs(n.ts)}`;
+  const who = `✍️ ${escHtml(n.name)}${n.username ? ' (@' + escHtml(n.username) + ')' : ''}`;
+  const tagLine = [KIND_TAG[n.kind], ...(n.tags ? n.tags.split(' ').map((x) => '#' + x.replace(/[^\p{L}\p{N}_]/gu, '_')) : [])].join(' ');
+  let j;
+  if (n.voice_file) {
+    const [type, fid] = splitVoice(n.voice_file);
+    const cap = [n.text ? escHtml(n.text.slice(0, 600)) : '', src, who, `🎙 ${tagLine} ${escHtml(channelId(c.env))}`].filter(Boolean).join('\n\n');
+    const meth = { voice: ['sendVoice', 'voice'], audio: ['sendAudio', 'audio'] }[type] || ['sendDocument', 'document'];
+    j = await tg(c.env, meth[0], { chat_id: channelId(c.env), [meth[1]]: fid, caption: cap.slice(0, 1024), parse_mode: 'HTML' });
+  } else {
+    const text = [body, src, who, `${tagLine} ${escHtml(channelId(c.env))}`].filter(Boolean).join('\n\n');
+    j = await tg(c.env, 'sendMessage', { chat_id: channelId(c.env), text, parse_mode: 'HTML', link_preview_options: { is_disabled: true } });
+  }
+  if (!j.ok) return json({ error: 'telegram', detail: j.description || '' }, 502);
+  await c.env.DB.prepare('UPDATE notes SET sent_at=? WHERE id=?').bind(now(), n.id).run();
+  return json({ ok: true });
+});
+
+// Poster yoki yillik hisobot rasmini bot orqali foydalanuvchining o'ziga yuborish
+on('POST', '/photo', async (c) => {
+  const m = String(c.body.image || '').match(/^data:image\/(png|jpeg);base64,([A-Za-z0-9+/=]+)$/);
+  if (!m || m[2].length > 3_000_000) return err('image');
+  const bin = Uint8Array.from(atob(m[2]), (ch) => ch.charCodeAt(0));
+  const j = await tgPhoto(c.env, c.user.id, new Blob([bin], { type: 'image/' + m[1] }), '@' + channelId(c.env).replace(/^@/, ''));
+  if (!j.ok) return json({ error: 'start_bot', bot: botUsername(c.env) }, 409);
+  return json({ ok: true });
+});
+
+// --- A'zolar va obuna ---
+on('GET', '/users', async (c) => {
+  const q = str(c.url.searchParams.get('q'), 50);
+  const like = '%' + q.replace(/[%_]/g, '') + '%';
+  const r = await c.env.DB.prepare(`SELECT u.id,u.name,u.username,u.photo_url,u.bio,
+    (SELECT COUNT(*) FROM notes n WHERE n.user_id=u.id AND n.public=1) AS public_notes,
+    (SELECT COUNT(*) FROM follows f WHERE f.followee=u.id) AS followers,
+    EXISTS(SELECT 1 FROM follows f WHERE f.follower=?1 AND f.followee=u.id) AS following
+    FROM users u WHERE u.id<>?1 AND (u.name LIKE ?2 OR IFNULL(u.username,'') LIKE ?2)
+    ORDER BY public_notes DESC, followers DESC LIMIT 100`).bind(c.user.id, like).all();
+  return json({ users: r.results.map((u) => ({ ...u, following: !!u.following })) });
+});
+on('GET', '/users/:id', async (c) => {
+  const id = int(c.p.id);
+  const u = await c.env.DB.prepare('SELECT id,name,username,photo_url,bio FROM users WHERE id=?').bind(id).first();
+  if (!u) return err('not_found', 404);
+  const [st, f, notes] = await Promise.all([
+    userStats(c.env, id, c.today),
+    c.env.DB.prepare('SELECT 1 AS x FROM follows WHERE follower=? AND followee=?').bind(c.user.id, id).first(),
+    c.env.DB.prepare(NOTE_SELECT + ' WHERE n.user_id=?2 AND n.public=1 ORDER BY n.id DESC LIMIT 50').bind(c.user.id, id).all(),
+  ]);
+  return json({ user: u, stats: st, following: !!f, notes: notes.results.map(noteOut) });
+});
+on('POST', '/users/:id/follow', async (c) => {
+  const id = int(c.p.id);
+  if (id === c.user.id) return err('self');
+  const db = c.env.DB;
+  if (!(await db.prepare('SELECT id FROM users WHERE id=?').bind(id).first())) return err('not_found', 404);
+  const f = await db.prepare('SELECT 1 AS x FROM follows WHERE follower=? AND followee=?').bind(c.user.id, id).first();
+  if (f) await db.prepare('DELETE FROM follows WHERE follower=? AND followee=?').bind(c.user.id, id).run();
+  else await db.prepare('INSERT INTO follows (follower,followee,created_at) VALUES (?,?,?)').bind(c.user.id, id, now()).run();
+  return json({ following: !f });
+});
+
+// --- Chellenjlar ---
+on('GET', '/challenges', async (c) => {
+  const db = c.env.DB, uid = c.user.id;
+  const r = await db.prepare(`SELECT c.*, date(c.start, '+'||(c.days-1)||' days') AS end_day,
+    (SELECT COUNT(*) FROM challenge_members m WHERE m.challenge_id=c.id) AS members,
+    EXISTS(SELECT 1 FROM challenge_members m WHERE m.challenge_id=c.id AND m.user_id=?1) AS joined
+    FROM challenges c ORDER BY c.start DESC, c.id DESC LIMIT 30`).bind(uid).all();
+  const out = [];
+  for (const ch of r.results) {
+    const lb = await db.prepare(`SELECT m.user_id, u.name, (SELECT COUNT(*) FROM reads r WHERE r.user_id=m.user_id
+      AND r.day>=?2 AND r.day<=?3 AND r.pages>=?4) AS done FROM challenge_members m JOIN users u ON u.id=m.user_id
+      WHERE m.challenge_id=?1 ORDER BY done DESC, m.joined_at LIMIT 10`).bind(ch.id, ch.start, ch.end_day, ch.pages).all();
+    let mine = 0;
+    if (ch.joined) {
+      const x = await db.prepare('SELECT COUNT(*) AS k FROM reads WHERE user_id=? AND day>=? AND day<=? AND pages>=?').bind(uid, ch.start, ch.end_day, ch.pages).first();
+      mine = x.k;
+    }
+    out.push({ ...ch, joined: !!ch.joined, done: mine, top: lb.results });
+  }
+  return json({ challenges: out, today: c.today });
+});
+on('POST', '/challenges', async (c) => {
+  if (!c.isAdmin) return err('forbidden', 403);
+  const b = c.body, title = str(b.title, 120), days = int(b.days), pages = int(b.pages);
+  const start = DAY_RE.test(b.start || '') ? b.start : c.today;
+  if (!title || !(days > 0 && days <= 366) || !(pages > 0 && pages <= 1000)) return err('fields');
+  const r = await c.env.DB.prepare('INSERT INTO challenges (title,book,days,pages,start,prize,created_at) VALUES (?,?,?,?,?,?,?)')
+    .bind(title, str(b.book, 200), days, pages, start, str(b.prize, 300), now()).run();
+  return json({ id: r.meta.last_row_id });
+});
+on('DELETE', '/challenges/:id', async (c) => {
+  if (!c.isAdmin) return err('forbidden', 403);
+  await c.env.DB.batch([
+    c.env.DB.prepare('DELETE FROM challenge_members WHERE challenge_id=?').bind(c.p.id),
+    c.env.DB.prepare('DELETE FROM challenges WHERE id=?').bind(c.p.id),
+  ]);
+  return json({ ok: true });
+});
+on('POST', '/challenges/:id/join', async (c) => {
+  const db = c.env.DB;
+  if (!(await db.prepare('SELECT id FROM challenges WHERE id=?').bind(c.p.id).first())) return err('not_found', 404);
+  if (c.body.leave) await db.prepare('DELETE FROM challenge_members WHERE challenge_id=? AND user_id=?').bind(c.p.id, c.user.id).run();
+  else await db.prepare('INSERT OR IGNORE INTO challenge_members (challenge_id,user_id,joined_at) VALUES (?,?,?)').bind(c.p.id, c.user.id, now()).run();
+  return json({ ok: true });
+});
+on('POST', '/challenges/:id/announce', async (c) => {
+  if (!c.isAdmin) return err('forbidden', 403);
+  const ch = await c.env.DB.prepare(`SELECT *, date(start, '+'||(days-1)||' days') AS end_day FROM challenges WHERE id=?`).bind(c.p.id).first();
+  if (!ch) return err('not_found', 404);
+  const lines = [`📚 <b>Yangi o'qish chellenji: ${escHtml(ch.title)}</b>`];
+  if (ch.book) lines.push(`Kitob: ${escHtml(ch.book)}`);
+  lines.push(`Muddat: ${ch.days} kun, kuniga ${ch.pages} bet`, `Sana: ${ch.start} — ${ch.end_day}`);
+  if (ch.prize) lines.push(`🎁 Sovg'a: ${escHtml(ch.prize)}`);
+  lines.push('', "Qo'shilish uchun ilovani oching 👇");
+  const j = await tg(c.env, 'sendMessage', {
+    chat_id: channelId(c.env), text: lines.join('\n'), parse_mode: 'HTML',
+    reply_markup: { inline_keyboard: [[{ text: '📲 Ilovani ochish', url: `https://t.me/${botUsername(c.env)}?start=app` }]] },
+  });
+  if (!j.ok) return json({ error: 'telegram', detail: j.description || '' }, 502);
+  return json({ ok: true });
+});
+
+// --- Teglar ---
+on('GET', '/tags', async (c) => {
+  const db = c.env.DB;
+  const [mine, pop] = await db.batch([
+    db.prepare('SELECT tag, COUNT(*) AS k FROM note_tags WHERE user_id=? GROUP BY tag ORDER BY k DESC, tag LIMIT 60').bind(c.user.id),
+    db.prepare(`SELECT t.tag, COUNT(*) AS k FROM note_tags t JOIN notes n ON n.id=t.note_id WHERE n.public=1
+      GROUP BY t.tag ORDER BY k DESC, t.tag LIMIT 20`),
+  ]);
+  return json({ mine: mine.results, popular: pop.results });
+});
+on('GET', '/tag', async (c) => {
+  const tag = normTags(c.url.searchParams.get('t'))[0];
+  if (!tag) return err('tag');
+  const db = c.env.DB;
+  const [mine, others] = await db.batch([
+    db.prepare(NOTE_SELECT + ' WHERE n.user_id=?1 AND n.id IN (SELECT note_id FROM note_tags WHERE tag=?2) ORDER BY n.id DESC LIMIT 100').bind(c.user.id, tag),
+    db.prepare(NOTE_SELECT + ' WHERE n.public=1 AND n.user_id<>?1 AND n.id IN (SELECT note_id FROM note_tags WHERE tag=?2) ORDER BY n.id DESC LIMIT 50').bind(c.user.id, tag),
+  ]);
+  return json({ tag, mine: mine.results.map(noteOut), others: others.results.map(noteOut) });
+});
+
+// --- O'qish hamrohi ---
+async function buddyRow(db, uid) {
+  return db.prepare('SELECT * FROM buddies WHERE (a=?1 OR b=?1) AND status=\'active\'').bind(uid).first();
+}
+const otherOf = (row, uid) => (row.a === uid ? row.b : row.a);
+on('GET', '/buddy', async (c) => {
+  const db = c.env.DB, uid = c.user.id;
+  const act = await buddyRow(db, uid);
+  const [inc, out] = await db.batch([
+    db.prepare("SELECT u.id,u.name,u.photo_url FROM buddies x JOIN users u ON u.id=x.a WHERE x.b=? AND x.status='pending'").bind(uid),
+    db.prepare("SELECT u.id,u.name,u.photo_url FROM buddies x JOIN users u ON u.id=x.b WHERE x.a=? AND x.status='pending'").bind(uid),
+  ]);
+  let active = null;
+  if (act) {
+    const bid = otherOf(act, uid);
+    const from = addDays(c.today, -60);
+    const [bu, rr] = await db.batch([
+      db.prepare('SELECT id,name,photo_url FROM users WHERE id=?').bind(bid),
+      db.prepare('SELECT user_id,day,pages FROM reads WHERE user_id IN (?1,?2) AND day>=?3 AND pages>0').bind(uid, bid, from),
+    ]);
+    const mk = (id) => {
+      const rows = rr.results.filter((r) => r.user_id === id);
+      const map = new Map(rows.map((r) => [r.day, r.pages]));
+      const last7 = [];
+      for (let i = 6; i >= 0; i--) last7.push(map.get(addDays(c.today, -i)) || 0);
+      return { streak: streaks(new Set(map.keys()), c.today).cur, today: map.get(c.today) || 0, last7 };
+    };
+    active = { user: bu.results[0], them: mk(bid), me: mk(uid), since: act.created_at, nudged_today: c.user.last_nudge_day === c.today };
+  }
+  return json({ active, incoming: inc.results, outgoing: out.results });
+});
+on('POST', '/users/:id/buddy', async (c) => {
+  const db = c.env.DB, uid = c.user.id, id = c.p.id;
+  if (id === uid) return err('self');
+  const other = await db.prepare('SELECT id,name,lang FROM users WHERE id=?').bind(id).first();
+  if (!other) return err('not_found', 404);
+  if (await buddyRow(db, uid)) return err('have_buddy', 409);
+  if (await buddyRow(db, id)) return err('they_have_buddy', 409);
+  const back = await db.prepare("SELECT 1 AS x FROM buddies WHERE a=? AND b=? AND status='pending'").bind(id, uid).first();
+  if (back) {
+    await db.batch([
+      db.prepare("UPDATE buddies SET status='active', created_at=? WHERE a=? AND b=?").bind(now(), id, uid),
+      db.prepare("DELETE FROM buddies WHERE status='pending' AND (a IN (?1,?2) OR b IN (?1,?2))").bind(uid, id),
+    ]);
+    return json({ status: 'active' });
+  }
+  await db.prepare("INSERT OR IGNORE INTO buddies (a,b,status,created_at) VALUES (?,?,'pending',?)").bind(uid, id, now()).run();
+  const en = other.lang === 'en';
+  await tg(c.env, 'sendMessage', {
+    chat_id: id,
+    text: en ? `🤝 ${c.user.name} invites you to be reading buddies: you will see each other's daily reading. Open the app to accept.`
+      : `🤝 ${c.user.name} sizni o'qish hamrohi bo'lishga taklif qildi: bir-biringizning kunlik o'qishingizni ko'rib turasiz. Qabul qilish uchun ilovani oching.`,
+    reply_markup: { inline_keyboard: [[{ text: en ? '📚 Open the app' : '📚 Ilovani ochish', web_app: { url: c.url.origin + '/' } }]] },
+  });
+  return json({ status: 'pending' });
+});
+on('POST', '/buddy/:id/accept', async (c) => {
+  const db = c.env.DB, uid = c.user.id, id = c.p.id;
+  const row = await db.prepare("SELECT 1 AS x FROM buddies WHERE a=? AND b=? AND status='pending'").bind(id, uid).first();
+  if (!row) return err('not_found', 404);
+  if (await buddyRow(db, uid)) return err('have_buddy', 409);
+  if (await buddyRow(db, id)) return err('they_have_buddy', 409);
+  await db.batch([
+    db.prepare("UPDATE buddies SET status='active', created_at=? WHERE a=? AND b=?").bind(now(), id, uid),
+    db.prepare("DELETE FROM buddies WHERE status='pending' AND (a IN (?1,?2) OR b IN (?1,?2))").bind(uid, id),
+  ]);
+  return json({ ok: true });
+});
+// Taklifni rad etish, o'z taklifini bekor qilish yoki hamrohlikni tugatish
+on('POST', '/buddy/:id/remove', async (c) => {
+  await c.env.DB.prepare('DELETE FROM buddies WHERE (a=?1 AND b=?2) OR (a=?2 AND b=?1)').bind(c.user.id, c.p.id).run();
+  return json({ ok: true });
+});
+on('POST', '/buddy/nudge', async (c) => {
+  const db = c.env.DB, uid = c.user.id;
+  const act = await buddyRow(db, uid);
+  if (!act) return err('no_buddy', 404);
+  if (c.user.last_nudge_day === c.today) return err('already_nudged', 409);
+  const bid = otherOf(act, uid);
+  const b = await db.prepare('SELECT lang FROM users WHERE id=?').bind(bid).first();
+  const en = b && b.lang === 'en';
+  const j = await tg(c.env, 'sendMessage', {
+    chat_id: bid,
+    text: en ? `👋 Your reading buddy ${c.user.name} is cheering you on: have you read today?` : `👋 O'qish hamrohingiz ${c.user.name} sizni eslatyapti: bugun o'qidingizmi?`,
+    reply_markup: { inline_keyboard: [[{ text: en ? '📖 Log my pages' : '📖 Betlarimni belgilash', web_app: { url: c.url.origin + '/' } }]] },
+  });
+  await db.prepare('UPDATE users SET last_nudge_day=? WHERE id=?').bind(c.today, uid).run();
+  return json({ ok: true, delivered: !!j.ok });
+});
+
+// --- Ovozli xulosalar (fayl Telegram'da saqlanadi, bazada faqat file_id) ---
+const splitVoice = (v) => { const i = v.indexOf(':'); return [v.slice(0, i), v.slice(i + 1)]; };
+async function voiceTarget(db, uid, b) {
+  if (b.book_id) {
+    if (!(await db.prepare('SELECT id FROM books WHERE id=? AND user_id=?').bind(int(b.book_id), uid).first())) return null;
+    return { book_id: int(b.book_id), video_id: null, ts: null };
+  }
+  if (b.video_id) {
+    if (!(await db.prepare('SELECT id FROM videos WHERE id=? AND user_id=?').bind(int(b.video_id), uid).first())) return null;
+    return { book_id: null, video_id: int(b.video_id), ts: Math.max(0, int(b.ts) || 0) };
+  }
+  return null;
+}
+async function insertVoiceNote(c, tgt, voice, sec) {
+  const b = c.body, text = str(b.text, 1000);
+  const r = await c.env.DB.prepare('INSERT INTO notes (user_id,kind,text,book_id,video_id,page,ts,public,voice_file,voice_sec,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+    .bind(c.user.id, 's', text, tgt.book_id, tgt.video_id, str(b.page, 20), tgt.ts, b.public ? 1 : 0, voice, sec, now()).run();
+  const id = r.meta.last_row_id;
+  const tags = normTags(b.tags, text);
+  if (tags.length) await setTags(c.env.DB, id, c.user.id, tags);
+  return id;
+}
+const MAX_VOICE_SEC = 120;
+on('POST', '/voice', async (c) => {
+  const tgt = await voiceTarget(c.env.DB, c.user.id, c.body);
+  if (!tgt) return err('target');
+  const m = String(c.body.audio || '').match(/^data:audio\/(webm|ogg|mp4|mpeg|aac|x-m4a)(?:;[^,]*)?;base64,([A-Za-z0-9+/=]+)$/);
+  if (!m || m[2].length > 3_000_000) return err('audio');
+  const sec = Math.min(MAX_VOICE_SEC, Math.max(1, int(c.body.sec) || 1));
+  const bin = Uint8Array.from(atob(m[2]), (ch) => ch.charCodeAt(0));
+  const isOgg = m[1] === 'ogg';
+  const ext = { webm: 'webm', ogg: 'ogg', mp4: 'm4a', mpeg: 'mp3', aac: 'aac', 'x-m4a': 'm4a' }[m[1]];
+  const blob = new Blob([bin], { type: 'audio/' + m[1] });
+  // Ovoz foydalanuvchining bot bilan chatiga ham boradi: shu orqali Telegram'da saqlanadi
+  const j = isOgg
+    ? await tgFile(c.env, 'sendVoice', 'voice', c.user.id, blob, 'xulosa.ogg', { duration: String(sec), caption: '🎙 Ovozli xulosa' })
+    : await tgFile(c.env, 'sendDocument', 'document', c.user.id, blob, 'xulosa.' + ext, { caption: '🎙 Ovozli xulosa' });
+  if (!j.ok) return json({ error: 'start_bot', bot: botUsername(c.env) }, 409);
+  const fid = isOgg ? j.result.voice && j.result.voice.file_id : (j.result.document || j.result.audio || j.result.voice || {}).file_id;
+  if (!fid) return err('telegram', 502);
+  const type = isOgg ? 'voice' : j.result.document ? 'doc' : 'voice';
+  const id = await insertVoiceNote(c, tgt, type + ':' + fid, sec);
+  return json({ id });
+});
+// Botga yuborilgan ovozli xabarni kitob yoki videoga biriktirish
+on('POST', '/voice/attach', async (c) => {
+  const db = c.env.DB;
+  const pv = await db.prepare('SELECT * FROM pending_voice WHERE user_id=?').bind(c.user.id).first();
+  if (!pv) return err('no_pending', 404);
+  const tgt = await voiceTarget(db, c.user.id, c.body);
+  if (!tgt) return err('target');
+  const id = await insertVoiceNote(c, tgt, pv.file_id, pv.sec);
+  await db.prepare('DELETE FROM pending_voice WHERE user_id=?').bind(c.user.id).run();
+  return json({ id });
+});
+on('POST', '/voice/discard', async (c) => {
+  await c.env.DB.prepare('DELETE FROM pending_voice WHERE user_id=?').bind(c.user.id).run();
+  return json({ ok: true });
+});
+on('GET', '/voice/:id', async (c) => {
+  const n = await loadNote(c.env, c.user.id, c.p.id);
+  if (!canSee(n, c.user.id) || !n.voice_file) return err('not_found', 404);
+  const f = await tgDownload(c.env, splitVoice(n.voice_file)[1]);
+  if (!f) return err('telegram', 502);
+  const ext = (f.path.split('.').pop() || '').toLowerCase();
+  const type = { oga: 'audio/ogg', ogg: 'audio/ogg', opus: 'audio/ogg', webm: 'audio/webm', mp3: 'audio/mpeg', m4a: 'audio/mp4', mp4: 'audio/mp4', aac: 'audio/aac' }[ext] || 'application/octet-stream';
+  return new Response(f.body, { headers: { 'content-type': type, 'cache-control': 'private, max-age=3600' } });
+});
+
+// --- Yillik "Ilm yo'lim" hisoboti ---
+on('GET', '/report', async (c) => {
+  const db = c.env.DB, uid = c.user.id;
+  let year = int(c.url.searchParams.get('year')) || int(c.today.slice(0, 4));
+  if (year < 2024 || year > 2100) year = int(c.today.slice(0, 4));
+  const y0 = `${year}-01-01`, y1 = `${year}-12-31`;
+  const t0 = Date.parse(y0 + 'T00:00:00Z') / 1000 - 5 * 3600, t1 = Date.parse(`${year + 1}-01-01T00:00:00Z`) / 1000 - 5 * 3600;
+  const [rd, bk, nk, tg_, hv, tq] = await db.batch([
+    db.prepare('SELECT day, pages FROM reads WHERE user_id=? AND day>=? AND day<=? AND pages>0').bind(uid, y0, y1),
+    db.prepare("SELECT title, author FROM books WHERE user_id=? AND status='done' AND done_at>=? AND done_at<? ORDER BY done_at").bind(uid, t0, t1),
+    db.prepare(`SELECT kind, COUNT(*) AS k, SUM(voice_file IS NOT NULL) AS v, COUNT(DISTINCT video_id) AS vids
+      FROM notes WHERE user_id=? AND created_at>=? AND created_at<? GROUP BY kind`).bind(uid, t0, t1),
+    db.prepare(`SELECT t.tag, COUNT(*) AS k FROM note_tags t JOIN notes n ON n.id=t.note_id
+      WHERE t.user_id=? AND n.created_at>=? AND n.created_at<? GROUP BY t.tag ORDER BY k DESC LIMIT 5`).bind(uid, t0, t1),
+    db.prepare(`SELECT COUNT(*) AS k FROM hearts h JOIN notes n ON n.id=h.note_id
+      WHERE n.user_id=? AND n.created_at>=? AND n.created_at<?`).bind(uid, t0, t1),
+    db.prepare(`SELECT n.text, b.title AS book_title, v.title AS video_title, (SELECT COUNT(*) FROM hearts h WHERE h.note_id=n.id) AS hk
+      FROM notes n LEFT JOIN books b ON b.id=n.book_id LEFT JOIN videos v ON v.id=n.video_id
+      WHERE n.user_id=? AND n.kind='q' AND n.text<>'' AND n.created_at>=? AND n.created_at<? ORDER BY hk DESC, n.id DESC LIMIT 1`).bind(uid, t0, t1),
+  ]);
+  const days = new Set(rd.results.map((r) => r.day));
+  const kinds = { q: 0, s: 0, n: 0 };
+  let voice = 0;
+  for (const r of nk.results) { kinds[r.kind] = r.k; voice += r.v || 0; }
+  const vids = await db.prepare('SELECT COUNT(DISTINCT video_id) AS k FROM notes WHERE user_id=? AND video_id IS NOT NULL AND created_at>=? AND created_at<?').bind(uid, t0, t1).first();
+  const q = tq.results[0];
+  return json({
+    year, name: c.user.name,
+    pages: rd.results.reduce((a, r) => a + r.pages, 0), days_read: days.size, best_streak: streaks(days, y1).best,
+    books: bk.results, notes: kinds, voice, videos: vids.k, tags: tg_.results, hearts: hv.results[0].k,
+    top_quote: q ? { text: q.text, source: q.book_title || q.video_title || '' } : null,
+  });
+});
+
+// --- Story'ga ulashish: rasm vaqtincha saqlanadi va ochiq havola beriladi ---
+on('POST', '/share', async (c) => {
+  const m = String(c.body.image || '').match(/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/);
+  if (!m || m[1].length > 1_400_000) return err('image');
+  const key = [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join('');
+  const db = c.env.DB;
+  await db.batch([
+    db.prepare('DELETE FROM share_images WHERE user_id=? AND key NOT IN (SELECT key FROM share_images WHERE user_id=? ORDER BY created_at DESC LIMIT 2)').bind(c.user.id, c.user.id),
+    db.prepare('INSERT INTO share_images (key,user_id,data,created_at) VALUES (?,?,?,?)').bind(key, c.user.id, m[1], now()),
+  ]);
+  return json({ url: `${c.url.origin}/api/share/${key}.jpg` });
+});
+async function shareImage(env, key) {
+  const r = await env.DB.prepare('SELECT data FROM share_images WHERE key=? AND created_at>?').bind(key, now() - 2 * 86400).first();
+  if (!r) return new Response('not found', { status: 404 });
+  const bin = Uint8Array.from(atob(r.data), (ch) => ch.charCodeAt(0));
+  return new Response(bin, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=86400' } });
+}
+
+// --- Kunlik eslatma va takrorlash (Cloudflare cron har 5 daqiqada chaqiradi) ---
+const CRON_BATCH = 40;
+export async function runCron(env, origin, nowSec = now()) {
+  const db = env.DB;
+  const all = await db.prepare('SELECT id,name,lang,remind_at,tz_min,recall_on,last_remind_day FROM users WHERE remind_on=1').all();
+  const due = [];
+  for (const u of all.results) {
+    const local = new Date((nowSec + (u.tz_min ?? 300) * 60) * 1000);
+    const day = isoDay(local);
+    if (u.last_remind_day === day) continue;
+    const [h, m] = String(u.remind_at || '21:00').split(':').map(Number);
+    const mins = local.getUTCHours() * 60 + local.getUTCMinutes();
+    if (mins >= h * 60 + m && mins < h * 60 + m + 60) due.push({ ...u, day });
+    if (due.length >= CRON_BATCH) break;
+  }
+  if (!due.length) return { sent: 0 };
+  const ids = due.map((u) => u.id);
+  const ph = ids.map(() => '?').join(',');
+  const minDay = addDays(due.reduce((a, u) => (u.day < a ? u.day : a), due[0].day), -400);
+  const [notes, reads] = await db.batch([
+    db.prepare(`SELECT * FROM (SELECT n.id, n.user_id, n.kind, n.text, b.title AS book_title, v.title AS video_title,
+      ROW_NUMBER() OVER (PARTITION BY n.user_id ORDER BY IFNULL(n.recalled_at,0), random()) AS rn
+      FROM notes n LEFT JOIN books b ON b.id=n.book_id LEFT JOIN videos v ON v.id=n.video_id
+      WHERE n.user_id IN (${ph}) AND n.text<>'') WHERE rn=1`).bind(...ids),
+    db.prepare(`SELECT user_id, day, pages FROM reads WHERE user_id IN (${ph}) AND day>=? AND pages>0`).bind(...ids, minDay),
+  ]);
+  const recalled = [];
+  let sent = 0;
+  for (const u of due) {
+    const en = u.lang === 'en';
+    const rows = reads.results.filter((r) => r.user_id === u.id);
+    const map = new Map(rows.map((r) => [r.day, r.pages]));
+    const st = streaks(new Set(map.keys()), u.day).cur;
+    const todayP = map.get(u.day) || 0;
+    const lines = [en ? `🌙 Hello, ${u.name}!` : `🌙 Assalomu alaykum, ${u.name}!`];
+    if (todayP) lines.push(en ? `You read ${todayP} pages today. Well done! Streak: ${st} days.` : `Bugun ${todayP} bet o'qidingiz, barakalla! Ketma-ketlik: ${st} kun.`);
+    else lines.push(en ? `Have you read today? Your streak: ${st} days. Log your pages so it keeps going.` : `Bugun o'qidingizmi? Ketma-ketlik: ${st} kun. Uzilib qolmasligi uchun betlaringizni belgilang.`);
+    const n = u.recall_on ? notes.results.find((x) => x.user_id === u.id) : null;
+    if (n) {
+      const src = n.book_title || n.video_title || '';
+      lines.push('', en ? '🔁 From your notes:' : '🔁 Yozuvlaringizdan takrorlash:', `<blockquote>${escHtml(n.text.slice(0, 900))}</blockquote>${src ? '— ' + escHtml(src) : ''}`);
+      recalled.push(n.id);
+    }
+    const j = await tg(env, 'sendMessage', {
+      chat_id: u.id, text: lines.join('\n'), parse_mode: 'HTML',
+      reply_markup: { inline_keyboard: [[{ text: en ? '📚 Open my learnings' : "📚 O'rganganlarimni ochish", web_app: { url: origin + '/' } }]] },
+    });
+    if (j.ok) sent++;
+  }
+  const upd = [
+    db.prepare(`UPDATE users SET last_remind_day = CASE id ${due.map(() => 'WHEN ? THEN ?').join(' ')} END WHERE id IN (${ph})`)
+      .bind(...due.flatMap((u) => [u.id, u.day]), ...ids),
+    db.prepare('DELETE FROM share_images WHERE created_at<?').bind(nowSec - 2 * 86400),
+  ];
+  if (recalled.length) upd.push(db.prepare(`UPDATE notes SET recalled_at=? WHERE id IN (${recalled.map(() => '?').join(',')})`).bind(nowSec, ...recalled));
+  await db.batch(upd);
+  return { sent, due: due.length };
+}
+
+// --- Admin: bot sozlamalari ---
+on('GET', '/admin/status', async (c) => {
+  if (!c.isAdmin) return err('forbidden', 403);
+  const [wh, me, users] = await Promise.all([
+    tg(c.env, 'getWebhookInfo'), tg(c.env, 'getMe'),
+    c.env.DB.prepare('SELECT COUNT(*) AS k FROM users').first(),
+  ]);
+  return json({
+    webhook_url: wh.ok ? wh.result.url || '' : '', pending: wh.ok ? wh.result.pending_update_count : 0,
+    expected_url: c.url.origin + '/api/bot', bot: me.ok ? me.result.username : '', users: users.k, channel: channelId(c.env),
+  });
+});
+on('POST', '/admin/setup', async (c) => {
+  if (!c.isAdmin) return err('forbidden', 403);
+  const origin = c.url.origin;
+  const a = await tg(c.env, 'setWebhook', { url: origin + '/api/bot', secret_token: await webhookSecret(c.env), allowed_updates: ['message'] });
+  const b = await tg(c.env, 'setChatMenuButton', { menu_button: { type: 'web_app', text: 'Ilova', web_app: { url: origin + '/' } } });
+  return json({ webhook: a.ok, menu: b.ok, detail: [a.description, b.description].filter(Boolean).join('; ') });
+});
+
+// ---------- Bot webhook ----------
+async function botWebhook(request, env) {
+  if (request.headers.get('x-telegram-bot-api-secret-token') !== (await webhookSecret(env))) return new Response('no', { status: 401 });
+  let up;
+  try { up = await request.json(); } catch { return new Response('ok'); }
+  const m = up.message;
+  const media = m && m.chat && m.chat.type === 'private' && (m.voice || m.audio);
+  if (media && m.from) {
+    const en = (m.from.language_code || '').startsWith('en');
+    const url = new URL(request.url).origin + '/';
+    const known = await env.DB.prepare('SELECT id FROM users WHERE id=?').bind(m.from.id).first();
+    if (!known) return new Response('ok');
+    if ((media.duration || 0) > MAX_VOICE_SEC) {
+      await tg(env, 'sendMessage', { chat_id: m.chat.id, text: en ? 'Please keep voice summaries under 2 minutes.' : "Ovozli xulosa 2 daqiqadan oshmasin, iltimos." });
+      return new Response('ok');
+    }
+    await env.DB.prepare('INSERT INTO pending_voice (user_id,file_id,sec,created_at) VALUES (?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET file_id=excluded.file_id, sec=excluded.sec, created_at=excluded.created_at')
+      .bind(m.from.id, (m.voice ? 'voice:' : 'audio:') + media.file_id, media.duration || 0, now()).run();
+    await tg(env, 'sendMessage', {
+      chat_id: m.chat.id,
+      text: en ? '🎙 Got it. Open the app and tap "Attach voice" under the book or video it belongs to.'
+        : "🎙 Ovoz qabul qilindi. Ilovani oching va kerakli kitob yoki video ostida «Ovozni biriktirish» tugmasini bosing.",
+      reply_markup: { inline_keyboard: [[{ text: en ? '📚 Open the app' : '📚 Ilovani ochish', web_app: { url } }]] },
+    });
+    return new Response('ok');
+  }
+  if (m && m.chat && m.chat.type === 'private' && typeof m.text === 'string' && /^\/(start|app)\b/.test(m.text)) {
+    const url = new URL(request.url).origin + '/';
+    const en = (m.from?.language_code || '').startsWith('en');
+    await tg(env, 'sendMessage', {
+      chat_id: m.chat.id,
+      text: en ? "Welcome to Ilm yo'lida! Read, listen, take notes and share them. Tap the button below to open the app."
+        : "Ilm yo'lida ilovasiga xush kelibsiz! O'qing, tinglang, yozib boring va ulashing. Ilovani ochish uchun pastdagi tugmani bosing.",
+      reply_markup: { inline_keyboard: [[{ text: en ? '📚 Open the app' : '📚 Ilovani ochish', web_app: { url } }]] },
+    });
+  }
+  return new Response('ok');
+}
+
+// ---------- Kirish nuqtasi ----------
+export async function handle(request, env) {
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/^\/api/, '') || '/';
+  if (!env.DB || !env.BOT_TOKEN) return err('server_not_configured', 500);
+  if (path === '/bot' && request.method === 'POST') return botWebhook(request, env);
+  if (path === '/cron' && request.method === 'POST') {
+    if (!env.CRON_SECRET || env.CRON_SECRET.length < 16 || request.headers.get('x-cron-key') !== env.CRON_SECRET) return err('forbidden', 403);
+    return json(await runCron(env, url.origin));
+  }
+  const sh = path.match(/^\/share\/([a-f0-9]{32})\.jpg$/);
+  if (sh && request.method === 'GET') return shareImage(env, sh[1]);
+  const route = routes.find((r) => r.method === request.method && r.re.test(path));
+  if (!route) return err('not_found', 404);
+  const a = await auth(request, env);
+  if (a.res) return a.res;
+  const m = path.match(route.re), p = {};
+  route.keys.forEach((k, i) => { p[k] = int(m[i + 1]); });
+  let body = {};
+  if (request.method !== 'GET') {
+    try { body = (await request.json()) || {}; } catch { body = {}; }
+  }
+  try {
+    return await route.fn({ env, request, url, p, body, user: a.user, isAdmin: a.isAdmin, today: clientDay(request) });
+  } catch (e) {
+    console.error(e);
+    return err('server', 500);
+  }
+}

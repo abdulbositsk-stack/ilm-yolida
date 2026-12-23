@@ -1,0 +1,128 @@
+-- Ilm yo'lida mini ilovasi uchun D1 jadvallari
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY,            -- Telegram user id
+  name TEXT NOT NULL,
+  username TEXT,
+  photo_url TEXT,
+  bio TEXT DEFAULT '',
+  consent INTEGER DEFAULT 0,         -- admin ochiq yozuvlarni kanalga uzatishiga rozilik
+  lang TEXT DEFAULT 'uz',
+  member_ok_at INTEGER DEFAULT 0,    -- a'zolik oxirgi marta tasdiqlangan vaqt (unix soniya)
+  remind_on INTEGER DEFAULT 1,       -- kunlik eslatma yoqilganmi
+  remind_at TEXT DEFAULT '21:00',    -- eslatma vaqti (HH:MM, foydalanuvchi vaqti)
+  recall_on INTEGER DEFAULT 1,       -- eslatmaga o'z iqtibos/yozuvidan birini qo'shish
+  tz_min INTEGER DEFAULT 300,        -- vaqt mintaqasi, UTC dan daqiqa (Toshkent = 300)
+  last_remind_day TEXT,              -- oxirgi eslatma yuborilgan kun
+  last_nudge_day TEXT,               -- hamrohni oxirgi marta turtgan kun
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS follows (
+  follower INTEGER NOT NULL,
+  followee INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (follower, followee)
+);
+CREATE INDEX IF NOT EXISTS follows_followee ON follows(followee);
+CREATE TABLE IF NOT EXISTS books (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  title TEXT NOT NULL,
+  author TEXT DEFAULT '',
+  cover TEXT DEFAULT '',             -- kichik JPEG (data:image/jpeg;base64,...)
+  status TEXT DEFAULT 'reading',     -- reading | done
+  done_at INTEGER,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS books_user ON books(user_id);
+CREATE TABLE IF NOT EXISTS videos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  yt_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS videos_user ON videos(user_id);
+CREATE TABLE IF NOT EXISTS notes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  kind TEXT NOT NULL,                -- q = iqtibos, s = xulosa, n = eslatma
+  text TEXT NOT NULL,
+  book_id INTEGER,
+  video_id INTEGER,
+  page TEXT DEFAULT '',
+  ts INTEGER,                        -- videodagi vaqt (soniya)
+  public INTEGER DEFAULT 0,
+  sent_at INTEGER,                   -- kanalga uzatilgan vaqt
+  voice_file TEXT,                   -- ovozli xulosa: Telegram file_id (fayl Telegram'da saqlanadi)
+  voice_sec INTEGER,                 -- ovoz davomiyligi (soniya)
+  recalled_at INTEGER,               -- kunlik takrorlashda oxirgi marta yuborilgan vaqt
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS notes_user ON notes(user_id);
+CREATE INDEX IF NOT EXISTS notes_public ON notes(public, id);
+CREATE TABLE IF NOT EXISTS reads (
+  user_id INTEGER NOT NULL,
+  day TEXT NOT NULL,                 -- YYYY-MM-DD
+  pages INTEGER NOT NULL,
+  PRIMARY KEY (user_id, day)
+);
+CREATE TABLE IF NOT EXISTS hearts (
+  note_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  PRIMARY KEY (note_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS comments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  note_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  text TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS comments_note ON comments(note_id);
+CREATE TABLE IF NOT EXISTS challenges (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  book TEXT DEFAULT '',
+  days INTEGER NOT NULL,
+  pages INTEGER NOT NULL,
+  start TEXT NOT NULL,               -- YYYY-MM-DD
+  prize TEXT DEFAULT '',
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS challenge_members (
+  challenge_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  joined_at INTEGER NOT NULL,
+  PRIMARY KEY (challenge_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS note_tags (
+  note_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  tag TEXT NOT NULL,                 -- kichik harflarda, # siz
+  PRIMARY KEY (note_id, tag)
+);
+CREATE INDEX IF NOT EXISTS note_tags_tag ON note_tags(tag);
+CREATE INDEX IF NOT EXISTS note_tags_user ON note_tags(user_id, tag);
+-- O'qish hamrohlari: a taklif qiladi, b qabul qiladi
+CREATE TABLE IF NOT EXISTS buddies (
+  a INTEGER NOT NULL,
+  b INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',   -- pending | active
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (a, b)
+);
+CREATE INDEX IF NOT EXISTS buddies_b ON buddies(b);
+-- Botga yuborilgan, hali biror kitob yoki videoga biriktirilmagan ovozli xabar
+CREATE TABLE IF NOT EXISTS pending_voice (
+  user_id INTEGER PRIMARY KEY,
+  file_id TEXT NOT NULL,
+  sec INTEGER,
+  created_at INTEGER NOT NULL
+);
+-- Story'ga ulashish uchun vaqtinchalik rasmlar (1 kundan keyin o'chiriladi)
+CREATE TABLE IF NOT EXISTS share_images (
+  key TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  data TEXT NOT NULL,                -- base64 JPEG
+  created_at INTEGER NOT NULL
+);
