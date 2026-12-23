@@ -10,11 +10,8 @@ Muhim: bot tokenini hech kimga yubormang, menga ham. U faqat Cloudflare'ning "Se
 
 ## 1-qadam. GitHub repozitoriy
 
-1. github.com ga kiring (akkaunt bo'lmasa, bepul oching).
-2. O'ng yuqoridagi **+** → **New repository**.
-3. Nomi: `ilm-yolida-app` (yoki o'zingiz xohlagan nom). **Private** ni tanlang. Boshqa hech narsani belgilamang.
-4. **Create repository** ni bosing.
-5. Repozitoriy nomini menga yozing (masalan: `sizning-login/ilm-yolida-app`). Kodni o'zim joylayman.
+Kod sizning `abdulbositsk-stack/ilm-yolida` repozitoriyingizga, alohida **`telegram-mini-app`** tarmog'iga (branch) joylangan.
+U yerdagi `main` tarmog'idagi avvalgi loyihangizga tegilmagan. Bu qadamda sizdan hech narsa talab qilinmaydi.
 
 ## 2-qadam. Cloudflare akkaunt
 
@@ -32,12 +29,13 @@ Muhim: bot tokenini hech kimga yubormang, menga ham. U faqat Cloudflare'ning "Se
 
 1. Chap menyuda **Workers & Pages** → **Create**.
 2. **Pages** yorlig'ini tanlang (ba'zan pastda "Looking to deploy Pages? Get started" havolasi bo'ladi) → **Connect to Git**.
-3. GitHub akkauntingizni ulang va `ilm-yolida-app` repozitoriyini tanlang.
+3. GitHub akkauntingizni ulang va `ilm-yolida` repozitoriyini tanlang.
 4. Sozlamalar:
+   - **Production branch:** `telegram-mini-app` (muhim: `main` emas)
    - **Framework preset:** None
    - **Build command:** bo'sh qoldiring
    - **Build output directory:** `public`
-5. **Save and Deploy**. Tugagach, sayt manzili chiqadi, masalan `https://ilm-yolida-app.pages.dev`. Shu manzilni yozib qo'ying.
+5. **Save and Deploy**. Tugagach, sayt manzili chiqadi, masalan `https://ilm-yolida.pages.dev`. Loyiha nomini o'zgartirmoqchi bo'lsangiz, deploy oldidan **Project name** maydoniga yozing. Shu manzilni yozib qo'ying.
 
 ## 5-qadam. Bazani va sirlarni ulash
 
@@ -58,7 +56,7 @@ Pages loyihangizni oching → **Settings**.
 
 1. Telegram'da @BotFather ni oching → `/mybots` → @ilmm_yolidabot.
 2. **Bot Settings** → **Menu Button** → **Configure menu button**.
-3. Sayt manzilini yuboring (masalan `https://ilm-yolida-app.pages.dev`), so'ng tugma nomi: `Ilova`.
+3. Sayt manzilini yuboring (masalan `https://ilm-yolida.pages.dev`), so'ng tugma nomi: `Ilova`.
 4. Ixtiyoriy: bot rasmini logoga almashtirish uchun **Edit Bot** → **Edit Botpic** va repozitoriydagi `assets/bot-avatar-512.jpg` rasmini yuboring.
 
 ## 7-qadam. Admin ID ni qo'yish
@@ -83,7 +81,7 @@ Bot har bir a'zoga o'zi tanlagan vaqtda (Profil → Kunlik eslatma) eslatma va o
 1. Cloudflare'da **Workers & Pages** → **Create** → **Workers** → **Start with Hello World** → nomi `ilm-yolida-cron` → **Deploy**.
 2. **Edit code** ni bosing, ichidagi hamma kodni o'chirib, repozitoriydagi `cron-worker/worker.js` faylining matnini qo'ying → **Deploy**.
 3. Worker → **Settings** → **Variables and Secrets** → **Add**:
-   - `APP_URL` — turi **Text**, qiymati sayt manzili (masalan `https://ilm-yolida-app.pages.dev`).
+   - `APP_URL` — turi **Text**, qiymati sayt manzili (masalan `https://ilm-yolida.pages.dev`).
    - `CRON_SECRET` — turi **Secret**, 5-qadamda Pages'ga yozgan so'zning aynan o'zi.
 4. Worker → **Settings** → **Trigger Events** (yoki **Triggers**) → **Add** → **Cron Triggers** → `*/5 * * * *` → **Add**.
 5. Tekshirish: eslatma vaqtini 10 daqiqa keyinga qo'ying va kuting. Eslatma faqat botga bir marta /start yozgan a'zolarga boradi.
