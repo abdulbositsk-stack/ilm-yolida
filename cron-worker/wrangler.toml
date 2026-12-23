@@ -1,0 +1,10 @@
+# Kunlik eslatmalar uchun kichik Worker (Cloudflare Workers Builds shu papkadan deploy qiladi)
+name = "ilm-yolida-cron"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[vars]
+APP_URL = "https://ilm-yolida-app.pages.dev"
