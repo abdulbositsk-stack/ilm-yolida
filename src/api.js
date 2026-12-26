@@ -17,7 +17,7 @@ const KINDS = ['q', 's', 'n'];
 const KIND_UZ = { q: 'Iqtibos', s: 'Xulosa', n: 'Eslatma' };
 const KIND_TAG = { q: '#iqtibos', s: '#xulosa', n: '#eslatma' };
 const FONTS = ['', 'serif', 'hand', 'deco'];          // Manrope, Lora, Caveat, Playfair Display
-const TPLS = ['', 'gold', 'light', 'dark'];            // yozuv kartasi ko'rinishi ('' = yashil)
+const TPLS = ['', 'gold', 'light', 'dark', 'sky', 'rose'];            // yozuv kartasi ko'rinishi ('' = yashil)
 const pick = (list, v, d = '') => (list.includes(v) ? v : d);
 const COVER_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const MEMBER_TTL = 6 * 3600;
@@ -1166,6 +1166,16 @@ on('POST', '/challenges/:id/announce', async (c) => {
   });
   if (!j.ok) return json({ error: 'telegram', detail: j.description || '' }, 502);
   return json({ ok: true });
+});
+
+// Mavzu bo'yicha qidiruv: boshqalarning ochiq yozuvlari (o'zinikini ilova o'zi qidiradi)
+on('GET', '/notes/search', async (c) => {
+  const words = str(c.url.searchParams.get('q'), 80).toLowerCase().replace(/[#%_]/g, ' ').split(/\s+/).filter((w) => w.length > 1).slice(0, 5);
+  if (!words.length) return json({ notes: [] });
+  const field = `lower(n.text || ' ' || IFNULL(n.author,'') || ' ' || IFNULL(b.title,'') || ' ' || IFNULL(b.author,'') || ' ' || IFNULL(v.title,'') || ' ' || IFNULL(v.author,'') || ' ' || IFNULL((SELECT group_concat(t.tag, ' ') FROM note_tags t WHERE t.note_id=n.id),''))`;
+  const r = await c.env.DB.prepare(NOTE_SELECT + ` WHERE n.public=1 AND n.user_id<>?1 AND n.text<>'' AND ${words.map((_, i) => `${field} LIKE ?${i + 2}`).join(' AND ')} ORDER BY n.id DESC LIMIT 40`)
+    .bind(c.user.id, ...words.map((w) => '%' + w + '%')).all();
+  return json({ notes: r.results.map(noteOut) });
 });
 
 // --- Teglar ---

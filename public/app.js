@@ -18,7 +18,10 @@ const BOT_URL = 'https://t.me/ilmm_yolidabot';
 const T = {
   nf_author: ["Kim aytgan (muallif, so'zlovchi)", 'Who said it (author, speaker)'], nf_font: ['Shrift', 'Font'], nf_tpl: ["Karta ko'rinishi", 'Card style'], nf_start: ['Tayyor shablon', 'Ready template'],
   fonts: { '': ['Oddiy', 'Plain'], serif: ['Kitobiy', 'Bookish'], hand: ["Qo'lyozma", 'Handwritten'], deco: ['Bezakli', 'Elegant'] },
-  tpls: { '': ['Yashil', 'Green'], gold: ['Oltin', 'Gold'], light: ['Oq qog\'oz', 'White paper'], dark: ['Tungi', 'Night'] },
+  tpls: { '': ['Yashil', 'Green'], gold: ['Oltin', 'Gold'], light: ['Oq qog\'oz', 'White paper'], dark: ['Tungi', 'Night'], sky: ['Osmon', 'Sky'], rose: ['Gul', 'Rose'] },
+  seg_learn: ["✍️ O'rganganlarim", '✍️ Learnings'], lr_all: ['Hammasi', 'All'], lr_q: ['Iqtiboslar', 'Quotes'], lr_s: ['Xulosalar', 'Summaries'], lr_n: ['Qaydlar', 'Notes'],
+  lr_search: ["🔎 Mavzu, muallif yoki kitob bo'yicha qidiring", '🔎 Search by topic, author or book'], lr_empty: ["Hali yozuv yo'q. Kitob yoki video haqida birinchi iqtibos, xulosa yoki qaydni yozing.", 'No notes yet. Write your first quote, summary or note.'],
+  lr_mine_n: ['Sizda: {0} ta', 'Yours: {0}'], lr_others: ["Boshqa a'zolarning ochiq yozuvlari", "Other members' public notes"], lr_write: ['✍️ Yangi yozuv', '✍️ New note'], lr_none_kind: ["Bu turda yozuv yo'q.", 'No notes of this kind.'],
   starters: { q: [['«...»', '«...»']], s: [["💡 Asosiy fikr: \n📌 Misol: \n✅ Amalda qo'llayman: ", '💡 Main idea: \n📌 Example: \n✅ I will apply: '], ["1) \n2) \n3) \n\nXulosa: ", '1) \n2) \n3) \n\nSummary: ']], n: [['❓ Savol: \n🔎 Izoh: ', '❓ Question: \n🔎 Comment: '], ["📝 Eslab qolish kerak: ", '📝 Remember: ']] },
   share_note: ['🔗 Ulashish', '🔗 Share'], vid_notes: ['{0} ta yozuv', '{0} notes'], vid_open: ['Ochish', 'Open'], v_have: ["Bu video ro'yxatingizda bor edi, o'shani ochdim.", 'This video was already in your list.'],
   tagline: ["Tingla, o'qi, yoz, ulash", 'Listen, read, write, share'],
@@ -27,7 +30,7 @@ const T = {
   feed_following: ['Obunalarim', 'Following'], feed_all: ['Hammasi', 'Everyone'],
   feed_empty: ["Hali hech narsa yo'q. \"Hammasi\" bo'limida a'zolar yozuvlarini ko'ring va yoqqanlariga obuna bo'ling.", 'Nothing yet. Open "Everyone" to see members\' notes and follow the ones you like.'],
   more: ["Yana ko'rsatish", 'Show more'],
-  k_q: ['Iqtibos', 'Quote'], k_s: ['Xulosa', 'Summary'], k_n: ['Eslatma', 'Note'],
+  k_q: ['Iqtibos', 'Quote'], k_s: ['Xulosa', 'Summary'], k_n: ['Qayd', 'Note'],
   page: ['{0}-bet', 'p. {0}'],
   send_ch: ['Kanalga uzatish', 'Send to channel'], sent_ch: ['Kanalga yuborildi', 'Sent to channel'], no_consent: ["Muallif rozilik bermagan", "Author hasn't consented"],
   send_ok: ['Kanalga yuborildi', 'Sent to the channel'], confirm_send: ["Bu yozuv muallif nomi bilan kanalga chiqadi. Yuboraymi?", "This note will be posted to the channel under the author's name. Send it?"],
@@ -230,7 +233,7 @@ const S = {
   tab: 'home', me: null, admin: false, stats: null, shelf: 'reading', themePref: localStorage.getItem('iy_theme') || 'tg', fontPref: localStorage.getItem('iy_font') || 'm', sheetDay: 'today',
   feed: { scope: 'following', items: [], more: false, loaded: false, tag: '' },
   lib: null, reads: null, chs: null, users: null, q: '', prof: null, adminInfo: null,
-  open: null, cm: {}, vid: null, temp: null, form: {}, readDay: 'today', seg: 'books', nq: '', bookPage: null, sheet: null, weekly: null,
+  open: null, cm: {}, vid: null, temp: null, form: {}, readDay: 'today', seg: 'learn', lkind: '', lsearch: null, nq: '', bookPage: null, sheet: null, weekly: null,
 };
 
 // ---------- Telegram yordamchilari ----------
@@ -491,11 +494,54 @@ function bookCard(b) {
     ${statusBtn(b)}<button class="g s" data-a="bdel" data-id="${b.id}">${t('del')}</button></div>
     ${S.open === 'b' + b.id ? noteForm('b' + b.id, 'book') : ''}${S.open === 'rb' + b.id ? recPanel('b' + b.id) : ''}${ns.map(myNote).join('')}</div>`;
 }
-// O'z yozuvlarim bo'yicha qidiruv (hammasi allaqachon yuklangan, shu yerda filtrlaymiz)
-function searchHits() {
-  const q = S.nq.toLocaleLowerCase();
-  return S.lib.notes.filter((n) => [n.text, n.book && n.book.title, n.book && n.book.author, n.video && n.video.title, (n.tags || []).join(' ')]
-    .some((x) => x && String(x).toLocaleLowerCase().includes(q)));
+// O'z yozuvlarim bo'yicha qidiruv (hammasi allaqachon yuklangan, shu yerda filtrlaymiz): har bir so'z topilishi kerak
+const noteHay = (n) => [n.text, n.author, kindName(n.kind), n.book && n.book.title, n.book && n.book.author, n.video && n.video.title, n.video && n.video.author, (n.tags || []).join(' ')].filter(Boolean).join(' ').toLocaleLowerCase();
+function searchHits(q0) {
+  const words = String(q0 != null ? q0 : S.nq).toLocaleLowerCase().replace(/#/g, ' ').split(/\s+/).filter(Boolean);
+  return S.lib.notes.filter((n) => { const h = noteHay(n); return words.every((w) => h.includes(w)); });
+}
+// Yozuv kartasi: rangli dizayn, muallif va to'liq manba bilan
+const AUTO_TPL = ['', 'gold', 'sky', 'rose', 'light', 'dark'];
+const noteTpl = (n) => n.tpl || AUTO_TPL[(n.id || 0) % AUTO_TPL.length];
+const noteAuthor = (n) => n.author || (n.kind === 'q' && n.book && n.book.author) || '';
+function learnCard(n, other) {
+  const tpl = noteTpl(n), au = noteAuthor(n);
+  const src = n.book ? `📖 <button class="link" data-a="book" data-id="${n.book.id}">${esc(n.book.title)}</button>${n.book.author ? ' — ' + esc(n.book.author) : ''}${n.page ? ' · ' + t('page', esc(n.page)) : ''}`
+    : n.video ? `🎧 ${esc(n.video.title)}${n.video.author ? ' · ' + esc(n.video.author) : ''} · <button class="link" data-a="play" data-yt="${esc(n.video.yt)}" data-ts="${n.ts || 0}" data-title="${esc(n.video.title)}" data-vid="${other ? '' : n.video.id}">▶ ${fmtTs(n.ts)}</button>` : '';
+  return `<div class="lcard lc-${tpl || 'green'}"><div class="row sp"><span class="lk">${n.voice ? '🎙 ' : ''}${kindName(n.kind)}</span>${other ? `<button class="link lu" data-a="user" data-id="${n.user.id}">${esc(n.user.name)}</button>` : n.public ? '<span class="lu">👁</span>' : ''}</div>
+  ${n.text ? `<div class="lt${fcls(n)}${n.kind === 'q' ? ' lq' : ''}">${esc(n.text)}</div>` : ''}${n.voice ? voiceBtn(n) : ''}
+  ${au ? `<div class="la">— ${esc(au)}</div>` : ''}${src ? `<div class="ls">${src}</div>` : ''}${tagChips(n)}
+  ${other ? '' : `<div class="row la2"><button class="g s" data-a="pub" data-id="${n.id}">${n.public ? t('pub') : t('priv')}</button>${n.text ? `<button class="g s" data-a="poster" data-id="${n.id}">${t('poster')}</button><button class="g s" data-a="nshare" data-id="${n.id}">${t('share_note')}</button>` : ''}<button class="g s" data-a="ndel" data-id="${n.id}">${t('del')}</button></div>`}
+  ${!other && n.public ? social(n) + adminRow(n) : ''}</div>`;
+}
+let lsT = null;
+function lsearchRun() {
+  const q = S.nq || ''; clearTimeout(lsT); if (!q.trim()) return;
+  lsT = setTimeout(async () => {
+    try {
+      const j = await api('GET', '/notes/search?q=' + encodeURIComponent(q));
+      if ((S.nq || '') !== q) return;
+      S.lsearch = { q, notes: j.notes };
+      if (S.tab !== 'mine') return;
+      const el = $('nq'), focused = document.activeElement === el, pos = el ? el.selectionStart : 0;
+      draw(); const q2 = $('nq'); if (focused && q2) { q2.focus(); tgTry(() => q2.setSelectionRange(pos, pos)); }
+    } catch { /* tarmoq xatosi: faqat o'z yozuvlari ko'rinadi */ }
+  }, 450);
+}
+function learnView() {
+  const L = S.lib, all = L.notes;
+  const q = S.nq || '';
+  const kinds = [['', t('lr_all')], ['q', t('lr_q')], ['s', t('lr_s')], ['n', t('lr_n')]];
+  let list = q ? searchHits(q) : all;
+  const cnt = (k) => list.filter((n) => !k || n.kind === k).length;
+  list = list.filter((n) => !S.lkind || n.kind === S.lkind);
+  const chipsK = `<div class="chips" id="lkinds">${kinds.map(([k, l]) => `<button class="chip" data-a="lkind" data-v="${k}" aria-pressed="${S.lkind === k}">${l} <span class="mut">${cnt(k)}</span></button>`).join('')}</div>`;
+  const T2 = S.tags, topics = T2 && T2.mine.length && !q ? `<div class="hs chips" style="margin-top:4px">${T2.mine.slice(0, 20).map((x) => `<button class="chip" data-a="lq" data-v="${esc(x.tag)}">#${esc(x.tag)}</button>`).join('')}</div>` : '';
+  const O = S.lsearch && S.lsearch.q === q ? S.lsearch : null;
+  const others = q ? `<h3 style="margin-top:16px">${t('lr_others')}</h3>${O ? (O.notes.filter((n) => !S.lkind || n.kind === S.lkind).map((n) => learnCard(n, true)).join('') || `<p class="mut">${t('search_none')}</p>`) : `<p class="mut">${t('loading')}</p>`}` : '';
+  return `<button class="g" style="width:100%;margin-bottom:10px" data-a="sheet" data-v="note">${t('lr_write')}</button>${chipsK}${topics}
+  ${q ? `<div class="mut" style="margin:8px 0">${t('lr_mine_n', list.length)}</div>` : ''}
+  <div class="lgrid">${list.length ? list.map((n) => learnCard(n)).join('') : emptyBox(q ? t('search_none') : all.length ? t('lr_none_kind') : t('lr_empty'))}</div>${others}`;
 }
 const isVideo = () => S.tab === 'mine' && S.seg === 'video' && !S.tagPage && !S.bookPage && !S.nq && !S.myBook && !S.cards;
 // --- Takrorlash kartalari (o'z iqtibos va xulosalaridan) ---
@@ -527,22 +573,19 @@ views.mine = () => {
     if (b) return `<button class="g s" data-a="mybookback" style="margin-bottom:10px">${t('back')}</button>${bookCard(b)}`;
     S.myBook = null;
   }
-  const search = `<input id="nq" type="search" placeholder="${t('search_ph')}" value="${esc(S.nq)}" style="margin:0 0 12px">`;
-  if (S.nq) {
-    const hits = searchHits();
-    return head + search + `<div class="mut" style="margin-bottom:8px">${t('search_n', hits.length)}</div>` + (hits.length ? hits.map((n) => `<div class="card">${myNote(n)}</div>`).join('') : emptyBox(t('search_none')));
-  }
-  const seg = `<div class="seg"><button data-a="seg" data-v="books" aria-pressed="${S.seg === 'books'}">${t('seg_books')}</button><button data-a="seg" data-v="video" aria-pressed="${S.seg === 'video'}">${t('seg_video')}</button></div>`;
+  const search = `<input id="nq" type="search" placeholder="${t('lr_search')}" value="${esc(S.nq)}" style="margin:0 0 12px">`;
+  const seg = `<div class="seg"><button data-a="seg" data-v="learn" aria-pressed="${S.seg === 'learn'}">${t('seg_learn')}</button><button data-a="seg" data-v="books" aria-pressed="${S.seg === 'books'}">${t('seg_books')}</button><button data-a="seg" data-v="video" aria-pressed="${S.seg === 'video'}">${t('seg_video')}</button></div>`;
+  if (S.nq || S.seg === 'learn') { if (S.nq && S.seg !== 'learn') S.seg = 'learn'; return head + seg + search + learnView(); }
   const pv = L.pending_voice;
   const pvCard = pv ? `<div class="card hi">🎙 ${t('pending_voice', fmtTs(pv.sec))} <button class="g s" data-a="vdiscard">${t('discard')}</button></div>` : '';
-  if (S.seg === 'video') return head + search + seg + pvCard + watchView();
+  if (S.seg === 'video') return head + seg + pvCard + watchView();
   const lists = [['reading', t('sh_reading')], ['done', t('sh_done')], ['want', t('sh_want')]];
   const list = L.books.filter((b) => b.status === S.shelf);
   const tile = (b) => `<button class="tile" data-a="mybook" data-id="${b.id}">${cover(b, 'lg')}<b>${esc(b.title)}</b>
     ${b.status === 'reading' ? (b.total_pages ? `<span class="bar"><i style="width:${pct(b)}%"></i></span><span class="mut">${pct(b)}%</span>` : `<span class="mut">${b.cur_page ? t('prog_nototal', b.cur_page) : t('st_reading')}</span>`)
       : b.status === 'done' ? `<span class="mut">✓ ${t('st_done')}</span>` : `<span class="mut">${b.total_pages ? t('pages_n', b.total_pages) : t('st_want')}</span>`}</button>`;
   const due = dueCards().length, pool = cardPool().length;
-  return head + search + seg + pvCard
+  return head + seg + pvCard
     + `<div class="seg sub" id="shelf">${lists.map(([k, l]) => `<button data-a="shelf" data-v="${k}" aria-pressed="${S.shelf === k}">${l} <span>${L.books.filter((b) => b.status === k).length}</span></button>`).join('')}</div>`
     + (list.length ? `<div class="grid">${list.map(tile).join('')}</div>` : emptyBox(S.shelf === 'want' ? t('want_empty') : S.shelf === 'done' ? t('done_empty') : t('no_books'), `<button class="s" data-a="sheet" data-v="${S.shelf === 'want' ? 'want' : 'book'}">${t('add_book')}</button>`))
     + `<button class="g" style="width:100%;margin:12px 0" data-a="sheet" data-v="${S.shelf === 'want' ? 'want' : 'book'}">${t('sh_book')}</button>`
@@ -1168,6 +1211,8 @@ function wrapLines(ctx, text, maxW) {
 }
 const logoImg = new Image(); logoImg.src = '/logo.png';
 const POSTER_TPL = {
+  sky: { bg: ['#e8f2fb', '#d3e6f6', '#b9d6ef'], fg: '#0f2a40', sub: 'rgba(15,42,64,.75)', ac: '#1f5f99' },
+  rose: { bg: ['#fbecef', '#f6d8de', '#efc2cc'], fg: '#3a1420', sub: 'rgba(58,20,32,.75)', ac: '#a3354f' },
   '': { bg: ['#1d6b46', '#0f4a32', '#06261a'], fg: '#fff', sub: 'rgba(255,255,255,.88)', ac: '#d9a93b' },
   gold: { bg: ['#fbf3df', '#f4e6c2', '#ead39a'], fg: '#14231a', sub: 'rgba(20,35,26,.78)', ac: '#9a6b12' },
   light: { bg: ['#ffffff', '#f7f8f5', '#eef1ec'], fg: '#14231a', sub: 'rgba(20,35,26,.72)', ac: '#0f4a32' },
@@ -1559,6 +1604,8 @@ const A = {
     const v = tl(tx); fx.value = fx.value.trim() ? fx.value.replace(/\s*$/, '\n') + v : v; fx.focus(); const at = k === 'q' ? 1 : fx.value.indexOf(':') + 2; tgTry(() => fx.setSelectionRange(at, at));
   },
   nshare: (d) => { let n = null; eachNote(+d.id, (x) => { n = n || x; }); if (!n) return; const link = ytLink(n) || CHANNEL_URL; const text = noteShareText(n).replace('▶ ' + link + '\n', ''); openTg('https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(text)); },
+  lkind: (d) => { S.lkind = d.v; draw(); },
+  lq: (d) => { S.nq = d.v; draw(); lsearchRun(); const el = $('nq'); if (el) el.focus(); },
   vpick: (d) => { S.temp = null; S.vid = +d.id; S.open = null; draw(); scrollTo(0, 0); },
   vnote: () => {
     const v = currentVideo(); if (!v || !v.id) return;
@@ -1831,6 +1878,7 @@ document.addEventListener('input', (e) => {
       S.nq = e.target.value.trim(); S.open = null;
       const pos = e.target.selectionStart; draw();
       const q = $('nq'); if (q) { q.focus(); tgTry(() => q.setSelectionRange(pos, pos)); }
+      lsearchRun();
     }, 250);
     return;
   }

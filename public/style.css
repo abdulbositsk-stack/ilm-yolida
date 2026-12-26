@@ -222,3 +222,18 @@ textarea.f-hand{font-size:20px}
 .vit{flex:0 0 160px;display:flex;flex-direction:column;gap:4px;text-align:start;background:var(--card);color:var(--ink);border:2px solid transparent;border-radius:12px;padding:6px;scroll-snap-align:start}
 .vit[aria-pressed=true]{border-color:var(--ac)}.vit img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px}.vit b{font-size:13px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.vit .mut{font-size:12px}
 .nform .chip[aria-pressed=true]{background:var(--ac);color:var(--on-ac)}
+
+/* O'rganganlarim: rangli yozuv kartalari */
+.lgrid{display:flex;flex-direction:column;gap:12px;margin-top:10px}
+.lcard{border-radius:18px;padding:14px 16px;box-shadow:var(--sh);overflow-wrap:anywhere;white-space:normal}
+.lcard .lk{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}.lcard .lu{font-size:13px;opacity:.85}
+.lcard .lt{font-size:17px;line-height:1.5;margin-top:8px;white-space:pre-wrap}.lcard .lt.lq::before{content:'«'}.lcard .lt.lq::after{content:'»'}
+.lcard .lt.f-hand{font-size:22px}.lcard .la{margin-top:8px;font-style:italic;font-weight:600}.lcard .ls{margin-top:6px;font-size:13px;opacity:.85}
+.lcard .link{color:inherit;text-decoration:underline}.lcard .la2{margin-top:10px}.lcard .la2 .g{background:rgba(255,255,255,.18);color:inherit;border-color:transparent}
+.lcard .chip{color:inherit;border-color:currentColor}
+.lc-green{background:linear-gradient(140deg,#1d6b46,#0f4a32 55%,#06261a);color:#fff}.lc-green .lk,.lc-green .la{color:#e8c46a}
+.lc-gold{background:linear-gradient(140deg,#fbf3df,#f1dfb0);color:#14231a}.lc-gold .lk,.lc-gold .la{color:#8a6410}
+.lc-light{background:#fff;color:#14231a;border:1px solid #e2e8e0}.lc-light .lk,.lc-light .la{color:#0f4a32}.lc-light .la2 .g,.lc-gold .la2 .g,.lc-sky .la2 .g,.lc-rose .la2 .g{background:rgba(0,0,0,.06)}
+.lc-dark{background:linear-gradient(140deg,#1b1f1d,#070807);color:#f3efe2}.lc-dark .lk,.lc-dark .la{color:#d9a93b}
+.lc-sky{background:linear-gradient(140deg,#e8f2fb,#c7def3);color:#0f2a40}.lc-sky .lk,.lc-sky .la{color:#1f5f99}
+.lc-rose{background:linear-gradient(140deg,#fbecef,#f1cdd5);color:#3a1420}.lc-rose .lk,.lc-rose .la{color:#a3354f}
