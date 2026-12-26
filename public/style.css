@@ -205,3 +205,4 @@ button.big:not(.g){text-align:center}
 .elig{margin-top:8px;padding:8px 12px;border-radius:12px;font-weight:700;font-size:14px}
 .elig.y{background:#1d7a4a1f;color:#1d7a4a}.elig.n{background:#b3402a1a;color:#b3402a}
 :root[data-theme=dark] .elig.y{color:#6fd39b}:root[data-theme=dark] .elig.n{color:#f08a74}
+.cal i.exc{background:color-mix(in srgb,#3f74b8 30%,var(--bg));color:var(--ink)}

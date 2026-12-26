@@ -539,13 +539,14 @@ async function chMine(db, ch, uid, today) {
   const done = r.results.filter((x) => x.pages >= ch.pages).length;
   const pages = r.results.reduce((a, x) => a + x.pages, 0);
   const t = r.results.find((x) => x.day === today);
-  const [m, e] = await db.batch([
+  const [m, e, x] = await db.batch([
     db.prepare('SELECT b.id, b.title, b.author, b.cover, b.total_pages, b.cur_page FROM challenge_members m LEFT JOIN books b ON b.id=m.book_id AND b.user_id=m.user_id WHERE m.challenge_id=? AND m.user_id=?').bind(ch.id, uid),
     db.prepare('SELECT id, day, from_page, to_page, quotes, summary, status, ok_at, shared_at FROM challenge_entries WHERE challenge_id=? AND user_id=? ORDER BY day DESC').bind(ch.id, uid),
+    db.prepare('SELECT id, day, reason, status FROM challenge_excuses WHERE challenge_id=? AND user_id=? ORDER BY day DESC').bind(ch.id, uid),
   ]);
   const book = m.results[0] && m.results[0].id ? m.results[0] : null;
   const entries = e.results.map((x) => entryState(x, ch));
-  return { done, pages, today_pages: t ? t.pages : 0, days: r.results, book, entries, eligible: eligibility(ch, entries, today) };
+  return { done, pages, today_pages: t ? t.pages : 0, days: r.results, book, entries, excuses: x.results, eligible: eligibility(ch, entries, today, x.results) };
 }
 // Kunlik holat: me'yor bajarildimi, 23:59 gacha bajarildimi va karta ulashildimi
 function entryState(x, ch) {
@@ -554,16 +555,23 @@ function entryState(x, ch) {
   return { ...x, pages, ok: pages >= ch.pages, on_time: !!x.ok_at && x.ok_at <= dl, shared: !!x.shared_at, shared_on_time: !!x.shared_at && x.shared_at <= dl };
 }
 // Sovg'aga talabgorlik: boshlanishdan kechagacha (va bugun bajarilgan bo'lsa bugun ham) har kuni o'z vaqtida me'yor + karta
-function eligibility(ch, entries, today) {
+// Qoldirilgan kunlar (tasdiqlangan muhim sababdan tashqari) MISS_LIMIT ga yetsa, chellenj shu ishtirokchi uchun to'xtaydi
+const MISS_LIMIT = 2;
+function eligibility(ch, entries, today, excuses = []) {
   const by = new Map(entries.map((x) => [x.day, x]));
+  const exOk = new Set(excuses.filter((x) => x.status === 'ok').map((x) => x.day));
   const last = today > ch.end_day ? ch.end_day : today;
-  const missed = [];
+  const missed = [], excused = [];
   for (let d = ch.start; d <= last; d = addDays(d, 1)) {
     const x = by.get(d), good = x && x.on_time && x.shared_on_time;
-    if (!good && d < today) missed.push(d);
+    if (good) continue;
+    if (exOk.has(d)) excused.push(d);
+    else if (d < today) missed.push(d);
   }
   const doneDays = entries.filter((x) => x.on_time && x.shared_on_time && x.day >= ch.start && x.day <= ch.end_day).length;
-  return { ok: missed.length === 0, missed, days: doneDays };
+  const stopped = missed.length >= MISS_LIMIT;
+  // O'rinlarga faqat muntazamlar: sababli kun ham talabgorlikdan chiqaradi, lekin chellenjda qoldiradi
+  return { ok: missed.length === 0 && excused.length === 0, stopped, missed, excused, days: doneDays, limit: MISS_LIMIT };
 }
 const parseGallery = (g) => { try { const a = JSON.parse(g || '[]'); return Array.isArray(a) ? a.filter((x) => x && typeof x.img === 'string' && /^\/prizes\/[\w-]+\.(jpg|png|webp)$/.test(x.img)).slice(0, 12).map((x) => ({ img: x.img, title: String(x.title || '').slice(0, 120), author: String(x.author || '').slice(0, 120) })) : []; } catch { return []; } };
 const chOut = (ch, extra) => ({ ...ch, gallery: parseGallery(ch.gallery), group_url: /^https:\/\/t\.me\/[\w+/-]+$/.test(ch.group_url || '') ? ch.group_url : '', promo: !!ch.promo, hidden: !!ch.hidden, joined: !!ch.joined, winners: ch.winners ?? 3, descr: ch.descr || '', announced: !!ch.results_at, ...extra });
@@ -613,14 +621,24 @@ async function chResults(c) {
   const ch = await c.env.DB.prepare(CH_SELECT + ' WHERE c.id=?2').bind(c.user.id, c.p.id).first();
   if (!ch) return null;
   const board = await chBoard(c.env.DB, ch, 200);
-  const finishers = board.filter((x) => x.done >= ch.days);
+  const [ent, exc] = await c.env.DB.batch([
+    c.env.DB.prepare('SELECT user_id, day, from_page, to_page, ok_at, shared_at FROM challenge_entries WHERE challenge_id=?').bind(ch.id),
+    c.env.DB.prepare('SELECT user_id, day, status FROM challenge_excuses WHERE challenge_id=?').bind(ch.id),
+  ]);
+  const after = addDays(ch.end_day, 1);
+  const finishers = board.filter((x) => {
+    const es = ent.results.filter((e) => e.user_id === x.id).map((e) => entryState(e, ch));
+    if (!es.length) return false;
+    const el = eligibility(ch, es, after, exc.results.filter((e) => e.user_id === x.id));
+    return el.ok;
+  }).sort((a, b) => b.pages - a.pages); // g'oliblar: har kuni bajarganlar orasidan eng ko'p bet o'qiganlar
   const winners = finishers.slice(0, ch.winners ?? 3);
   const medal = ['🥇', '🥈', '🥉'];
   const L = [`🏁 <b>"${escHtml(ch.title)}" chellenji yakunlandi!</b>`, `${ch.start} — ${ch.end_day} · ${ch.days} kun, kuniga ${ch.pages} bet`, '',
     `👥 Ishtirokchilar: ${ch.members} · ✅ Oxirigacha yetganlar: ${finishers.length}`];
   if (winners.length) { L.push('', "<b>G'oliblar:</b>"); winners.forEach((w, i) => L.push(`${medal[i] || (i + 1) + '.'} ${escHtml(w.name)} — ${w.done}/${ch.days} kun, ${w.pages} bet`)); }
   else L.push('', "Bu safar barcha kunlarni to'liq bajargan ishtirokchi bo'lmadi.");
-  if (ch.prize && winners.length) L.push('', `🎁 Sovg'a: ${escHtml(ch.prize)}`);
+  if (ch.prize && winners.length) L.push('', `🎁 Sovg'a: ${escHtml(ch.prize)}. G'oliblar sovg'a kitoblardan o'zi yoqtirganini tanlaydi.`);
   L.push('', 'Barchaga rahmat! Keyingi chellenjda ko\'rishguncha 📚');
   return { ch, board, finishers: finishers.length, winners, text: L.join('\n') };
 }
@@ -789,6 +807,8 @@ on('POST', '/challenges/:id/card', async (c) => {
   const day = DAY_RE.test(c.body.day || '') ? c.body.day : c.today;
   const e = await db.prepare('SELECT e.id, e.shared_at, ch.title FROM challenge_entries e JOIN challenges ch ON ch.id=e.challenge_id WHERE e.challenge_id=? AND e.user_id=? AND e.day=?').bind(c.p.id, uid, day).first();
   if (!e) return err('no_entry', 409);
+  const chx = await db.prepare(CH_SELECT + ' WHERE c.id=?2').bind(uid, c.p.id).first();
+  if (chx && (await chMine(db, chx, uid, c.today)).eligible.stopped) return err('stopped', 409);
   const m = String(c.body.image || '').match(/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/);
   if (!m || m[1].length > 1_400_000) return err('image');
   const key = [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -823,23 +843,99 @@ on('GET', '/challenges/:id/admin', async (c) => {
   const db = c.env.DB;
   const ch = await db.prepare(CH_SELECT + ' WHERE c.id=?2').bind(c.user.id, c.p.id).first();
   if (!ch) return err('not_found', 404);
-  const [mem, ent] = await db.batch([
+  const [mem, ent, exc] = await db.batch([
     db.prepare(`SELECT m.user_id, m.joined_at, u.name, u.username, u.photo_url, u.consent, b.title, b.author, b.total_pages, b.cur_page
       FROM challenge_members m JOIN users u ON u.id=m.user_id LEFT JOIN books b ON b.id=m.book_id WHERE m.challenge_id=?`).bind(ch.id),
     db.prepare('SELECT id, user_id, day, from_page, to_page, quotes, summary, status, ok_at, shared_at, shared_via FROM challenge_entries WHERE challenge_id=? ORDER BY day').bind(ch.id),
+    db.prepare('SELECT id, user_id, day, reason, status FROM challenge_excuses WHERE challenge_id=? ORDER BY day').bind(ch.id),
   ]);
   const rows = mem.results.map((m) => {
     const es = ent.results.filter((x) => x.user_id === m.user_id).map((x) => entryState(x, ch));
-    const el = eligibility(ch, es, c.today);
+    const xs = exc.results.filter((x) => x.user_id === m.user_id);
+    const el = eligibility(ch, es, c.today, xs);
     return {
+      excuses: xs, excused: el.excused, stopped: el.stopped,
       user: { id: m.user_id, name: m.name, username: m.username, photo: m.photo_url }, consent: !!m.consent,
       book: m.title ? { title: m.title, author: m.author, total_pages: m.total_pages, cur_page: m.cur_page } : null,
       pages: es.reduce((a, x) => a + x.pages, 0), days_ok: el.days, missed: el.missed, eligible: el.ok,
       entries: es.map((x) => ({ day: x.day, from_page: x.from_page, to_page: x.to_page, pages: x.pages, ok: x.ok, on_time: x.on_time, shared: x.shared, shared_on_time: x.shared_on_time, quotes: x.quotes, summary: x.summary })),
     };
-  }).sort((a, b) => (b.eligible - a.eligible) || (b.days_ok - a.days_ok) || (b.pages - a.pages));
-  return json({ challenge: chOut(ch), today: c.today, rows, eligible: rows.filter((r) => r.eligible).length });
+  }).sort((a, b) => (b.eligible - a.eligible) || (a.stopped - b.stopped) || (b.pages - a.pages));
+  const pendingEx = exc.results.filter((x) => x.status === 'new').map((x) => ({ ...x, name: (mem.results.find((m) => m.user_id === x.user_id) || {}).name || '' }));
+  return json({ challenge: chOut(ch), today: c.today, rows, eligible: rows.filter((r) => r.eligible).length, excuses: pendingEx, group_bound: !!ch.group_chat, stats_on: !!ch.stats_on, stats_preview: await groupStatsText(db, ch, addDays(c.today, -1) < ch.start ? ch.start : addDays(c.today, -1)) });
 });
+// Muhim sabab: ishtirokchi kun uchun sabab yozadi (bugun yoki oxirgi 3 kun), admin tasdiqlaydi
+on('POST', '/challenges/:id/excuse', async (c) => {
+  const db = c.env.DB, uid = c.user.id;
+  const ch = await db.prepare(CH_SELECT + ' WHERE c.id=?2').bind(uid, c.p.id).first();
+  if (!ch || (ch.hidden && !c.isAdmin)) return err('not_found', 404);
+  if (!ch.joined) return err('not_joined', 409);
+  const day = DAY_RE.test(c.body.day || '') ? c.body.day : c.today;
+  if (day > c.today || day < addDays(c.today, -3) || day < ch.start || day > ch.end_day) return err('bad_day');
+  const reason = str(c.body.reason, 500);
+  if (reason.length < 3) return err('reason');
+  const old = await db.prepare('SELECT status FROM challenge_excuses WHERE challenge_id=? AND user_id=? AND day=?').bind(ch.id, uid, day).first();
+  if (old && old.status !== 'new') return err('decided', 409);
+  await db.prepare('INSERT INTO challenge_excuses (challenge_id,user_id,day,reason,status,created_at) VALUES (?,?,?,?,?,?) ON CONFLICT(challenge_id,user_id,day) DO UPDATE SET reason=excluded.reason')
+    .bind(ch.id, uid, day, reason, 'new', now()).run();
+  // Adminga bot orqali xabar
+  const u = await db.prepare('SELECT name, username FROM users WHERE id=?').bind(uid).first();
+  if (c.env.ADMIN_ID) await tg(c.env, 'sendMessage', {
+    chat_id: c.env.ADMIN_ID, parse_mode: 'HTML',
+    text: `🟡 <b>Muhim sabab</b> · ${escHtml(ch.title)}\n${escHtml(u.name)}${u.username ? ' (@' + escHtml(u.username) + ')' : ''} · ${day}\n\n${escHtml(reason)}\n\nIlovada chellenj sahifasidan tasdiqlang yoki rad eting.`,
+  }).catch(() => null);
+  return json({ ok: true });
+});
+on('POST', '/admin/excuses/:id', async (c) => {
+  if (!c.isAdmin) return err('forbidden', 403);
+  const st = c.body.action === 'ok' ? 'ok' : c.body.action === 'no' ? 'no' : null;
+  if (!st) return err('action');
+  const x = await c.env.DB.prepare('SELECT * FROM challenge_excuses WHERE id=?').bind(c.p.id).first();
+  if (!x) return err('not_found', 404);
+  await c.env.DB.prepare('UPDATE challenge_excuses SET status=?, decided_at=? WHERE id=?').bind(st, now(), x.id).run();
+  const ch = await c.env.DB.prepare('SELECT title FROM challenges WHERE id=?').bind(x.challenge_id).first();
+  await tg(c.env, 'sendMessage', { chat_id: x.user_id, text: st === 'ok' ? `✅ «${ch ? ch.title : ''}»: ${x.day} kuni uchun sababingiz qabul qilindi.` : `«${ch ? ch.title : ''}»: ${x.day} kuni uchun sababingiz qabul qilinmadi.` }).catch(() => null);
+  return json({ ok: true });
+});
+on('PATCH', '/challenges/:id/stats', async (c) => {
+  if (!c.isAdmin) return err('forbidden', 403);
+  await c.env.DB.prepare('UPDATE challenges SET stats_on=? WHERE id=?').bind(c.body.on ? 1 : 0, c.p.id).run();
+  return json({ ok: true });
+});
+// Guruh uchun kunlik statistika matni
+export async function groupStatsText(db, ch, day) {
+  const [mem, ent, exc] = await db.batch([
+    db.prepare('SELECT m.user_id, u.name, b.title, b.total_pages, b.cur_page FROM challenge_members m JOIN users u ON u.id=m.user_id LEFT JOIN books b ON b.id=m.book_id WHERE m.challenge_id=?').bind(ch.id),
+    db.prepare('SELECT user_id, day, from_page, to_page, ok_at, shared_at FROM challenge_entries WHERE challenge_id=? AND day<=?').bind(ch.id, day),
+    db.prepare('SELECT user_id, day, status FROM challenge_excuses WHERE challenge_id=? AND day<=?').bind(ch.id, day),
+  ]);
+  const n = KUN(ch, day), done = [], ex = [], miss = [], stop = [];
+  let total = 0;
+  const after = addDays(day, 1);
+  for (const m of mem.results) {
+    const es = ent.results.filter((x) => x.user_id === m.user_id).map((x) => entryState(x, ch));
+    const xs = exc.results.filter((x) => x.user_id === m.user_id);
+    const el = eligibility(ch, es, after, xs);
+    const e = es.find((x) => x.day === day);
+    const bookTxt = m.title ? ` · «${escHtml(m.title)}»${m.total_pages ? ` ${m.cur_page || 0}/${m.total_pages}` : ''}` : '';
+    if (e) total += e.pages;
+    const line = `${escHtml(m.name)}${e ? ` — ${e.pages} bet (${e.from_page}–${e.to_page})` : ''}${bookTxt}`;
+    if (el.stopped && !(e && e.on_time && e.shared_on_time)) stop.push(line);
+    else if (e && e.on_time && e.shared_on_time) done.push([e.pages, line]);
+    else if (xs.some((x) => x.day === day && x.status === 'ok')) ex.push(line);
+    else miss.push(line + (e && !e.on_time ? ' · kechikdi' : e && !e.shared_on_time ? ' · karta ulashilmagan' : ''));
+  }
+  done.sort((a, b) => b[0] - a[0]);
+  const MON = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+  const L = [`📊 <b>${escHtml(ch.title)}</b> · ${n}/${ch.days}-kun natijalari (${+day.slice(8)}-${MON[+day.slice(5, 7) - 1]})`, ''];
+  L.push(`✅ Bajardi (${done.length}):`); done.forEach(([, l], i) => L.push(`${['🥇', '🥈', '🥉'][i] || '•'} ${l}`));
+  if (ex.length) { L.push('', `🟡 Muhim sabab bilan (${ex.length}):`); ex.forEach((l) => L.push('• ' + l)); }
+  if (miss.length) { L.push('', `❌ Bajarmadi (${miss.length}):`); miss.forEach((l) => L.push('• ' + l)); }
+  if (stop.length) { L.push('', `⛔ Chellenj to'xtatildi (${stop.length}):`); stop.forEach((l) => L.push('• ' + l)); }
+  L.push('', `📚 Shu kuni jami: ${total} bet · ishtirokchilar: ${mem.results.length}`);
+  if (day < ch.end_day) L.push('Ertaga ham kamida ' + ch.pages + ' bet va 23:59 gacha dalil kartasi! 💪');
+  return L.join('\n').slice(0, 4000);
+}
 on('POST', '/challenges/:id/announce', async (c) => {
   if (!c.isAdmin) return err('forbidden', 403);
   const ch = await c.env.DB.prepare(`SELECT *, date(start, '+'||(days-1)||' days') AS end_day FROM challenges WHERE id=?`).bind(c.p.id).first();
@@ -849,7 +945,7 @@ on('POST', '/challenges/:id/announce', async (c) => {
   lines.push(`Muddat: ${ch.days} kun, kuniga ${ch.pages} bet`, `Sana: ${ch.start} — ${ch.end_day}`);
   if (ch.prize) lines.push(`🎁 Sovg'a: ${escHtml(ch.prize)}` + ((ch.winners ?? 3) ? ` (${ch.winners ?? 3} g'olibga)` : ''));
   if (ch.descr) lines.push('', escHtml(ch.descr));
-  lines.push('', `Shart: har kim o'zi tanlagan kitobni o'qiydi, har kuni kamida ${ch.pages} bet. Ilovada qaysi betdan qaysi betgacha o'qiganingizni, iqtibos va xulosangizni yozib borasiz.`);
+  lines.push('', `Shart: har kim o'zi tanlagan kitobni o'qiydi, har kuni kamida ${ch.pages} bet. Ilovada qaysi betdan qaysi betgacha o'qiganingizni, iqtibos va xulosangizni yozib, 23:59 gacha dalil kartasini ishtirokchilar guruhiga ulashasiz. Har kuni bajarganlar orasidan eng ko'p bet o'qigan ${ch.winners ?? 3} kishi 1-, 2-, 3-o'rinlarni oladi va sovg'a kitoblardan o'zi yoqtirganini tanlaydi.`);
   lines.push('', "Qo'shilish uchun ilovani oching 👇");
   const j = await tg(c.env, 'sendMessage', {
     chat_id: channelId(c.env), text: lines.join('\n'), parse_mode: 'HTML',
@@ -1096,6 +1192,7 @@ async function shareImage(env, key) {
 const CRON_BATCH = 40;
 export async function runCron(env, origin, nowSec = now()) {
   const db = env.DB;
+  const stats = await runGroupStats(env, nowSec).catch(() => 0);
   const all = await db.prepare('SELECT id,name,lang,remind_at,tz_min,recall_on,last_remind_day,goal_pages FROM users WHERE remind_on=1').all();
   const due = [];
   for (const u of all.results) {
@@ -1107,7 +1204,7 @@ export async function runCron(env, origin, nowSec = now()) {
     if (mins >= h * 60 + m && mins < h * 60 + m + 60) due.push({ ...u, day });
     if (due.length >= CRON_BATCH) break;
   }
-  if (!due.length) return { sent: 0 };
+  if (!due.length) return { sent: 0, stats };
   const ids = due.map((u) => u.id);
   const ph = ids.map(() => '?').join(',');
   const minDay = addDays(due.reduce((a, u) => (u.day < a ? u.day : a), due[0].day), -400);
@@ -1160,7 +1257,21 @@ export async function runCron(env, origin, nowSec = now()) {
   ];
   if (recalled.length) upd.push(db.prepare(`UPDATE notes SET recalled_at=? WHERE id IN (${recalled.map(() => '?').join(',')})`).bind(nowSec, ...recalled));
   await db.batch(upd);
-  return { sent, due: due.length };
+  return { sent, due: due.length, stats };
+}
+// Har kuni Toshkent vaqti bilan 00:00 dan keyin kechagi kun statistikasi guruhga (faqat admin yoqqan bo'lsa)
+async function runGroupStats(env, nowSec) {
+  const db = env.DB;
+  const today = isoDay(new Date((nowSec + 300 * 60) * 1000)), day = addDays(today, -1);
+  const r = await db.prepare(`SELECT *, date(start, '+'||(days-1)||' days') AS end_day FROM challenges
+    WHERE stats_on=1 AND group_chat IS NOT NULL AND IFNULL(hidden,0)=0 AND start<=?1 AND date(start, '+'||(days-1)||' days')>=?1 AND IFNULL(last_stats_day,'')<?1`).bind(day).all();
+  let n = 0;
+  for (const ch of r.results) {
+    await db.prepare('UPDATE challenges SET last_stats_day=? WHERE id=?').bind(day, ch.id).run();
+    const j = await tg(env, 'sendMessage', { chat_id: ch.group_chat, text: await groupStatsText(db, ch, day), parse_mode: 'HTML', link_preview_options: { is_disabled: true } });
+    if (j.ok) n++;
+  }
+  return n;
 }
 
 // --- Admin: bot sozlamalari ---
@@ -1265,6 +1376,13 @@ async function botWebhook(request, env) {
         : "🎙 Ovoz qabul qilindi. Ilovani oching va kerakli kitob yoki video ostida «Ovozni biriktirish» tugmasini bosing.",
       reply_markup: { inline_keyboard: [[{ text: en ? '📚 Open the app' : '📚 Ilovani ochish', web_app: { url } }]] },
     });
+    return new Response('ok');
+  }
+  if (m && m.chat && (m.chat.type === 'group' || m.chat.type === 'supergroup') && typeof m.text === 'string' && /^\/ulash(@\w+)?\b/.test(m.text)) {
+    if (String(m.from && m.from.id) !== String(env.ADMIN_ID)) return new Response('ok');
+    const today = isoDay(new Date((now() + 300 * 60) * 1000));
+    const r = await env.DB.prepare(`UPDATE challenges SET group_chat=? WHERE IFNULL(group_url,'')<>'' AND date(start, '+'||(days-1)||' days')>=?`).bind(m.chat.id, today).run();
+    await tg(env, 'sendMessage', { chat_id: m.chat.id, text: r.meta.changes ? "✅ Guruh chellenjga ulandi. Kunlik statistika admin yoqqandan keyin shu yerga chiqadi." : "Ulanadigan chellenj topilmadi: chellenj sahifasida guruh havolasi bo'lishi kerak." });
     return new Response('ok');
   }
   if (m && m.chat && m.chat.type === 'private' && typeof m.text === 'string' && /^\/(start|app)\b/.test(m.text)) {

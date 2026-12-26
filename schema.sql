@@ -99,7 +99,22 @@ CREATE TABLE IF NOT EXISTS challenges (
   promo INTEGER DEFAULT 0,           -- ilova ochilganda 5 soniyalik reklama posteri
   hidden INTEGER DEFAULT 0,          -- qoralama: faqat admin ko'radi
   gallery TEXT DEFAULT '',           -- sovg'a kitoblar: JSON [{img,title,author}]
-  group_url TEXT DEFAULT ''          -- ishtirokchilar Telegram guruhi havolasi
+  group_url TEXT DEFAULT '',         -- ishtirokchilar Telegram guruhi havolasi
+  group_chat INTEGER,                -- guruh chat_id (admin guruhda /ulash yozganda)
+  stats_on INTEGER DEFAULT 0,        -- har kuni 23:59 dan keyin guruhga statistika
+  last_stats_day TEXT                -- oxirgi statistika yuborilgan kun
+);
+-- Muhim sabab: ishtirokchi kunni o'tkazib yuborsa adminga sabab yozadi; tasdiqlansa o'sha kun hisoblanmaydi
+CREATE TABLE IF NOT EXISTS challenge_excuses (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  challenge_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  day TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  status TEXT DEFAULT 'new',         -- new | ok | no
+  created_at INTEGER NOT NULL,
+  decided_at INTEGER,
+  UNIQUE (challenge_id, user_id, day)
 );
 CREATE TABLE IF NOT EXISTS challenge_members (
   challenge_id INTEGER NOT NULL,

@@ -147,13 +147,22 @@ const T = {
   ch_dayn: ['{0}-kun / {1}', 'Day {0} of {1}'], ch_in: ['{0} kundan keyin', 'In {0} days'], ch_today: ['bugun {0}/{1} bet', 'today {0}/{1} pages'],
   ch_winners_n: ["{0} g'olibga", 'for {0} winners'], ch_joined: ["Qo'shilgansiz", 'Joined'], ch_more: ['Batafsil', 'Details'], ch_past: ['Tugagan chellenjlar', 'Past challenges'],
   ch_members: ['ishtirokchi', 'members'], ch_finished: ['oxirigacha yetdi', 'finished'], ch_ontrack: ["hamma kunni bajargan", 'on track'], ch_prizes: ["sovg'a", 'prizes'],
-  ch_rules: ['Shartlar', 'Rules'], ch_rule: ["Har kim o'zi tanlagan bitta kitobni oxirigacha o'qishni maqsad qiladi. Har kuni kamida {0} bet o'qing va ilovada qaysi betdan qaysi betgacha o'qiganingizni, iqtibos va xulosangizni yozing. {1} kunni bajarganlar orasidan {2} kishi g'olib bo'ladi.", 'Everyone picks one book and aims to finish it. Read at least {0} pages a day and log in the app which pages you read, a quote and your takeaway. {2} winners are chosen among those who complete all {1} days.'],
+  ch_rules: ['Shartlar', 'Rules'], ch_rule: ["Har kim o'zi tanlagan bitta kitobni oxirigacha o'qishni maqsad qiladi. Har kuni kamida {0} bet o'qing va ilovada qaysi betdan qaysi betgacha o'qiganingizni, iqtibos va xulosangizni yozing. G'oliblar eng muntazam o'qiganlar: {1} kunning har birida me'yorni bajarganlar orasidan eng ko'p bet o'qigan {2} kishi 1-, 2-, 3-o'rinlarni oladi va sovg'a kitoblardan o'zi yoqtirganini tanlaydi.", 'Everyone picks one book and aims to finish it. Read at least {0} pages a day and log in the app which pages you read, a quote and your takeaway. Winners are the most consistent readers: among those who met the goal on every one of the {1} days, the {2} who read the most pages take 1st, 2nd and 3rd place and each picks a prize book they like.'],
   cj_title: ['Qaysi kitobni o\'qiysiz?', 'Which book will you read?'], cj_d: ["Chellenj davomida shu kitobni tugatishni maqsad qilasiz.", 'You aim to finish this book during the challenge.'],
   cj_shelf: ['Javonimdan', 'From my shelf'], cj_new: ['Yangi kitob', 'New book'], cj_total: ['Kitob necha bet?', 'How many pages?'], cj_go: ["Kitob bilan qo'shilish", 'Join with this book'], cj_need: ['Kitobni tanlang yoki nomini yozing', 'Pick a book or type its title'],
   ce_title: ['📒 Kunlik kundalik', '📒 Daily log'], ce_from: ['Qaysi betdan', 'From page'], ce_to: ['Qaysi betgacha', 'To page'], ce_q: ['Iqtiboslar', 'Quotes'], ce_q_ph: ["Bugun yoqqan jumlalar", 'Lines you liked today'], ce_s: ['Xulosa', 'Takeaway'], ce_s_ph: ["Bugun nimani o'rgandingiz?", 'What did you learn today?'],
   ce_save: ['Saqlash', 'Save'], ce_saved: ["Saqlandi! {0} bet. Admin ko'rib chiqadi.", 'Saved! {0} pages. The admin will review it.'], ce_low: ["Saqlandi, lekin bugungi me'yor {0} bet.", "Saved, but today's minimum is {0} pages."], ce_bad: ["Betlarni to'g'ri yozing: oxirgi bet birinchidan katta bo'lsin", 'Check the pages: the last page must be after the first'],
+  ex_btn: ['🟡 Muhim sabab', '🟡 Important reason'], ex_d: ["Kunni o'tkazib yuborsangiz yoki muhim ish bilan vaqt topa olmasangiz, adminga sababini yozing. Admin tasdiqlasa, chellenjda davom etasiz, lekin o'rinlarga talabgorlikdan chiqasiz.", "If you miss a day or can't make time because of something important, tell the admin why. If the admin approves, you stay in the challenge but can no longer compete for places."],
+  ex_day: ['Qaysi kun', 'Which day'], ex_ph: ['Sababni qisqa yozing', 'Briefly write the reason'], ex_send: ['Adminga yuborish', 'Send to the admin'], ex_sent: ["Yuborildi, admin ko'rib chiqadi", 'Sent, the admin will review it'],
+  ex_st_new: ["Admin ko'rmoqda", 'With the admin'], ex_st_ok: ['Qabul qilindi', 'Approved'], ex_st_no: ['Qabul qilinmadi', 'Not approved'], ex_title: ['Muhim sabablar', 'Important reasons'],
+  ex_ok: ['Tasdiqlash', 'Approve'], ex_no: ['Rad etish', 'Decline'], ex_none: ["Yangi sabab yo'q.", 'No new reasons.'],
+  st_stop: ["⛔ {0} kun sababsiz qoldirilgani uchun chellenj siz uchun to'xtatildi. O'qishni belgilashda davom etishingiz mumkin, lekin guruhga karta yuborib bo'lmaydi.", "⛔ The challenge stopped for you after {0} missed days without a reason. You can keep logging, but you can't share cards to the group."],
+  el_rule2: ["Muhim sabab bilan qoldirilgan kun sizni chellenjda qoldiradi, lekin o'rinlarga talabgorlikdan chiqaradi. Jami {0} kun sababsiz qoldirilsa, chellenj o'sha ishtirokchi uchun to'xtatiladi.", 'A day missed with an approved reason keeps you in the challenge, but you can no longer compete for places. After {0} missed days in total without a reason, the challenge stops for that participant.'],
+  gst_title: ['📣 Guruhga kunlik statistika', '📣 Daily stats to the group'], gst_d: ["Har kuni 23:59 dan keyin bot kechagi natijalarni guruhga yozadi. Avval botni guruhga admin qilib qo'shing va guruhda /ulash deb yozing.", 'After 23:59 each day the bot posts the results to the group. First add the bot to the group as an admin and send /ulash in the group.'],
+  gst_bound: ['✓ Guruh ulangan', '✓ Group connected'], gst_unbound: ["Guruh hali ulanmagan", 'Group not connected yet'], gst_on: ['Statistikani yoqish', 'Turn stats on'], gst_off: ["Statistikani o'chirish", 'Turn stats off'], gst_is_on: ['Yoqilgan', 'On'], gst_is_off: ["O'chiq", 'Off'], gst_prev: ["Namuna (kechagi kun)", 'Preview (yesterday)'], gst_confirm: ["Har kuni 23:59 dan keyin bot guruhga ishtirokchilar ismi va natijalarini yozadi. Yoqaymi?", "Every day after 23:59 the bot will post participants' names and results to the group. Turn on?"],
+  pc_stopped: ["Chellenj siz uchun to'xtatilgan, guruhga karta yuborib bo'lmaydi", "The challenge stopped for you, so you can't share to the group"],
   gal_title: ["🎁 Sovg'a kitoblar", '🎁 Prize books'], el_rule: ["Sovg'aga talabgor bo'lish uchun: har kuni kamida {0} bet o'qing va o'sha kuni soat 23:59 gacha (Toshkent vaqti) kundalikni to'ldirib, dalil kartasini ulashing.", 'To qualify for a prize: read at least {0} pages every day, and by 23:59 Tashkent time fill in the log and share your proof card.'],
-  el_ok: ["✓ Sovg'aga talabgorsiz", '✓ You qualify for a prize'], el_bad: ["Sovg'aga talabgorlik: {0} kun qoldirilgan", 'Prize eligibility: {0} days missed'], el_none: ['Hali kun yo\'q', 'No days yet'],
+  el_ok: ["✓ O'rinlarga talabgorsiz", '✓ You are competing for places'], el_bad: ["O'rinlarga talabgor emassiz: {0} kun qoldirilgan", 'Not competing for places: {0} days missed'], el_none: ['Hali kun yo\'q', 'No days yet'],
   group_join: ["👥 Ishtirokchilar guruhiga qo'shilish", '👥 Join the participants group'], ch_group: ['Ishtirokchilar guruhi havolasi (https://t.me/...)', 'Participants group link (https://t.me/...)'],
   pc_share: ['📤 Dalil kartasini ulashish', '📤 Share proof card'], pc_title: ['DALIL KARTASI', 'PROOF CARD'], pc_dm: ["Karta botga yuborildi. Uni guruhga uzating (forward).", 'The card was sent to the bot. Forward it to the group.'], pc_done: ['Ulashildi ✓', 'Shared ✓'], pc_need: ['Avval kundalikni saqlang', 'Save the log first'],
   st_ok: ["me'yor", 'goal'], st_time: ["o'z vaqtida", 'on time'], st_late: ['kechikdi', 'late'], st_sh: ['ulashildi', 'shared'], st_nosh: ['ulashilmagan', 'not shared'],
@@ -621,7 +630,7 @@ function chDetail() {
   <div class="kp" style="margin-top:12px"><div><b>${c.members}</b><span>${t('ch_members')}</span></div><div><b>${D.finishers}</b><span>${stt === 'over' ? t('ch_finished') : t('ch_ontrack')}</span></div><div><b>${c.winners}</b><span>${t('ch_prizes')}</span></div></div>
   ${c.prize ? `<div class="prize">🎁 ${esc(c.prize)}</div>` : ''}</div>
   ${c.gallery && c.gallery.length ? `<div class="card"><h3>${t('gal_title')}</h3>${galleryHtml(c.gallery)}</div>` : ''}
-  <div class="card"><h3>${t('ch_rules')}</h3><p class="txt" style="margin-top:4px">${t('ch_rule', c.pages, c.days, c.winners)}</p><p class="txt"><b>${t('el_rule', c.pages)}</b></p>${c.descr ? `<p class="txt">${esc(c.descr)}</p>` : ''}
+  <div class="card"><h3>${t('ch_rules')}</h3><p class="txt" style="margin-top:4px">${t('ch_rule', c.pages, c.days, c.winners)}</p><p class="txt"><b>${t('el_rule', c.pages)}</b> ${t('el_rule2', 2)}</p>${c.descr ? `<p class="txt">${esc(c.descr)}</p>` : ''}
   ${c.joined && c.group_url ? `<button class="g" style="margin-top:10px;width:100%" data-a="opengroup" data-v="${esc(c.group_url)}">${t('group_join')}</button>` : ''}
   ${!c.joined && stt !== 'over' ? (S.chJoin ? '' : `<button style="margin-top:10px;width:100%" data-a="cjoin" data-id="${c.id}">${t('join')}</button>`) + `<p class="mut">${t('ch_join_note')}</p>` : ''}</div>
   ${!c.joined && stt !== 'over' && S.chJoin ? joinForm(c) : ''}
@@ -664,7 +673,7 @@ function entryForm(c, M, stt, today) {
   const chips = (x) => `<div class="chips"><span class="${x.ok ? 'y' : 'n'}">${x.ok ? '✓' : '✕'} ${t('st_ok')}</span><span class="${x.on_time ? 'y' : 'n'}">${x.on_time ? '✓ ' + t('st_time') : '✕ ' + t('st_late')}</span><span class="${x.shared_on_time ? 'y' : 'n'}">${x.shared ? '✓ ' + t('st_sh') : '✕ ' + t('st_nosh')}</span></div>`;
   const EL = M.eligible;
   return `<div class="card hi" id="centry"><div class="row sp"><h3>${t('ce_title')}</h3>${stt === 'live' ? `<div class="seg" style="margin:0"><button aria-pressed="${S.ceDay !== 'y'}" data-a="ceday" data-v="t">${t('today')}</button>${today > c.start ? `<button aria-pressed="${S.ceDay === 'y'}" data-a="ceday" data-v="y">${t('yesterday')}</button>` : ''}</div>` : ''}</div>
-  ${EL ? `<div class="elig ${EL.ok ? 'y' : 'n'}">${EL.ok ? t('el_ok') : t('el_bad', EL.missed.length)}</div>` : ''}
+  ${EL ? (EL.stopped ? `<div class="elig n">${t('st_stop', EL.missed.length)}</div>` : `<div class="elig ${EL.ok ? 'y' : 'n'}">${EL.ok ? t('el_ok') : t('el_bad', EL.missed.length + (EL.excused || []).length)}</div>`) : ''}
   <div class="who" style="margin-top:8px">${cover(b)}<div class="grow"><b>${esc(b.title)}</b>${b.author ? `<div class="mut">${esc(b.author)}</div>` : ''}
   ${b.total_pages ? `<div class="bar"><i style="width:${pct}%"></i></div><div class="mut">${b.cur_page >= b.total_pages ? t('ce_done_book') : t('ce_book', b.cur_page || 0, b.total_pages) + (pace ? ' · ' + t('ce_pace', pace) : '')}</div>` : ''}</div></div>
   ${canLog || stt === 'live' ? `<div class="row" style="margin-top:10px"><label class="fl2 grow">${t('ce_from')}<input id="ceF" type="number" inputmode="numeric" min="0" value="${from}"></label><label class="fl2 grow">${t('ce_to')}<input id="ceT" type="number" inputmode="numeric" min="0" value="${cur ? cur.to_page : ''}" placeholder="${from + c.pages - 1}"></label></div>
@@ -672,19 +681,36 @@ function entryForm(c, M, stt, today) {
   <label class="fl2">${t('ce_s')}<textarea id="ceS" maxlength="2000" placeholder="${t('ce_s_ph')}">${cur ? esc(cur.summary) : ''}</textarea></label>
   ${S.me && !S.me.consent ? `<label class="ck"><input type="checkbox" id="cons2"> ${t('ce_cons')}</label>` : ''}
   <button style="margin-top:10px;width:100%" data-a="cesave" data-id="${c.id}" data-day="${day}">${t('ce_save')}</button>
-  ${cur ? `<button class="${cur.shared ? 'g ' : ''}" style="margin-top:8px;width:100%" data-a="pcshare" data-id="${c.id}" data-day="${day}">${cur.shared ? t('pc_done') + ' · ' : ''}${t('pc_share')}</button>` : ''}` : ''}
+  ${cur && !(EL && EL.stopped) ? `<button class="${cur.shared ? 'g ' : ''}" style="margin-top:8px;width:100%" data-a="pcshare" data-id="${c.id}" data-day="${day}">${cur.shared ? t('pc_done') + ' · ' : ''}${t('pc_share')}</button>` : ''}` : ''}
+  ${stt !== 'soon' ? excuseHtml(c, M, today) : ''}
   ${E.length ? `<h3 style="margin-top:16px">${t('ce_hist')}</h3>${E.slice(0, 7).map((x) => `<div class="tip"><div class="row sp"><b>${esc(fmtDay(x.day))} · ${t('ce_pages', x.from_page, x.to_page)}</b>${stTag(x)}</div>${chips(x)}${x.quotes ? `<blockquote>${esc(x.quotes)}</blockquote>` : ''}${x.summary ? `<p class="txt">${esc(x.summary)}</p>` : ''}</div>`).join('')}` : ''}</div>`;
+}
+function excuseHtml(c, M, today) {
+  const X = M.excuses || [], open = S.exOpen === c.id;
+  const days = []; for (let i = 0; i <= 3; i++) { const d = addDays(today, -i); if (d >= c.start && d <= c.end_day) days.push(d); }
+  return `<div style="margin-top:14px">${open ? `<div class="card" style="margin:0;background:var(--bg)"><b>${t('ex_btn')}</b><p class="mut">${t('ex_d')}</p>
+    <label class="fl2">${t('ex_day')}<select id="exD">${days.map((d) => `<option value="${d}">${esc(fmtDay(d))}</option>`).join('')}</select></label>
+    <textarea id="exR" maxlength="500" placeholder="${t('ex_ph')}"></textarea>
+    <div class="row" style="margin-top:8px"><button class="s" data-a="exsend" data-id="${c.id}">${t('ex_send')}</button><button class="g s" data-a="exopen" data-id="${c.id}">${t('cancel')}</button></div></div>`
+    : days.length ? `<button class="g s" data-a="exopen" data-id="${c.id}">${t('ex_btn')}</button>` : ''}
+  ${X.length ? X.slice(0, 5).map((x) => `<div class="tip"><div class="row sp"><b>${esc(fmtDay(x.day))}</b><span class="tag${x.status === 'ok' ? ' o' : ''}">${t('ex_st_' + x.status)}</span></div><p class="txt">${esc(x.reason)}</p></div>`).join('') : ''}</div>`;
 }
 const plain = (h) => h.replace(/<br>/g, '\n').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 function adminBoard(c) {
   const A2 = S.adm && S.adm.ch === c.id ? S.adm.data : null;
   if (!A2) return `<div style="margin-top:14px"><div class="row sp"><b>${t('ad_title')}</b><button class="g s" data-a="admload" data-id="${c.id}">${t('ad_load')}</button></div></div>`;
   const days = []; for (let i = 0; i < c.days; i++) days.push(addDays(c.start, i));
-  return `<div style="margin-top:14px" id="adm"><b>${t('ad_title')}</b><p class="mut">${t('ad_sum', A2.rows.length, A2.eligible)}</p>${A2.rows.length ? A2.rows.map((r) => {
+  const exs = A2.excuses || [];
+  const gs = `<div class="tip" id="gstats"><b>${t('gst_title')}</b><p class="mut">${t('gst_d')}</p><div class="row sp"><span class="tag ${A2.group_bound ? 'o' : ''}">${A2.group_bound ? t('gst_bound') : t('gst_unbound')}</span><span class="mut">${A2.stats_on ? t('gst_is_on') : t('gst_is_off')}</span></div>
+    ${A2.group_bound ? `<button class="${A2.stats_on ? 'g ' : ''}s" style="margin-top:8px" data-a="gstoggle" data-id="${c.id}" data-v="${A2.stats_on ? 0 : 1}">${A2.stats_on ? t('gst_off') : t('gst_on')}</button>` : ''}
+    <details style="margin-top:8px"><summary>${t('gst_prev')}</summary><div class="pv">${esc(plain(A2.stats_preview || ''))}</div></details></div>`;
+  const exHtml = `<div class="tip" id="exq"><b>${t('ex_title')} (${exs.length})</b>${exs.length ? exs.map((x) => `<div style="margin-top:8px"><b>${esc(x.name)}</b> · ${esc(fmtDay(x.day))}<p class="txt">${esc(x.reason)}</p><div class="row"><button class="s" data-a="exdec" data-id="${x.id}" data-v="ok">${t('ex_ok')}</button><button class="g s" data-a="exdec" data-id="${x.id}" data-v="no">${t('ex_no')}</button></div></div>`).join('') : `<p class="mut">${t('ex_none')}</p>`}</div>`;
+  return `<div style="margin-top:14px" id="adm"><b>${t('ad_title')}</b><p class="mut">${t('ad_sum', A2.rows.length, A2.eligible)}</p>${gs}${exHtml}${A2.rows.length ? A2.rows.map((r) => {
     const by = new Map(r.entries.map((x) => [x.day, x]));
     const open = S.admOpen === r.user.id;
-    const cells = days.map((d, i) => { const x = by.get(d); const cls = d > A2.today ? 'fut' : !x ? 'miss' : x.on_time && x.shared_on_time ? 'ok' : 'part'; return `<i class="${cls}" title="${d}${x ? ': ' + x.pages : ''}">${i + 1}</i>`; }).join('');
-    return `<div class="tip"><button class="link row sp" style="width:100%;text-align:start" data-a="admopen" data-id="${r.user.id}"><b>${esc(r.user.name)}</b><span class="tag ${r.eligible ? 'o' : ''}">${r.eligible ? '✓' : '✕'}</span></button>
+    const cells = days.map((d, i) => { const x = by.get(d); const cls = d > A2.today ? 'fut' : x && x.on_time && x.shared_on_time ? 'ok' : ex.has(d) ? 'exc' : !x ? 'miss' : 'part'; return `<i class="${cls}" title="${d}${x ? ': ' + x.pages : ''}">${i + 1}</i>`; }).join('');
+    const ex = new Set(r.excused || []);
+    return `<div class="tip"><button class="link row sp" style="width:100%;text-align:start" data-a="admopen" data-id="${r.user.id}"><b>${r.eligible && !r.stopped ? ['🥇', '🥈', '🥉'][A2.rows.indexOf(r)] || (A2.rows.indexOf(r) + 1) + '.' : ''} ${esc(r.user.name)}</b><span class="tag ${r.eligible ? 'o' : ''}">${r.stopped ? '⛔' : r.eligible ? '✓' : '✕'}</span></button>
     <div class="mut">${r.book ? '📖 ' + esc(r.book.title) + (r.book.total_pages ? ` · ${r.book.cur_page || 0}/${r.book.total_pages}` : '') : t('ad_nobook')} · ${t('pages_n', r.pages)}</div>
     <div class="mut">${t('ad_days', r.days_ok, r.missed.length)}${r.consent ? '' : ' · ' + t('no_consent')}</div><div class="cal">${cells}</div>
     ${open ? r.entries.slice().reverse().map((x) => `<div class="tip"><b>${esc(fmtDay(x.day))} · ${t('ce_pages', x.from_page, x.to_page)}</b> <span class="mut">${x.pages} · ${x.on_time ? t('st_time') : t('st_late')} · ${x.shared ? t('st_sh') : t('st_nosh')}</span>${x.quotes ? `<blockquote>${esc(x.quotes)}</blockquote>` : ''}${x.summary ? `<p class="txt">${esc(x.summary)}</p>` : ''}</div>`).join('') : ''}</div>`;
@@ -1440,9 +1466,19 @@ const A = {
       }
       await api('POST', `/challenges/${d.id}/card`, { day: d.day, image: img, caption: cap, via: 'dm' });
       toast(t('pc_dm')); await loadChOpen(); draw();
-    } catch (er) { if (er.code === 'start_bot') { toast(t('start_bot')); openTg(BOT_URL); } else showErr(er); } finally { if (b.isConnected) b.disabled = false; }
+    } catch (er) { if (er.code === 'start_bot') { toast(t('start_bot')); openTg(BOT_URL); } else if (er.code === 'stopped') toast(t('pc_stopped')); else showErr(er); } finally { if (b.isConnected) b.disabled = false; }
   },
   admload: async (d, b) => { b.disabled = true; S.adm = { ch: +d.id, data: await api('GET', `/challenges/${d.id}/admin`) }; draw(); },
+  exopen: (d) => { S.exOpen = S.exOpen === +d.id ? null : +d.id; draw(); },
+  exsend: async (d, b) => {
+    const reason = $('exR').value.trim(); if (reason.length < 3) return toast(t('ex_ph'));
+    b.disabled = true; await api('POST', `/challenges/${d.id}/excuse`, { day: $('exD').value, reason }); S.exOpen = null; toast(t('ex_sent')); await loadChOpen(); draw();
+  },
+  exdec: async (d, b) => { b.disabled = true; await api('POST', '/admin/excuses/' + d.id, { action: d.v }); S.adm.data = await api('GET', `/challenges/${S.adm.ch}/admin`); await loadChOpen(); draw(); },
+  gstoggle: async (d, b) => {
+    if (d.v === '1' && !(await confirmBox(t('gst_confirm')))) return;
+    b.disabled = true; await api('PATCH', `/challenges/${d.id}/stats`, { on: d.v === '1' }); S.adm.data = await api('GET', `/challenges/${d.id}/admin`); draw();
+  },
   admopen: (d) => { S.admOpen = S.admOpen === +d.id ? null : +d.id; draw(); },
   cesave: async (d, b) => {
     const from = parseInt($('ceF').value, 10), to = parseInt($('ceT').value, 10);
