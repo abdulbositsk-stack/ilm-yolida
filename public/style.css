@@ -192,3 +192,16 @@ button.big:not(.g){text-align:center}
 .tip{padding:10px 0;border-bottom:1px solid var(--ln)}
 .tip blockquote{margin:6px 0;padding:6px 10px;border-left:3px solid var(--ac);background:var(--bg);border-radius:6px;white-space:pre-wrap}
 #queue textarea{font-size:14px}
+.gal{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 0 4px}
+.gal figure{margin:0;flex:0 0 132px;scroll-snap-align:start}
+.gal img{width:132px;height:190px;object-fit:cover;border-radius:10px;display:block;box-shadow:0 4px 12px #0003}
+.gal figcaption{font-size:13px;line-height:1.3;margin-top:6px}
+.gal figcaption b{display:block}.gal figcaption span{color:var(--mut)}
+.sp-gal{margin:14px 0 4px}.sp-gal figcaption{color:#f3ead0}.sp-gal figcaption span{color:#d3e6da}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chips span{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--bg)}
+.chips .y{color:#1d7a4a}.chips .n{color:#b3402a}
+:root[data-theme=dark] .chips .y{color:#6fd39b}:root[data-theme=dark] .chips .n{color:#f08a74}
+.elig{margin-top:8px;padding:8px 12px;border-radius:12px;font-weight:700;font-size:14px}
+.elig.y{background:#1d7a4a1f;color:#1d7a4a}.elig.n{background:#b3402a1a;color:#b3402a}
+:root[data-theme=dark] .elig.y{color:#6fd39b}:root[data-theme=dark] .elig.n{color:#f08a74}

@@ -152,6 +152,12 @@ const T = {
   cj_shelf: ['Javonimdan', 'From my shelf'], cj_new: ['Yangi kitob', 'New book'], cj_total: ['Kitob necha bet?', 'How many pages?'], cj_go: ["Kitob bilan qo'shilish", 'Join with this book'], cj_need: ['Kitobni tanlang yoki nomini yozing', 'Pick a book or type its title'],
   ce_title: ['📒 Kunlik kundalik', '📒 Daily log'], ce_from: ['Qaysi betdan', 'From page'], ce_to: ['Qaysi betgacha', 'To page'], ce_q: ['Iqtiboslar', 'Quotes'], ce_q_ph: ["Bugun yoqqan jumlalar", 'Lines you liked today'], ce_s: ['Xulosa', 'Takeaway'], ce_s_ph: ["Bugun nimani o'rgandingiz?", 'What did you learn today?'],
   ce_save: ['Saqlash', 'Save'], ce_saved: ["Saqlandi! {0} bet. Admin ko'rib chiqadi.", 'Saved! {0} pages. The admin will review it.'], ce_low: ["Saqlandi, lekin bugungi me'yor {0} bet.", "Saved, but today's minimum is {0} pages."], ce_bad: ["Betlarni to'g'ri yozing: oxirgi bet birinchidan katta bo'lsin", 'Check the pages: the last page must be after the first'],
+  gal_title: ["🎁 Sovg'a kitoblar", '🎁 Prize books'], el_rule: ["Sovg'aga talabgor bo'lish uchun: har kuni kamida {0} bet o'qing va o'sha kuni soat 23:59 gacha (Toshkent vaqti) kundalikni to'ldirib, dalil kartasini ulashing.", 'To qualify for a prize: read at least {0} pages every day, and by 23:59 Tashkent time fill in the log and share your proof card.'],
+  el_ok: ["✓ Sovg'aga talabgorsiz", '✓ You qualify for a prize'], el_bad: ["Sovg'aga talabgorlik: {0} kun qoldirilgan", 'Prize eligibility: {0} days missed'], el_none: ['Hali kun yo\'q', 'No days yet'],
+  group_join: ["👥 Ishtirokchilar guruhiga qo'shilish", '👥 Join the participants group'], ch_group: ['Ishtirokchilar guruhi havolasi (https://t.me/...)', 'Participants group link (https://t.me/...)'],
+  pc_share: ['📤 Dalil kartasini ulashish', '📤 Share proof card'], pc_title: ['DALIL KARTASI', 'PROOF CARD'], pc_dm: ["Karta botga yuborildi. Uni guruhga uzating (forward).", 'The card was sent to the bot. Forward it to the group.'], pc_done: ['Ulashildi ✓', 'Shared ✓'], pc_need: ['Avval kundalikni saqlang', 'Save the log first'],
+  st_ok: ["me'yor", 'goal'], st_time: ["o'z vaqtida", 'on time'], st_late: ['kechikdi', 'late'], st_sh: ['ulashildi', 'shared'], st_nosh: ['ulashilmagan', 'not shared'],
+  ad_title: ['📊 Ishtirokchilar', '📊 Participants'], ad_load: ["Ko'rish", 'Show'], ad_sum: ["{0} ishtirokchi · {1} kishi sovg'aga talabgor", "{0} participants · {1} qualify"], ad_none: ["Hali ishtirokchi yo'q.", 'No participants yet.'], ad_nobook: ['Kitob tanlanmagan', 'No book chosen'], ad_days: ['{0} kun bajarildi · {1} kun qoldirildi', '{0} days done · {1} missed'],
   ce_pace: ['tugatish uchun kuniga ~{0} bet', '~{0} pages a day to finish'],
   ce_hist: ['Mening kundaligim', 'My log'], ce_st_new: ["Admin ko'rmoqda", 'With the admin'], ce_st_sent: ['Kanalga chiqdi', 'Posted'], ce_st_skip: ["Saqlab qo'yildi", 'Kept'], ce_pages: ['{0}–{1}-betlar', 'pages {0}–{1}'],
   ce_cons: ["Admin kundaligimni nomim bilan kanalga chiqarishi mumkin", 'The admin may post my log to the channel under my name'], ce_book: ['Kitob: {0}/{1} bet', 'Book: {0}/{1} pages'], ce_done_book: ['🎉 Kitob tugadi!', '🎉 Book finished!'], ce_choose: ['Kitobni tanlash', 'Choose a book'],
@@ -563,6 +569,7 @@ function chForm(c) {
   <div class="row"><label class="fl2 grow">${t('ch_start')}<input type="date" id="cS${id}" value="${v('start', localDay(1))}"></label><label class="fl2 grow">${t('ch_winners')}<input id="cW${id}" inputmode="numeric" value="${v('winners', '3')}"></label></div>
   <label class="fl2">${t('ch_prize_l')}<input id="cZ${id}" maxlength="300" placeholder="${t('ch_prize')}" value="${v('prize')}"></label>
   <label class="fl2">${t('ch_descr')}<textarea id="cR${id}" maxlength="1000" placeholder="${t('ch_descr_ph')}">${v('descr')}</textarea></label>
+  ${c ? `<label class="fl2">${t('ch_group')}<input id="cG${id}" maxlength="200" inputmode="url" value="${v('group_url')}"></label>` : ''}
   <label class="ck"><input type="checkbox" id="cO${id}" ${c && c.promo ? 'checked' : ''}> ${t('ch_promo')}</label>
   <label class="ck"><input type="checkbox" id="cH${id}" ${c ? (c.hidden ? 'checked' : '') : ''}> ${t('ch_hidden')}</label>
   <div class="row" style="margin-top:10px"><button data-a="${c ? 'csave' : 'cadd'}" data-id="${id}">${c ? t('save') : t('announce_create')}</button><button class="g" data-a="${c ? 'ceditx' : 'cformx'}">${t('cancel')}</button></div></div>`;
@@ -613,7 +620,9 @@ function chDetail() {
   <h2 style="margin:10px 0 4px">${esc(c.title)}</h2><div class="mut">${c.book ? '📖 ' + esc(c.book) + ' · ' : ''}${t('ch_meta', c.days, c.pages)}</div>
   <div class="kp" style="margin-top:12px"><div><b>${c.members}</b><span>${t('ch_members')}</span></div><div><b>${D.finishers}</b><span>${stt === 'over' ? t('ch_finished') : t('ch_ontrack')}</span></div><div><b>${c.winners}</b><span>${t('ch_prizes')}</span></div></div>
   ${c.prize ? `<div class="prize">🎁 ${esc(c.prize)}</div>` : ''}</div>
-  <div class="card"><h3>${t('ch_rules')}</h3><p class="txt" style="margin-top:4px">${t('ch_rule', c.pages, c.days, c.winners)}</p>${c.descr ? `<p class="txt">${esc(c.descr)}</p>` : ''}
+  ${c.gallery && c.gallery.length ? `<div class="card"><h3>${t('gal_title')}</h3>${galleryHtml(c.gallery)}</div>` : ''}
+  <div class="card"><h3>${t('ch_rules')}</h3><p class="txt" style="margin-top:4px">${t('ch_rule', c.pages, c.days, c.winners)}</p><p class="txt"><b>${t('el_rule', c.pages)}</b></p>${c.descr ? `<p class="txt">${esc(c.descr)}</p>` : ''}
+  ${c.joined && c.group_url ? `<button class="g" style="margin-top:10px;width:100%" data-a="opengroup" data-v="${esc(c.group_url)}">${t('group_join')}</button>` : ''}
   ${!c.joined && stt !== 'over' ? (S.chJoin ? '' : `<button style="margin-top:10px;width:100%" data-a="cjoin" data-id="${c.id}">${t('join')}</button>`) + `<p class="mut">${t('ch_join_note')}</p>` : ''}</div>
   ${!c.joined && stt !== 'over' && S.chJoin ? joinForm(c) : ''}
   ${c.joined && (!D.mine || !D.mine.book) && stt !== 'over' ? joinForm(c, true) : ''}
@@ -625,6 +634,7 @@ function chDetail() {
     ${stt !== 'over' ? `<button class="link mut" data-a="cleave" data-id="${c.id}">${t('leave')}</button>` : ''}</div>` : ''}
   <div class="card"><h3>${t('rating')}</h3>${D.board.length ? D.board.map((x, i) => `<div class="lead${S.me && x.id === S.me.id ? ' me' : ''}"><span class="n">${['🥇', '🥈', '🥉'][i] || i + 1}</span>${avatar(x.user)}<button class="link grow" data-a="user" data-id="${x.id}">${esc(x.name)}${x.finished ? ` <span title="${t('ch_finished_book')}">📗</span>` : ''}</button><span class="mut">${x.done}/${c.days}</span><b>${t('pages_n', x.pages)}</b></div>`).join('') : `<p class="mut">${t('ch_noone')}</p>`}</div>
   ${S.admin ? `<div class="card hi"><h3>${t('admin_panel')}</h3><div class="row" style="margin-top:8px">${c.hidden ? `<button class="s" data-a="cpub" data-id="${c.id}">👁 ${t('ch_publish')}</button>` : ''}<button class="g s" data-a="cedit">✏️ ${t('ch_edit')}</button><button class="g s" data-a="cposter">📸 ${t('ch_poster')}</button><button class="g s" data-a="cann" data-id="${c.id}">📣 ${t('announce')}</button><button class="g s" data-a="cres" data-id="${c.id}">🏁 ${t('ch_results')}</button><button class="g s" data-a="cdel" data-id="${c.id}">${t('del')}</button></div>
+    ${adminBoard(c)}
     ${queueHtml(c)}
     ${R && R.id === c.id ? `<div class="pv">${esc(R.text.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'))}</div>${R.ended ? '' : `<p class="mut">${t('ch_res_early')}</p>`}${R.announced ? `<p class="mut">✓ ${t('ch_res_sent')}</p>` : ''}<button data-a="cressend" data-id="${c.id}">${t('ch_res_send')}</button>` : ''}</div>` : ''}`;
 }
@@ -633,7 +643,7 @@ function joinForm(c, pickOnly) {
   const L = S.lib, books = L ? L.books.filter((b) => b.status !== 'done') : [];
   const J = S.chJoinMode || (books.length ? 'shelf' : 'new');
   return `<div class="card hi" id="cjoin"><h3>${pickOnly ? t('ce_choose') : t('cj_title')}</h3><p class="mut" style="margin:4px 0 8px">${t('cj_d')}</p>
-  ${books.length ? `<div class="seg"><button class="${J === 'shelf' ? 'on' : ''}" data-a="cjmode" data-v="shelf">${t('cj_shelf')}</button><button class="${J === 'new' ? 'on' : ''}" data-a="cjmode" data-v="new">${t('cj_new')}</button></div>` : ''}
+  ${books.length ? `<div class="seg"><button aria-pressed="${J === 'shelf'}" data-a="cjmode" data-v="shelf">${t('cj_shelf')}</button><button aria-pressed="${J === 'new'}" data-a="cjmode" data-v="new">${t('cj_new')}</button></div>` : ''}
   ${J === 'shelf' && books.length ? `<select id="cjb">${books.map((b) => `<option value="${b.id}">${esc(b.title)}${b.author ? ' — ' + esc(b.author) : ''}</option>`).join('')}</select>`
     : `<input id="cjt" maxlength="200" placeholder="${t('book_title')}"><input id="cja" maxlength="200" placeholder="${t('author')}">`}
   <input id="cjp" type="number" inputmode="numeric" min="1" max="20000" placeholder="${t('cj_total')}">
@@ -651,24 +661,42 @@ function entryForm(c, M, stt, today) {
   const left = Math.max(1, Math.round((Date.parse(c.end_day) - Date.parse(today > c.start ? today : c.start)) / 864e5) + 1);
   const pace = b.total_pages && b.cur_page < b.total_pages ? Math.max(c.pages, Math.ceil((b.total_pages - (b.cur_page || 0)) / left)) : 0;
   const stTag = (x) => `<span class="tag${x.status === 'sent' ? ' o' : ''}">${t('ce_st_' + x.status)}</span>`;
-  return `<div class="card hi" id="centry"><div class="row sp"><h3>${t('ce_title')}</h3>${stt === 'live' ? `<div class="seg" style="margin:0"><button class="${S.ceDay !== 'y' ? 'on' : ''}" data-a="ceday" data-v="t">${t('today')}</button>${today > c.start ? `<button class="${S.ceDay === 'y' ? 'on' : ''}" data-a="ceday" data-v="y">${t('yesterday')}</button>` : ''}</div>` : ''}</div>
+  const chips = (x) => `<div class="chips"><span class="${x.ok ? 'y' : 'n'}">${x.ok ? '✓' : '✕'} ${t('st_ok')}</span><span class="${x.on_time ? 'y' : 'n'}">${x.on_time ? '✓ ' + t('st_time') : '✕ ' + t('st_late')}</span><span class="${x.shared_on_time ? 'y' : 'n'}">${x.shared ? '✓ ' + t('st_sh') : '✕ ' + t('st_nosh')}</span></div>`;
+  const EL = M.eligible;
+  return `<div class="card hi" id="centry"><div class="row sp"><h3>${t('ce_title')}</h3>${stt === 'live' ? `<div class="seg" style="margin:0"><button aria-pressed="${S.ceDay !== 'y'}" data-a="ceday" data-v="t">${t('today')}</button>${today > c.start ? `<button aria-pressed="${S.ceDay === 'y'}" data-a="ceday" data-v="y">${t('yesterday')}</button>` : ''}</div>` : ''}</div>
+  ${EL ? `<div class="elig ${EL.ok ? 'y' : 'n'}">${EL.ok ? t('el_ok') : t('el_bad', EL.missed.length)}</div>` : ''}
   <div class="who" style="margin-top:8px">${cover(b)}<div class="grow"><b>${esc(b.title)}</b>${b.author ? `<div class="mut">${esc(b.author)}</div>` : ''}
   ${b.total_pages ? `<div class="bar"><i style="width:${pct}%"></i></div><div class="mut">${b.cur_page >= b.total_pages ? t('ce_done_book') : t('ce_book', b.cur_page || 0, b.total_pages) + (pace ? ' · ' + t('ce_pace', pace) : '')}</div>` : ''}</div></div>
   ${canLog || stt === 'live' ? `<div class="row" style="margin-top:10px"><label class="fl2 grow">${t('ce_from')}<input id="ceF" type="number" inputmode="numeric" min="0" value="${from}"></label><label class="fl2 grow">${t('ce_to')}<input id="ceT" type="number" inputmode="numeric" min="0" value="${cur ? cur.to_page : ''}" placeholder="${from + c.pages - 1}"></label></div>
   <label class="fl2">${t('ce_q')}<textarea id="ceQ" maxlength="2000" placeholder="${t('ce_q_ph')}">${cur ? esc(cur.quotes) : ''}</textarea></label>
   <label class="fl2">${t('ce_s')}<textarea id="ceS" maxlength="2000" placeholder="${t('ce_s_ph')}">${cur ? esc(cur.summary) : ''}</textarea></label>
   ${S.me && !S.me.consent ? `<label class="ck"><input type="checkbox" id="cons2"> ${t('ce_cons')}</label>` : ''}
-  <button style="margin-top:10px;width:100%" data-a="cesave" data-id="${c.id}" data-day="${day}">${t('ce_save')}</button>` : ''}
-  ${E.length ? `<h3 style="margin-top:16px">${t('ce_hist')}</h3>${E.slice(0, 7).map((x) => `<div class="tip"><div class="row sp"><b>${esc(fmtDay(x.day))} · ${t('ce_pages', x.from_page, x.to_page)}</b>${stTag(x)}</div>${x.quotes ? `<blockquote>${esc(x.quotes)}</blockquote>` : ''}${x.summary ? `<p class="txt">${esc(x.summary)}</p>` : ''}</div>`).join('')}` : ''}</div>`;
+  <button style="margin-top:10px;width:100%" data-a="cesave" data-id="${c.id}" data-day="${day}">${t('ce_save')}</button>
+  ${cur ? `<button class="${cur.shared ? 'g ' : ''}" style="margin-top:8px;width:100%" data-a="pcshare" data-id="${c.id}" data-day="${day}">${cur.shared ? t('pc_done') + ' · ' : ''}${t('pc_share')}</button>` : ''}` : ''}
+  ${E.length ? `<h3 style="margin-top:16px">${t('ce_hist')}</h3>${E.slice(0, 7).map((x) => `<div class="tip"><div class="row sp"><b>${esc(fmtDay(x.day))} · ${t('ce_pages', x.from_page, x.to_page)}</b>${stTag(x)}</div>${chips(x)}${x.quotes ? `<blockquote>${esc(x.quotes)}</blockquote>` : ''}${x.summary ? `<p class="txt">${esc(x.summary)}</p>` : ''}</div>`).join('')}` : ''}</div>`;
 }
 const plain = (h) => h.replace(/<br>/g, '\n').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+function adminBoard(c) {
+  const A2 = S.adm && S.adm.ch === c.id ? S.adm.data : null;
+  if (!A2) return `<div style="margin-top:14px"><div class="row sp"><b>${t('ad_title')}</b><button class="g s" data-a="admload" data-id="${c.id}">${t('ad_load')}</button></div></div>`;
+  const days = []; for (let i = 0; i < c.days; i++) days.push(addDays(c.start, i));
+  return `<div style="margin-top:14px" id="adm"><b>${t('ad_title')}</b><p class="mut">${t('ad_sum', A2.rows.length, A2.eligible)}</p>${A2.rows.length ? A2.rows.map((r) => {
+    const by = new Map(r.entries.map((x) => [x.day, x]));
+    const open = S.admOpen === r.user.id;
+    const cells = days.map((d, i) => { const x = by.get(d); const cls = d > A2.today ? 'fut' : !x ? 'miss' : x.on_time && x.shared_on_time ? 'ok' : 'part'; return `<i class="${cls}" title="${d}${x ? ': ' + x.pages : ''}">${i + 1}</i>`; }).join('');
+    return `<div class="tip"><button class="link row sp" style="width:100%;text-align:start" data-a="admopen" data-id="${r.user.id}"><b>${esc(r.user.name)}</b><span class="tag ${r.eligible ? 'o' : ''}">${r.eligible ? '✓' : '✕'}</span></button>
+    <div class="mut">${r.book ? '📖 ' + esc(r.book.title) + (r.book.total_pages ? ` · ${r.book.cur_page || 0}/${r.book.total_pages}` : '') : t('ad_nobook')} · ${t('pages_n', r.pages)}</div>
+    <div class="mut">${t('ad_days', r.days_ok, r.missed.length)}${r.consent ? '' : ' · ' + t('no_consent')}</div><div class="cal">${cells}</div>
+    ${open ? r.entries.slice().reverse().map((x) => `<div class="tip"><b>${esc(fmtDay(x.day))} · ${t('ce_pages', x.from_page, x.to_page)}</b> <span class="mut">${x.pages} · ${x.on_time ? t('st_time') : t('st_late')} · ${x.shared ? t('st_sh') : t('st_nosh')}</span>${x.quotes ? `<blockquote>${esc(x.quotes)}</blockquote>` : ''}${x.summary ? `<p class="txt">${esc(x.summary)}</p>` : ''}</div>`).join('') : ''}</div>`;
+  }).join('') : `<p class="mut">${t('ad_none')}</p>`}</div>`;
+}
 function queueHtml(c) {
   const Q = S.queue && S.queue.ch === c.id ? S.queue : null;
   if (!Q) return `<div style="margin-top:14px"><div class="row sp"><b>${t('eq_title')}</b><button class="g s" data-a="eqload" data-id="${c.id}">${t('eq_load')}</button></div></div>`;
   return `<div style="margin-top:14px" id="queue"><b>${t('eq_title')} (${Q.data.new_count})</b>${Q.data.entries.length ? Q.data.entries.map((e) => {
     const v = (S.eqVar && S.eqVar[e.id]) || 'diary', cap = e.captions.find((x) => x.id === v) || e.captions[0];
     return `<div class="tip"><div class="row sp"><b>${esc(e.user.name)} · ${e.n}/${e.days}-kun</b><span class="mut">${t('ce_pages', e.from_page, e.to_page)}</span></div>
-    <div class="seg" style="margin:8px 0">${e.captions.map((x) => `<button class="${x.id === cap.id ? 'on' : ''}" data-a="eqvar" data-id="${e.id}" data-v="${x.id}">${esc(x.name)}</button>`).join('')}</div>
+    <div class="seg" style="margin:8px 0">${e.captions.map((x) => `<button aria-pressed="${x.id === cap.id}" data-a="eqvar" data-id="${e.id}" data-v="${x.id}">${esc(x.name)}</button>`).join('')}</div>
     <textarea id="eqt-${e.id}" data-orig="${esc(plain(cap.text))}" rows="7">${esc(plain(cap.text))}</textarea><p class="mut">${e.consent ? t('eq_edit') : t('eq_nocons')}</p>
     <div class="row">${e.consent ? `<button class="s" data-a="eqsend" data-id="${e.id}" data-v="${cap.id}">${t('eq_send')}</button>` : ''}<button class="g s" data-a="eqskip" data-id="${e.id}">${t('eq_skip')}</button></div></div>`;
   }).join('') : `<p class="mut">${t('eq_none')}</p>`}</div>`;
@@ -802,6 +830,7 @@ function drawSheet() {
 }
 function closeSheet() { S.sheet = null; drawSheet(); }
 
+const galleryHtml = (g, cls = '') => g && g.length ? `<div class="gal ${cls}">${g.map((x) => `<figure><img src="${esc(x.img)}" alt="${esc(x.title)}" loading="lazy"><figcaption><b>${esc(x.title)}</b>${x.author ? `<span>${esc(x.author)}</span>` : ''}</figcaption></figure>`).join('')}</div>` : '';
 // --- Chellenj reklamasi: ilova ochilganda 5 soniya ---
 let splashTimer = null;
 function showSplash(c) {
@@ -811,7 +840,7 @@ function showSplash(c) {
   localStorage.setItem('iy_sp', String(Date.now()));
   const el = document.createElement('div'); el.id = 'splash';
   el.innerHTML = `<div class="splash" role="dialog" aria-modal="true" aria-label="${esc(c.title)}"><div class="sp-top"><span class="tag o">${t('sp_badge')}</span><button class="x" data-a="spclose" aria-label="${t('sp_skip')}">✕</button></div>
-  <div class="sp-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><b>🏆</b></div>
+  ${c.gallery && c.gallery.length ? galleryHtml(c.gallery, 'sp-gal') : '<div class="sp-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><b>🏆</b></div>'}
   <h1>${esc(c.title)}</h1><p class="sp-lead">${t('sp_lead')}</p>
   <div class="sp-facts"><div><b>${c.days}</b><span>${t('sp_days')}</span></div><div><b>${c.pages}+</b><span>${t('sp_pages')}</span></div><div><b>${esc(fmtDay(c.start))}</b><span>${t('sp_start')}</span></div></div>
   ${c.prize ? `<div class="sp-prize">🎁 ${esc(c.prize)}</div>` : ''}
@@ -821,6 +850,35 @@ function showSplash(c) {
   splashTimer = setTimeout(closeSplash, 5000);
 }
 function closeSplash() { clearTimeout(splashTimer); const el = $('splash'); if (el) el.remove(); }
+async function makeProof(c, M, x) {
+  try { await document.fonts.load('800 60px Manrope'); } catch { /* davom etamiz */ }
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g2 = cv.getContext('2d');
+  const gr = g2.createLinearGradient(0, 0, W * 0.5, H); gr.addColorStop(0, '#1d6b46'); gr.addColorStop(0.55, '#0f4a32'); gr.addColorStop(1, '#06261a');
+  g2.fillStyle = gr; g2.fillRect(0, 0, W, H);
+  if (logoImg && logoImg.complete && logoImg.naturalWidth) g2.drawImage(logoImg, 80, 70, 100, 100);
+  g2.fillStyle = '#fff'; g2.font = '800 38px Manrope, system-ui, sans-serif'; g2.fillText("Ilm yo'lida", 200, 118);
+  g2.fillStyle = '#d3e6da'; g2.font = '600 28px Manrope, system-ui, sans-serif'; g2.fillText(c.title, 200, 158);
+  const n = dayNo(c, x.day);
+  g2.fillStyle = '#d9a93b'; g2.font = '800 30px Manrope, system-ui, sans-serif'; g2.fillText(t('pc_title') + ' · ' + n + '/' + c.days, 80, 250);
+  g2.fillStyle = '#fff'; g2.font = '800 64px Manrope, system-ui, sans-serif';
+  wrapLines(g2, (S.me && S.me.name) || '', W - 160).slice(0, 1).forEach((l) => g2.fillText(l, 80, 330));
+  g2.font = '600 36px Manrope, system-ui, sans-serif'; g2.fillStyle = '#f3ead0';
+  let y = 390; wrapLines(g2, '📖 ' + M.book.title + (M.book.author ? ' — ' + M.book.author : ''), W - 160).slice(0, 2).forEach((l) => { g2.fillText(l, 80, y); y += 46; });
+  y += 20; g2.fillStyle = 'rgba(255,255,255,.1)'; g2.fillRect(80, y, W - 160, 150);
+  g2.fillStyle = '#d9a93b'; g2.font = '800 60px Manrope, system-ui, sans-serif'; g2.fillText(x.from_page + '–' + x.to_page, 110, y + 80);
+  g2.fillStyle = '#d3e6da'; g2.font = '600 30px Manrope, system-ui, sans-serif'; g2.fillText(t('pages_n', x.to_page - x.from_page + 1) + ' · ' + fmtDay(x.day), 110, y + 125);
+  y += 200;
+  const block = (label, text, maxL) => {
+    if (!text) return; g2.fillStyle = '#d9a93b'; g2.font = '800 28px Manrope, system-ui, sans-serif'; g2.fillText(label, 80, y); y += 46;
+    g2.fillStyle = '#fff'; g2.font = '500 34px Manrope, system-ui, sans-serif';
+    const L = wrapLines(g2, text, W - 160); L.slice(0, maxL).forEach((l, i) => { g2.fillText(i === maxL - 1 && L.length > maxL ? l.slice(0, -1) + '…' : l, 80, y); y += 46; }); y += 24;
+  };
+  block(t('ce_q').toUpperCase(), x.quotes ? '«' + x.quotes + '»' : '', 5);
+  block(t('ce_s').toUpperCase(), x.summary, Math.max(3, Math.floor((H - 160 - y) / 46) - 1));
+  g2.fillStyle = '#d9a93b'; g2.font = '700 32px Manrope, system-ui, sans-serif'; g2.textAlign = 'right'; g2.fillText('@ilmm_yolida', W - 80, H - 70);
+  return cv.toDataURL('image/jpeg', 0.88);
+}
 async function makeChPoster(c) {
   try { await document.fonts.load('800 64px Manrope'); } catch { /* davom etamiz */ }
   const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -1144,7 +1202,7 @@ function chBody(id) {
   const title = g('T'), days = parseInt(g('D'), 10), pages = parseInt(g('P'), 10);
   if (!title || !(days > 0) || !(pages > 0)) { toast(t('ch_fields')); return null; }
   const ck = (k) => !!($('c' + k + id) && $('c' + k + id).checked);
-  return { title, book: g('B'), days, pages, start: g('S') || localDay(), prize: g('Z'), winners: parseInt(g('W'), 10) || 3, descr: g('R'), promo: ck('O'), hidden: ck('H') };
+  return { title, book: g('B'), days, pages, start: g('S') || localDay(), prize: g('Z'), winners: parseInt(g('W'), 10) || 3, descr: g('R'), promo: ck('O'), hidden: ck('H'), ...($('cG' + id) ? { group_url: g('G') } : {}) };
 }
 
 // ---------- Harakatlar ----------
@@ -1174,7 +1232,7 @@ const A = {
   },
   rankp: async (d) => { S.rank = { p: d.v, data: null }; draw(); await loadRank(); draw(); },
   chopen: async (d) => { S.tab = 'ch'; S.chOpen = { id: +d.id, data: null }; S.chEdit = false; S.chRes = null; S.prof = null; S.tagPage = null; S.bookPage = null; draw(); scrollTo(0, 0); await loadChOpen(); draw(); },
-  chback: () => { S.chOpen = null; S.chEdit = false; S.chRes = null; S.chJoin = false; S.queue = null; draw(); loadCh().then(draw).catch(() => {}); },
+  chback: () => { S.chOpen = null; S.chEdit = false; S.chRes = null; S.chJoin = false; S.queue = null; S.adm = null; draw(); loadCh().then(draw).catch(() => {}); },
   cform: () => { S.chForm = true; draw(); const f = $('cT'); if (f) f.focus(); },
   cformx: () => { S.chForm = false; draw(); },
   cedit: () => { S.chEdit = true; draw(); },
@@ -1364,6 +1422,28 @@ const A = {
     S.chJoin = false; toast(t('ch_joined_ok')); haptic(); await Promise.all([loadCh(), loadLib()]); if (S.chOpen) await loadChOpen(); draw();
   },
   ceday: (d) => { S.ceDay = d.v; draw(); },
+  opengroup: (d) => openTg(d.v),
+  pcshare: async (d, b) => {
+    const D = S.chOpen && S.chOpen.data, x = D && D.mine && D.mine.entries.find((e) => e.day === d.day);
+    if (!x) return toast(t('pc_need'));
+    b.disabled = true;
+    try {
+      const img = await makeProof(D.challenge, D.mine, x);
+      const cap = `${dayNo(D.challenge, x.day)}/${D.challenge.days}-kun · ${x.from_page}–${x.to_page}-betlar`;
+      if (TG && TG.shareMessage && TG.isVersionAtLeast && TG.isVersionAtLeast('8.0')) {
+        let j = null;
+        try { j = await api('POST', `/challenges/${d.id}/card`, { day: d.day, image: img, caption: cap }); } catch (e) { j = null; }
+        if (j && j.prepared_id) {
+          TG.shareMessage(j.prepared_id, async (sent) => { if (sent) { await api('POST', `/challenges/${d.id}/shared`, { day: d.day }); toast(t('pc_done')); await loadChOpen(); draw(); } });
+          return;
+        }
+      }
+      await api('POST', `/challenges/${d.id}/card`, { day: d.day, image: img, caption: cap, via: 'dm' });
+      toast(t('pc_dm')); await loadChOpen(); draw();
+    } catch (er) { if (er.code === 'start_bot') { toast(t('start_bot')); openTg(BOT_URL); } else showErr(er); } finally { if (b.isConnected) b.disabled = false; }
+  },
+  admload: async (d, b) => { b.disabled = true; S.adm = { ch: +d.id, data: await api('GET', `/challenges/${d.id}/admin`) }; draw(); },
+  admopen: (d) => { S.admOpen = S.admOpen === +d.id ? null : +d.id; draw(); },
   cesave: async (d, b) => {
     const from = parseInt($('ceF').value, 10), to = parseInt($('ceT').value, 10);
     if (!(from >= 0) || !(to >= from)) return toast(t('ce_bad'));

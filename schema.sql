@@ -97,7 +97,9 @@ CREATE TABLE IF NOT EXISTS challenges (
   winners INTEGER DEFAULT 3,         -- nechta g'olib sovg'a oladi
   results_at INTEGER,                -- natijalar kanalga e'lon qilingan vaqt
   promo INTEGER DEFAULT 0,           -- ilova ochilganda 5 soniyalik reklama posteri
-  hidden INTEGER DEFAULT 0           -- qoralama: faqat admin ko'radi
+  hidden INTEGER DEFAULT 0,          -- qoralama: faqat admin ko'radi
+  gallery TEXT DEFAULT '',           -- sovg'a kitoblar: JSON [{img,title,author}]
+  group_url TEXT DEFAULT ''          -- ishtirokchilar Telegram guruhi havolasi
 );
 CREATE TABLE IF NOT EXISTS challenge_members (
   challenge_id INTEGER NOT NULL,
@@ -120,6 +122,9 @@ CREATE TABLE IF NOT EXISTS challenge_entries (
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
   sent_at INTEGER,
+  ok_at INTEGER,                     -- me'yor (kuniga N bet) birinchi bajarilgan vaqt
+  shared_at INTEGER,                 -- dalil kartasi ulashilgan vaqt
+  shared_via TEXT,                   -- share | dm
   UNIQUE (challenge_id, user_id, day)
 );
 CREATE INDEX IF NOT EXISTS ce_status ON challenge_entries(status, challenge_id);
