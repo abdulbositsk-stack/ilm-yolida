@@ -161,6 +161,24 @@ const T = {
   gst_title: ['📣 Guruhga kunlik statistika', '📣 Daily stats to the group'], gst_d: ["Har kuni 23:59 dan keyin bot kechagi natijalarni guruhga yozadi. Avval botni guruhga admin qilib qo'shing va guruhda /ulash deb yozing.", 'After 23:59 each day the bot posts the results to the group. First add the bot to the group as an admin and send /ulash in the group.'],
   gst_bound: ['✓ Guruh ulangan', '✓ Group connected'], gst_unbound: ["Guruh hali ulanmagan", 'Group not connected yet'], gst_on: ['Statistikani yoqish', 'Turn stats on'], gst_off: ["Statistikani o'chirish", 'Turn stats off'], gst_is_on: ['Yoqilgan', 'On'], gst_is_off: ["O'chiq", 'Off'], gst_prev: ["Namuna (kechagi kun)", 'Preview (yesterday)'], gst_confirm: ["Har kuni 23:59 dan keyin bot guruhga ishtirokchilar ismi va natijalarini yozadi. Yoqaymi?", "Every day after 23:59 the bot will post participants' names and results to the group. Turn on?"],
   pc_stopped: ["Chellenj siz uchun to'xtatilgan, guruhga karta yuborib bo'lmaydi", "The challenge stopped for you, so you can't share to the group"],
+  ac_title: ['🔑 Qatnashish shartlari', '🔑 How to get access'], ac_d: ["Chellenjda qatnashish uchun quyidagi 3 yo'ldan bittasini bajarsangiz yetadi:", 'Complete any one of these 3 to take part:'],
+  ac_inv: ["Kanalga {0} ta do'stingizni shaxsiy havolangiz orqali taklif qiling. Ular 2-yanvarda ham kanalda bo'lishi kerak.", 'Invite {0} friends to the channel with your personal link. They must still be in the channel on January 2.'],
+  ac_pay: ["{0} so'm depozit to'lang: karta orqali yoki naqd. Chellenj shartlarini to'liq bajarsangiz, pul 22–25-yanvar kunlari qaytariladi.", 'Pay a {0} so‘m deposit by card or in cash. If you meet all the challenge conditions, it is returned on January 22–25.'],
+  ac_ref: ["Chellenjga {0} ta do'stingizni taklif qiling: ular sizning havolangiz orqali qo'shilib, kirish olishsa, sizga ham kirish ochiladi.", 'Invite {0} friends to the challenge: once they join through your link and get access, you get access too.'],
+  ac_ok: ['✓ Kirish ochilgan', '✓ Access granted'], ac_by: { invite: ["do'stlar kanalga taklif qilindi", 'invited friends'], pay: ["depozit to'langan", 'deposit paid'], ref: ["do'stlar chellenjga taklif qilindi", 'referred friends'], admin: ['admin ochgan', 'granted by admin'] },
+  ac_need: ["Kundalik yozish uchun avval kirish shartlaridan birini bajaring.", 'Complete one of the access conditions before logging.'],
+  ac_link: ['Havolani olish', 'Get my link'], ac_copy: ['Nusxalash', 'Copy'], ac_share: ['Ulashish', 'Share'], ac_prog: ['{0} / {1}', '{0} / {1}'],
+  ac_card: ["Karta orqali to'lash", 'Pay by card'], ac_cash: ["Naqd to'layman", "I'll pay in cash"], ac_card_d: ["{0} so'mni shu kartaga o'tkazing va chek rasmini yuklang:", 'Transfer {0} so‘m to this card and upload the receipt:'],
+  ac_receipt: ['Chek rasmi', 'Receipt photo'], ac_send: ['Yuborish', 'Send'], ac_wait: ['⏳ Tasdiqlash kutilyapti', '⏳ Waiting for confirmation'], ac_no: ["To'lov tasdiqlanmadi. Qayta yuborishingiz mumkin.", 'Payment not confirmed. You can send it again.'], ac_nocard: ["Admin hali to'lov kartasini kiritmagan.", "The admin hasn't added a payment card yet."], ac_cash_ok: ["Yuborildi. Pulni adminga topshirganingizdan keyin admin tasdiqlaydi.", 'Sent. The admin confirms once you hand over the money.'],
+  ac_refunded: ["✓ Depozit qaytarildi", '✓ Deposit returned'], ac_friends: ["Qo'shilganlar: {0}", 'Joined: {0}'], ac_share_t: ["«Ilm yo'lida» kitob chellenjiga qo'shiling!", "Join the Ilm yo'lida book challenge!"],
+  ch_gated: ["Kirish shartlari (3 yo'ldan biri)", 'Access conditions (any one of 3)'], ch_amt: ["Depozit (so'm)", 'Deposit (so‘m)'], ch_card: ["To'lov kartasi (faqat to'lovchilarga ko'rinadi)", 'Payment card (shown only to people paying)'], ch_card_set: ['Kiritilgan: •••• {0}. O\'zgartirish uchun yangisini yozing.', 'Saved: •••• {0}. Type a new one to change it.'], ch_holder: ['Karta egasi', 'Card holder'],
+  pq_title: ["💳 To'lovlar", '💳 Payments'], pq_none: ["To'lov yo'q.", 'No payments.'], pq_cash: ['naqd', 'cash'], pq_card: ['karta', 'card'], pq_view: ["Chekni ko'rish", 'View receipt'], pq_ok: ['Tasdiqlash', 'Approve'], pq_no: ['Rad etish', 'Decline'], pq_refund: ['Qaytarildi deb belgilash', 'Mark as returned'], pq_due: ['qaytarish kerak', 'to return'], pq_st_new: ['kutilmoqda', 'pending'], pq_st_ok: ['tasdiqlangan', 'approved'], pq_st_no: ['rad etilgan', 'declined'], pq_refunded: ['qaytarilgan', 'returned'],
+  ad_grant: ['Kirish berish', 'Grant access'], ad_access: { '': ['⏳ kirish yo\'q', '⏳ no access'], invite: ['✓ taklif', '✓ invites'], pay: ["✓ to'lov", '✓ paid'], ref: ["✓ do'stlar", '✓ referrals'], admin: ['✓ admin', '✓ admin'], open: ['', ''] },
+  jc_until: ["Qo'shilish {0} kuni 23:59 gacha ochiq.", 'Joining is open until 23:59 on {0}.'], jc_closed: ["Qo'shilish yopilgan.", 'Joining is closed.'],
+  sw_book: ['📚 Kitobni almashtirish', '📚 Change book'], sw_d: ["Kitobingizni tugatdingizmi yoki boshqasini boshlamoqchimisiz? Yangi kitobni tanlang, betlaringiz jamiga qo'shilaveradi.", 'Finished your book or want another? Pick the new one; your pages keep adding up.'],
+  po_title: ["📣 Kanal e'lonlari", '📣 Channel posts'], po_d: ["Har kuni 19:00 da o'sha kungi post bot orqali sizga keladi. «Kanalga yuborish»ni bossangizgina kanalga chiqadi.", "Every day at 19:00 the bot sends you that day's post. It goes to the channel only when you press «Kanalga yuborish»."],
+  po_load: ["Postlarni ko'rish", 'Show posts'], po_prev: ['Botga hozir yuborish', 'Send to me now'], po_sent: ['Botga yuborildi, Telegramni tekshiring', 'Sent to you in Telegram'],
+  po_st: { draft: ['qoralama', 'draft'], approved: ['tasdiqlangan, vaqti kutilmoqda', 'approved, scheduled'], sent_admin: ['sizda, tasdiqlash kutilmoqda', 'with you, waiting'], posted: ['kanalga chiqqan', 'posted'], cancelled: ['bekor qilingan', 'cancelled'] }, po_none: ["Post yo'q.", 'No posts.'],
   gal_title: ["🎁 Sovg'a kitoblar", '🎁 Prize books'], el_rule: ["Sovg'aga talabgor bo'lish uchun: har kuni kamida {0} bet o'qing va o'sha kuni soat 23:59 gacha (Toshkent vaqti) kundalikni to'ldirib, dalil kartasini ulashing.", 'To qualify for a prize: read at least {0} pages every day, and by 23:59 Tashkent time fill in the log and share your proof card.'],
   el_ok: ["✓ O'rinlarga talabgorsiz", '✓ You are competing for places'], el_bad: ["O'rinlarga talabgor emassiz: {0} kun qoldirilgan", 'Not competing for places: {0} days missed'], el_none: ['Hali kun yo\'q', 'No days yet'],
   group_join: ["👥 Ishtirokchilar guruhiga qo'shilish", '👥 Join the participants group'], ch_group: ['Ishtirokchilar guruhi havolasi (https://t.me/...)', 'Participants group link (https://t.me/...)'],
@@ -192,6 +210,8 @@ const T = {
 };
 const BADGE_ICON = { first_note: '✍️', notes_10: '📝', notes_50: '🖋️', first_book: '📗', books_5: '📚', streak_7: '🔥', streak_30: '🏆', listener: '🎧', challenge: '🎯' };
 let LANG = localStorage.getItem('iy_lang') || 'uz';
+const tl = (pair) => (pair ? pair[LANG === 'en' ? 1 : 0] : '');
+const fmtSum = (n) => String(n || 0).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const t = (k, ...a) => { const v = T[k] ? T[k][LANG === 'en' ? 1 : 0] : k; return v.replace(/\{(\d)\}/g, (_, i) => a[i]); };
 
 // ---------- Holat ----------
@@ -578,7 +598,10 @@ function chForm(c) {
   <div class="row"><label class="fl2 grow">${t('ch_start')}<input type="date" id="cS${id}" value="${v('start', localDay(1))}"></label><label class="fl2 grow">${t('ch_winners')}<input id="cW${id}" inputmode="numeric" value="${v('winners', '3')}"></label></div>
   <label class="fl2">${t('ch_prize_l')}<input id="cZ${id}" maxlength="300" placeholder="${t('ch_prize')}" value="${v('prize')}"></label>
   <label class="fl2">${t('ch_descr')}<textarea id="cR${id}" maxlength="1000" placeholder="${t('ch_descr_ph')}">${v('descr')}</textarea></label>
-  ${c ? `<label class="fl2">${t('ch_group')}<input id="cG${id}" maxlength="200" inputmode="url" value="${v('group_url')}"></label>` : ''}
+  ${c ? `<label class="fl2">${t('ch_group')}<input id="cG${id}" maxlength="200" inputmode="url" value="${v('group_url')}"></label>
+  <label class="ck"><input type="checkbox" id="cX${id}" ${c.gated ? 'checked' : ''}> ${t('ch_gated')}</label>
+  <div class="row"><label class="fl2 grow">${t('ch_amt')}<input id="cA${id}" inputmode="numeric" value="${esc(String(c.pay_amount ?? 25000))}"></label><label class="fl2 grow">${t('ch_holder')}<input id="cK${id}" maxlength="80" value=""></label></div>
+  <label class="fl2">${t('ch_card')}<input id="cC${id}" inputmode="numeric" autocomplete="off" maxlength="23" value="" placeholder="${S.adm && S.adm.data && S.adm.data.pay_card_tail ? esc(t('ch_card_set', S.adm.data.pay_card_tail)) : '8600 ...'}"></label>` : ''}
   <label class="ck"><input type="checkbox" id="cO${id}" ${c && c.promo ? 'checked' : ''}> ${t('ch_promo')}</label>
   <label class="ck"><input type="checkbox" id="cH${id}" ${c ? (c.hidden ? 'checked' : '') : ''}> ${t('ch_hidden')}</label>
   <div class="row" style="margin-top:10px"><button data-a="${c ? 'csave' : 'cadd'}" data-id="${id}">${c ? t('save') : t('announce_create')}</button><button class="g" data-a="${c ? 'ceditx' : 'cformx'}">${t('cancel')}</button></div></div>`;
@@ -630,12 +653,15 @@ function chDetail() {
   <div class="kp" style="margin-top:12px"><div><b>${c.members}</b><span>${t('ch_members')}</span></div><div><b>${D.finishers}</b><span>${stt === 'over' ? t('ch_finished') : t('ch_ontrack')}</span></div><div><b>${c.winners}</b><span>${t('ch_prizes')}</span></div></div>
   ${c.prize ? `<div class="prize">🎁 ${esc(c.prize)}</div>` : ''}</div>
   ${c.gallery && c.gallery.length ? `<div class="card"><h3>${t('gal_title')}</h3>${galleryHtml(c.gallery)}</div>` : ''}
-  <div class="card"><h3>${t('ch_rules')}</h3><p class="txt" style="margin-top:4px">${t('ch_rule', c.pages, c.days, c.winners)}</p><p class="txt"><b>${t('el_rule', c.pages)}</b> ${t('el_rule2', 2)}</p>${c.descr ? `<p class="txt">${esc(c.descr)}</p>` : ''}
+  <div class="card"><h3>${t('ch_rules')}</h3><p class="txt" style="margin-top:4px">${t('ch_rule', c.pages, c.days, c.winners)}</p><p class="txt"><b>${t('el_rule', c.pages)}</b> ${t('el_rule2', 2)}</p>
+  ${c.gated ? `<h3 style="margin-top:12px">${t('ac_title')}</h3><p class="mut">${t('ac_d')}</p><ol class="acl"><li>${t('ac_inv', c.invite_goal || 10)}</li><li>${t('ac_pay', fmtSum(c.pay_amount ?? 25000))}</li><li>${t('ac_ref', c.ref_goal || 2)}</li></ol>` : ''}${c.descr ? `<p class="txt">${esc(c.descr)}</p>` : ''}
   ${c.joined && c.group_url ? `<button class="g" style="margin-top:10px;width:100%" data-a="opengroup" data-v="${esc(c.group_url)}">${t('group_join')}</button>` : ''}
-  ${!c.joined && stt !== 'over' ? (S.chJoin ? '' : `<button style="margin-top:10px;width:100%" data-a="cjoin" data-id="${c.id}">${t('join')}</button>`) + `<p class="mut">${t('ch_join_note')}</p>` : ''}</div>
-  ${!c.joined && stt !== 'over' && S.chJoin ? joinForm(c) : ''}
-  ${c.joined && (!D.mine || !D.mine.book) && stt !== 'over' ? joinForm(c, true) : ''}
-  ${c.joined && D.mine && D.mine.book ? entryForm(c, D.mine, stt, today) : ''}
+  ${c.join_close ? `<p class="mut">${today > c.join_close ? t('jc_closed') : t('jc_until', esc(fmtDay(c.join_close)))}</p>` : ''}
+  ${!c.joined && stt !== 'over' && !(c.join_close && today > c.join_close) ? (S.chJoin ? '' : `<button style="margin-top:10px;width:100%" data-a="cjoin" data-id="${c.id}">${t('join')}</button>`) + `<p class="mut">${t('ch_join_note')}</p>` : ''}</div>
+  ${!c.joined && stt !== 'over' && S.chJoin && !(c.join_close && today > c.join_close) ? joinForm(c) : ''}
+  ${c.joined && (!D.mine || !D.mine.book || S.chSwitch) && stt !== 'over' ? joinForm(c, true) : ''}
+  ${c.joined && c.gated && P.acc ? accessHtml(c, P.acc) : ''}
+  ${c.joined && D.mine && D.mine.book && (!c.gated || (P.acc && P.acc.granted)) ? entryForm(c, D.mine, stt, today) : ''}
   ${c.joined ? `<div class="card"><div class="row sp"><h3>${t('ch_my')}</h3>${D.my_rank ? `<span class="tag o">#${D.my_rank}</span>` : ''}</div>
     <div class="mut">${t('ch_prog', c.done, c.days)} · ${t('pages_n', c.my_pages)}</div>
     ${stt === 'live' ? `<div class="bar"><i style="width:${Math.min(100, (c.today_pages / c.pages) * 100)}%"></i></div><div class="row sp"><span>${t('ch_today', c.today_pages, c.pages)}</span><button class="s" data-a="sheet" data-v="pages">${t('log_pages')}</button></div>` : ''}
@@ -648,23 +674,39 @@ function chDetail() {
     ${R && R.id === c.id ? `<div class="pv">${esc(R.text.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'))}</div>${R.ended ? '' : `<p class="mut">${t('ch_res_early')}</p>`}${R.announced ? `<p class="mut">✓ ${t('ch_res_sent')}</p>` : ''}<button data-a="cressend" data-id="${c.id}">${t('ch_res_send')}</button>` : ''}</div>` : ''}`;
 }
 
+function accessHtml(c, A2) {
+  if (A2.granted) return `<div class="card"><div class="elig y">${t('ac_ok')} · ${tl(T.ac_by[A2.access])}</div>${A2.pay.refunded ? `<p class="mut">${t('ac_refunded')}</p>` : ''}</div>`;
+  const P2 = A2.pay, step = S.payStep;
+  const payBox = P2.status === 'new' ? `<div class="elig n" style="background:var(--bg);color:var(--ink)">${t('ac_wait')} · ${P2.method === 'cash' ? t('pq_cash') : t('pq_card')}</div>`
+    : step === 'card' ? (P2.card ? `<p class="mut">${t('ac_card_d', fmtSum(P2.amount))}</p><div class="cardno"><b id="paycard">${esc(P2.card)}</b>${P2.holder ? `<span>${esc(P2.holder)}</span>` : ''}<button class="g s" data-a="copycard">${t('ac_copy')}</button></div>
+        <label class="fl2">${t('ac_receipt')}<input type="file" id="payR" accept="image/*"></label><div class="row" style="margin-top:8px"><button class="s" data-a="paysend" data-id="${c.id}" data-v="card">${t('ac_send')}</button><button class="g s" data-a="paystep" data-v="">${t('cancel')}</button></div>` : `<p class="mut">${t('ac_nocard')}</p>`)
+    : `${P2.status === 'no' ? `<p class="mut">${t('ac_no')}</p>` : ''}<div class="row"><button class="s" data-a="paystep" data-id="${c.id}" data-v="card">${t('ac_card')}</button><button class="g s" data-a="paysend" data-id="${c.id}" data-v="cash">${t('ac_cash')}</button></div>`;
+  const bar = (n, g) => `<div class="bar"><i style="width:${Math.min(100, (n / g) * 100)}%"></i></div><div class="mut">${t('ac_prog', n, g)}</div>`;
+  return `<div class="card hi" id="acc"><h3>${t('ac_title')}</h3><p class="mut">${t('ac_d')}</p>
+  <div class="tip"><b>1. ${t('ac_inv', A2.invites.goal)}</b>${bar(A2.invites.count, A2.invites.goal)}
+    ${A2.invites.link ? `<div class="row" style="margin-top:6px"><code class="grow">${esc(A2.invites.link)}</code><button class="g s" data-a="acshare" data-v="${esc(A2.invites.link)}">${t('ac_share')}</button></div>` : `<button class="g s" style="margin-top:6px" data-a="invlink" data-id="${c.id}">${t('ac_link')}</button>`}</div>
+  <div class="tip"><b>2. ${t('ac_pay', fmtSum(P2.amount))}</b><div style="margin-top:6px">${payBox}</div></div>
+  <div class="tip"><b>3. ${t('ac_ref', A2.refs.goal)}</b>${bar(A2.refs.count, A2.refs.goal)}
+    ${A2.refs.names.length ? `<div class="mut">${t('ac_friends', A2.refs.names.map((x) => esc(x.name) + (x.ok ? ' ✓' : ' ⏳')).join(', '))}</div>` : ''}
+    <div class="row" style="margin-top:6px"><code class="grow">${esc(A2.refs.link)}</code><button class="g s" data-a="acshare" data-v="${esc(A2.refs.link)}">${t('ac_share')}</button></div></div></div>`;
+}
 function joinForm(c, pickOnly) {
   const L = S.lib, books = L ? L.books.filter((b) => b.status !== 'done') : [];
   const J = S.chJoinMode || (books.length ? 'shelf' : 'new');
-  return `<div class="card hi" id="cjoin"><h3>${pickOnly ? t('ce_choose') : t('cj_title')}</h3><p class="mut" style="margin:4px 0 8px">${t('cj_d')}</p>
+  return `<div class="card hi" id="cjoin"><h3>${pickOnly ? (S.chSwitch ? t('sw_book') : t('ce_choose')) : t('cj_title')}</h3><p class="mut" style="margin:4px 0 8px">${S.chSwitch ? t('sw_d') : t('cj_d')}</p>
   ${books.length ? `<div class="seg"><button aria-pressed="${J === 'shelf'}" data-a="cjmode" data-v="shelf">${t('cj_shelf')}</button><button aria-pressed="${J === 'new'}" data-a="cjmode" data-v="new">${t('cj_new')}</button></div>` : ''}
   ${J === 'shelf' && books.length ? `<select id="cjb">${books.map((b) => `<option value="${b.id}">${esc(b.title)}${b.author ? ' — ' + esc(b.author) : ''}</option>`).join('')}</select>`
     : `<input id="cjt" maxlength="200" placeholder="${t('book_title')}"><input id="cja" maxlength="200" placeholder="${t('author')}">`}
   <input id="cjp" type="number" inputmode="numeric" min="1" max="20000" placeholder="${t('cj_total')}">
   <label class="ck"><input type="checkbox" id="cons2" ${S.me && S.me.consent ? 'checked' : ''}> ${t('ce_cons')}</label>
-  <button style="margin-top:10px;width:100%" data-a="cjgo" data-id="${c.id}">${t('cj_go')}</button></div>`;
+  <button style="margin-top:10px;width:100%" data-a="cjgo" data-id="${c.id}">${S.chSwitch ? t('save') : t('cj_go')}</button>${S.chSwitch ? `<button class="g" style="margin-top:8px;width:100%" data-a="swbook">${t('cancel')}</button>` : ''}</div>`;
 }
 function entryForm(c, M, stt, today) {
   const b = M.book, E = M.entries || [];
   const day = S.ceDay === 'y' ? addDays(today, -1) : today;
   const cur = E.find((x) => x.day === day);
   const last = E.find((x) => x.day < day);
-  const from = cur ? cur.from_page : (last ? last.to_page + 1 : (b.cur_page || 0) + 1);
+  const from = cur ? cur.from_page : (b.cur_page || 0) + 1;
   const canLog = stt === 'live' || (stt === 'over' && addDays(today, -1) <= c.end_day && S.ceDay === 'y');
   const pct = b.total_pages ? Math.min(100, (b.cur_page / b.total_pages) * 100) : 0;
   const left = Math.max(1, Math.round((Date.parse(c.end_day) - Date.parse(today > c.start ? today : c.start)) / 864e5) + 1);
@@ -675,6 +717,7 @@ function entryForm(c, M, stt, today) {
   return `<div class="card hi" id="centry"><div class="row sp"><h3>${t('ce_title')}</h3>${stt === 'live' ? `<div class="seg" style="margin:0"><button aria-pressed="${S.ceDay !== 'y'}" data-a="ceday" data-v="t">${t('today')}</button>${today > c.start ? `<button aria-pressed="${S.ceDay === 'y'}" data-a="ceday" data-v="y">${t('yesterday')}</button>` : ''}</div>` : ''}</div>
   ${EL ? (EL.stopped ? `<div class="elig n">${t('st_stop', EL.missed.length)}</div>` : `<div class="elig ${EL.ok ? 'y' : 'n'}">${EL.ok ? t('el_ok') : t('el_bad', EL.missed.length + (EL.excused || []).length)}</div>`) : ''}
   <div class="who" style="margin-top:8px">${cover(b)}<div class="grow"><b>${esc(b.title)}</b>${b.author ? `<div class="mut">${esc(b.author)}</div>` : ''}
+  <button class="link mut" data-a="swbook">${t('sw_book')}</button>
   ${b.total_pages ? `<div class="bar"><i style="width:${pct}%"></i></div><div class="mut">${b.cur_page >= b.total_pages ? t('ce_done_book') : t('ce_book', b.cur_page || 0, b.total_pages) + (pace ? ' · ' + t('ce_pace', pace) : '')}</div>` : ''}</div></div>
   ${canLog || stt === 'live' ? `<div class="row" style="margin-top:10px"><label class="fl2 grow">${t('ce_from')}<input id="ceF" type="number" inputmode="numeric" min="0" value="${from}"></label><label class="fl2 grow">${t('ce_to')}<input id="ceT" type="number" inputmode="numeric" min="0" value="${cur ? cur.to_page : ''}" placeholder="${from + c.pages - 1}"></label></div>
   <label class="fl2">${t('ce_q')}<textarea id="ceQ" maxlength="2000" placeholder="${t('ce_q_ph')}">${cur ? esc(cur.quotes) : ''}</textarea></label>
@@ -705,14 +748,19 @@ function adminBoard(c) {
     ${A2.group_bound ? `<button class="${A2.stats_on ? 'g ' : ''}s" style="margin-top:8px" data-a="gstoggle" data-id="${c.id}" data-v="${A2.stats_on ? 0 : 1}">${A2.stats_on ? t('gst_off') : t('gst_on')}</button>` : ''}
     <details style="margin-top:8px"><summary>${t('gst_prev')}</summary><div class="pv">${esc(plain(A2.stats_preview || ''))}</div></details></div>`;
   const exHtml = `<div class="tip" id="exq"><b>${t('ex_title')} (${exs.length})</b>${exs.length ? exs.map((x) => `<div style="margin-top:8px"><b>${esc(x.name)}</b> · ${esc(fmtDay(x.day))}<p class="txt">${esc(x.reason)}</p><div class="row"><button class="s" data-a="exdec" data-id="${x.id}" data-v="ok">${t('ex_ok')}</button><button class="g s" data-a="exdec" data-id="${x.id}" data-v="no">${t('ex_no')}</button></div></div>`).join('') : `<p class="mut">${t('ex_none')}</p>`}</div>`;
-  return `<div style="margin-top:14px" id="adm"><b>${t('ad_title')}</b><p class="mut">${t('ad_sum', A2.rows.length, A2.eligible)}</p>${gs}${exHtml}${A2.rows.length ? A2.rows.map((r) => {
+  const pays = A2.payments || [];
+  const pq = A2.gated ? `<div class="tip" id="payq"><b>${t('pq_title')} (${pays.length})</b>${pays.length ? pays.map((p) => `<div style="margin-top:8px"><div class="row sp"><b>${esc(p.name)}</b><span class="mut">${p.method === 'cash' ? t('pq_cash') : t('pq_card')} · ${p.refunded_at ? t('pq_refunded') : p.refund_due ? '<b>' + t('pq_due') + '</b>' : t('pq_st_' + p.status)}</span></div>
+    ${S.rcpt && S.rcpt.id === p.id && S.rcpt.img ? `<img src="${S.rcpt.img}" alt="" style="max-width:100%;border-radius:10px;margin-top:6px">` : ''}
+    <div class="row" style="margin-top:6px">${p.has_receipt ? `<button class="g s" data-a="rcpt" data-id="${p.id}">${t('pq_view')}</button>` : ''}${p.status !== 'ok' ? `<button class="s" data-a="pdec" data-id="${p.id}" data-v="ok">${t('pq_ok')}</button>` : ''}${p.status === 'new' ? `<button class="g s" data-a="pdec" data-id="${p.id}" data-v="no">${t('pq_no')}</button>` : ''}${p.status === 'ok' && !p.refunded_at ? `<button class="g s" data-a="pdec" data-id="${p.id}" data-v="refund">${t('pq_refund')}</button>` : ''}</div></div>`).join('') : `<p class="mut">${t('pq_none')}</p>`}</div>` : '';
+  return `<div style="margin-top:14px" id="adm"><b>${t('ad_title')}</b><p class="mut">${t('ad_sum', A2.rows.length, A2.eligible)}</p>${gs}${pq}${exHtml}${A2.rows.length ? A2.rows.map((r) => {
     const by = new Map(r.entries.map((x) => [x.day, x]));
     const open = S.admOpen === r.user.id;
     const cells = days.map((d, i) => { const x = by.get(d); const cls = d > A2.today ? 'fut' : x && x.on_time && x.shared_on_time ? 'ok' : ex.has(d) ? 'exc' : !x ? 'miss' : 'part'; return `<i class="${cls}" title="${d}${x ? ': ' + x.pages : ''}">${i + 1}</i>`; }).join('');
     const ex = new Set(r.excused || []);
     return `<div class="tip"><button class="link row sp" style="width:100%;text-align:start" data-a="admopen" data-id="${r.user.id}"><b>${r.eligible && !r.stopped ? ['🥇', '🥈', '🥉'][A2.rows.indexOf(r)] || (A2.rows.indexOf(r) + 1) + '.' : ''} ${esc(r.user.name)}</b><span class="tag ${r.eligible ? 'o' : ''}">${r.stopped ? '⛔' : r.eligible ? '✓' : '✕'}</span></button>
     <div class="mut">${r.book ? '📖 ' + esc(r.book.title) + (r.book.total_pages ? ` · ${r.book.cur_page || 0}/${r.book.total_pages}` : '') : t('ad_nobook')} · ${t('pages_n', r.pages)}</div>
-    <div class="mut">${t('ad_days', r.days_ok, r.missed.length)}${r.consent ? '' : ' · ' + t('no_consent')}</div><div class="cal">${cells}</div>
+    <div class="mut">${t('ad_days', r.days_ok, r.missed.length)}${r.consent ? '' : ' · ' + t('no_consent')}</div>
+    ${A2.gated ? `<div class="row sp"><span class="mut">${tl(T.ad_access[r.access] || T.ad_access[''])} · ${t('ac_prog', r.invites, 10)} · ${t('ac_prog', r.refs, 2)}</span>${r.access ? '' : `<button class="g s" data-a="grant" data-id="${r.user.id}">${t('ad_grant')}</button>`}</div>` : ''}<div class="cal">${cells}</div>
     ${open ? r.entries.slice().reverse().map((x) => `<div class="tip"><b>${esc(fmtDay(x.day))} · ${t('ce_pages', x.from_page, x.to_page)}</b> <span class="mut">${x.pages} · ${x.on_time ? t('st_time') : t('st_late')} · ${x.shared ? t('st_sh') : t('st_nosh')}</span>${x.quotes ? `<blockquote>${esc(x.quotes)}</blockquote>` : ''}${x.summary ? `<p class="txt">${esc(x.summary)}</p>` : ''}</div>`).join('') : ''}</div>`;
   }).join('') : `<p class="mut">${t('ad_none')}</p>`}</div>`;
 }
@@ -772,6 +820,7 @@ views.me = () => {
   ${ai ? `<div class="mut">${t('bot_status', esc(ai.bot), ai.users)}</div><div style="margin-top:6px">${ai.webhook_url === ai.expected_url ? t('wh_ok') : t('wh_bad', esc(ai.webhook_url || t('wh_none')))}</div>` : `<div class="mut">${t('loading')}</div>`}
   <p class="mut">${t('setup_warn')}</p><button data-a="setup">${t('setup_bot')}</button></div>
   <div class="card hi"><h3>${t('weekly')}</h3><p class="mut" style="margin:4px 0 8px">${t('weekly_d')}</p>${weeklyHtml()}</div>
+  <div class="card hi" id="posts"><h3>${t('po_title')}</h3><p class="mut" style="margin:4px 0 8px">${t('po_d')}</p>${postsHtml()}</div>
   <div class="card hi" id="tips"><h3>${t('tips')}</h3><p class="mut" style="margin:4px 0 8px">${t('tips_d')}</p>${tipsHtml()}</div>` : ''}`;
 };
 const optRow = (label, id, cur, opts, act) => `<div class="srow" id="${id}"><span>${label}</span><div class="opts">${opts.map(([k, l]) => `<button data-a="${act}" data-v="${k}" aria-pressed="${cur === k}">${l}</button>`).join('')}</div></div>`;
@@ -794,6 +843,15 @@ views.set = () => {
   <div class="set" style="margin-top:12px"><button class="srow lnk" data-a="how"><span>${t('how')}</span><span>›</span></button></div>
   <p class="mut center" style="margin-top:14px">Telegram ID: ${esc(me.id)}</p>`;
 };
+function postsHtml() {
+  const P3 = S.posts;
+  if (!P3) return `<button class="s" data-a="poload">${t('po_load')}</button>`;
+  if (!P3.posts.length) return `<p class="mut">${t('po_none')}</p>`;
+  return P3.posts.map((x) => `<div class="tip"><div class="row sp"><b>${esc(fmtDay(x.day))}</b><span class="tag ${x.status === 'posted' ? 'o' : ''}">${tl(T.po_st[x.status])}</span></div>
+    ${x.image ? `<img src="${esc(x.image)}" alt="" style="width:120px;border-radius:8px;margin-top:6px">` : ''}
+    <textarea id="po-${x.day}" maxlength="1000" rows="6" ${x.status === 'posted' ? 'disabled' : ''}>${esc(x.text)}</textarea>
+    ${x.status === 'posted' ? '' : `<div class="row" style="margin-top:6px"><button class="s" data-a="posave" data-v="${x.day}">${t('save')}</button><button class="g s" data-a="poprev" data-v="${x.day}">${t('po_prev')}</button></div>`}</div>`).join('');
+}
 function tipsHtml() {
   const T2 = S.tips;
   if (!T2) return `<button class="s" data-a="tipsload">${t('tips_load')}</button>`;
@@ -1000,7 +1058,13 @@ async function loadHome() {
   const [, pop, hf] = await Promise.all([Promise.all([refreshStats(), loadLib(), loadBuddy(), loadCh()]), api('GET', '/popular'), api('GET', '/feed?scope=all')]);
   S.popular = pop; S.homeFeed = hf.notes.slice(0, 3);
 }
-async function loadChOpen() { if (S.chOpen) { const [j] = await Promise.all([api('GET', '/challenges/' + S.chOpen.id), S.lib ? null : loadLib()]); if (S.chOpen) S.chOpen.data = j; } }
+async function loadChOpen() {
+  if (!S.chOpen) return;
+  const [j] = await Promise.all([api('GET', '/challenges/' + S.chOpen.id), S.lib ? null : loadLib()]);
+  if (!S.chOpen) return;
+  S.chOpen.data = j;
+  S.chOpen.acc = j.challenge.gated && j.challenge.joined ? await api('GET', `/challenges/${S.chOpen.id}/access${S.payStep === 'card' ? '?step=pay' : ''}`) : null;
+}
 async function enterTab(tab) {
   S.tab = tab; S.open = null; S.prof = null; S.tagPage = null; S.bookPage = null; S.myBook = null; S.cards = false; S.chOpen = null; S.chEdit = false; S.chRes = null;
   draw(); scrollTo(0, 0);
@@ -1021,6 +1085,18 @@ function eachNote(id, fn) {
 }
 
 // ---------- Rasm bilan ishlash ----------
+function resizeReceipt(file) {
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const s2 = Math.min(1, 1400 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.round(im.width * s2); c.height = Math.round(im.height * s2);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.8));
+    };
+    im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('image')); };
+    im.src = u;
+  });
+}
 function resizeCover(file) {
   return new Promise((res) => {
     if (!file) return res('');
@@ -1228,7 +1304,7 @@ function chBody(id) {
   const title = g('T'), days = parseInt(g('D'), 10), pages = parseInt(g('P'), 10);
   if (!title || !(days > 0) || !(pages > 0)) { toast(t('ch_fields')); return null; }
   const ck = (k) => !!($('c' + k + id) && $('c' + k + id).checked);
-  return { title, book: g('B'), days, pages, start: g('S') || localDay(), prize: g('Z'), winners: parseInt(g('W'), 10) || 3, descr: g('R'), promo: ck('O'), hidden: ck('H'), ...($('cG' + id) ? { group_url: g('G') } : {}) };
+  return { title, book: g('B'), days, pages, start: g('S') || localDay(), prize: g('Z'), winners: parseInt(g('W'), 10) || 3, descr: g('R'), promo: ck('O'), hidden: ck('H'), ...($('cG' + id) ? { group_url: g('G'), gated: ck('X'), pay_amount: parseInt(g('A'), 10) || 0 } : {}), ...(g('C') ? { pay_card: g('C') } : {}), ...(g('K') ? { pay_holder: g('K') } : {}) };
 }
 
 // ---------- Harakatlar ----------
@@ -1258,7 +1334,7 @@ const A = {
   },
   rankp: async (d) => { S.rank = { p: d.v, data: null }; draw(); await loadRank(); draw(); },
   chopen: async (d) => { S.tab = 'ch'; S.chOpen = { id: +d.id, data: null }; S.chEdit = false; S.chRes = null; S.prof = null; S.tagPage = null; S.bookPage = null; draw(); scrollTo(0, 0); await loadChOpen(); draw(); },
-  chback: () => { S.chOpen = null; S.chEdit = false; S.chRes = null; S.chJoin = false; S.queue = null; S.adm = null; draw(); loadCh().then(draw).catch(() => {}); },
+  chback: () => { S.payStep = ''; S.rcpt = null; S.chOpen = null; S.chEdit = false; S.chRes = null; S.chJoin = false; S.queue = null; S.adm = null; draw(); loadCh().then(draw).catch(() => {}); },
   cform: () => { S.chForm = true; draw(); const f = $('cT'); if (f) f.focus(); },
   cformx: () => { S.chForm = false; draw(); },
   cedit: () => { S.chEdit = true; draw(); },
@@ -1284,6 +1360,14 @@ const A = {
     try { const img = await makeChPoster(c); imageModal(c.title, img, `🏁 ${c.title}\n${t('sp_lead')}\n${c.days} ${t('sp_days')} · ${c.pages}+ ${t('sp_pages')} · ${fmtDay(c.start)}${c.prize ? '\n🎁 ' + c.prize : ''}\n\nhttps://t.me/ilmm_yolidabot?start=app`); }
     finally { b.disabled = false; }
   },
+  poload: async (_, b) => { b.disabled = true; S.posts = await api('GET', '/admin/posts'); draw(); },
+  posave: async (d, b) => { b.disabled = true; await api('POST', '/admin/posts', { day: d.v, action: 'save', text: $('po-' + d.v).value.trim() }); toast('✓'); S.posts = await api('GET', '/admin/posts'); draw(); },
+  poprev: async (d, b) => {
+    b.disabled = true; const ta = $('po-' + d.v);
+    await api('POST', '/admin/posts', { day: d.v, action: 'save', text: ta.value.trim() });
+    await api('POST', '/admin/posts', { day: d.v, action: 'preview' }); toast(t('po_sent')); S.posts = await api('GET', '/admin/posts'); draw();
+  },
+  swbook: () => { S.chSwitch = !S.chSwitch; draw(); },
   tipsload: async (_, b) => { b.disabled = true; S.tips = await api('GET', '/admin/tips'); draw(); },
   tipadd: () => {
     const d = $('tipnew').value; if (!d || !S.tips) return;
@@ -1442,8 +1526,10 @@ const A = {
     const body = {}, tp = parseInt(($('cjp') || {}).value, 10);
     if ($('cjb')) body.book_id = +$('cjb').value; else { body.title = ($('cjt').value || '').trim(); body.author = ($('cja').value || '').trim(); if (!body.title) return toast(t('cj_need')); }
     if (tp > 0) body.total_pages = tp;
+    const sp = TG && TG.initDataUnsafe && TG.initDataUnsafe.start_param; if (sp) body.ref = sp;
     b.disabled = true;
-    try { await api('POST', `/challenges/${d.id}/join`, body); } catch (e) { b.disabled = false; if (e.code === 'ended') return toast(t('ch_over')); throw e; }
+    try { await api('POST', `/challenges/${d.id}/join`, body); } catch (e) { b.disabled = false; if (e.code === 'ended') return toast(t('ch_over')); if (e.code === 'join_closed') return toast(t('jc_closed')); throw e; }
+    S.chSwitch = false;
     if ($('cons2') && $('cons2').checked !== !!S.me.consent) { await api('PATCH', '/me', { consent: $('cons2').checked }); S.me.consent = $('cons2').checked; }
     S.chJoin = false; toast(t('ch_joined_ok')); haptic(); await Promise.all([loadCh(), loadLib()]); if (S.chOpen) await loadChOpen(); draw();
   },
@@ -1479,6 +1565,19 @@ const A = {
     if (d.v === '1' && !(await confirmBox(t('gst_confirm')))) return;
     b.disabled = true; await api('PATCH', `/challenges/${d.id}/stats`, { on: d.v === '1' }); S.adm.data = await api('GET', `/challenges/${d.id}/admin`); draw();
   },
+  invlink: async (d, b) => { b.disabled = true; try { await api('POST', `/challenges/${d.id}/invite-link`); } catch (e) { b.disabled = false; throw e; } await loadChOpen(); draw(); },
+  acshare: (d) => openTg('https://t.me/share/url?url=' + encodeURIComponent(d.v) + '&text=' + encodeURIComponent(t('ac_share_t'))),
+  copycard: () => navigator.clipboard.writeText(($('paycard') || {}).textContent || '').then(() => toast(t('copied')), () => toast(t('copy_fail'))),
+  paystep: async (d) => { S.payStep = d.v || ''; await loadChOpen(); draw(); },
+  paysend: async (d, b) => {
+    const body = { method: d.v };
+    if (d.v === 'card') { const f = $('payR') && $('payR').files[0]; if (!f) return toast(t('ac_receipt')); body.receipt = await resizeReceipt(f); }
+    else if (!(await confirmBox(t('ac_cash') + '?'))) return;
+    b.disabled = true; await api('POST', `/challenges/${d.id}/pay`, body); S.payStep = ''; toast(d.v === 'cash' ? t('ac_cash_ok') : '✓'); await loadChOpen(); draw();
+  },
+  rcpt: async (d, b) => { b.disabled = true; const j = await api('GET', '/admin/payments/' + d.id); S.rcpt = { id: +d.id, img: j.receipt }; draw(); },
+  pdec: async (d, b) => { b.disabled = true; await api('POST', '/admin/payments/' + d.id, { action: d.v }); S.adm.data = await api('GET', `/challenges/${S.adm.ch}/admin`); draw(); },
+  grant: async (d, b) => { if (!(await confirmBox(t('ad_grant') + '?'))) return; b.disabled = true; await api('POST', `/challenges/${S.adm.ch}/grant`, { user_id: +d.id }); S.adm.data = await api('GET', `/challenges/${S.adm.ch}/admin`); draw(); },
   admopen: (d) => { S.admOpen = S.admOpen === +d.id ? null : +d.id; draw(); },
   cesave: async (d, b) => {
     const from = parseInt($('ceF').value, 10), to = parseInt($('ceT').value, 10);
@@ -1694,7 +1793,8 @@ async function boot() {
   if (!$('fab')) { const f = document.createElement('button'); f.id = 'fab'; f.dataset.a = 'sheet'; f.dataset.v = 'menu'; document.body.append(f); }
   $('fab').setAttribute('aria-label', t('plus')); $('fab').textContent = '+';
   if (localStorage.getItem('iy_intro') !== '1') { S.intro = 0; drawIntro(); }
-  await enterTab('home');
+  await enterTab(location.hash === '#posts' && S.admin ? 'me' : 'home');
+  if (location.hash === '#posts' && S.admin) { S.posts = await api('GET', '/admin/posts'); draw(); const el = $('posts'); if (el) el.scrollIntoView(); }
   if (S.intro == null && S.promo) { showSplash(S.promo); S.promo = null; }
 }
 boot();

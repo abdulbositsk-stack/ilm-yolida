@@ -151,7 +151,7 @@ const on = (method, pattern, fn) => {
 on('GET', '/me', async (c) => {
   const st = await userStats(c.env, c.user.id, c.today);
   const promoRow = await c.env.DB.prepare(`SELECT c.id, c.title, c.book, c.days, c.pages, c.start, c.prize, c.winners, c.gallery, date(c.start, '+'||(c.days-1)||' days') AS end_day
-    FROM challenges c WHERE c.promo=1 AND IFNULL(c.hidden,0)=0 AND date(c.start, '+'||(c.days-1)||' days')>=?1
+    FROM challenges c WHERE c.promo=1 AND IFNULL(c.hidden,0)=0 AND date(c.start, '+'||(c.days-1)||' days')>=?1 AND (c.join_close IS NULL OR c.join_close>=?1)
     AND NOT EXISTS(SELECT 1 FROM challenge_members m WHERE m.challenge_id=c.id AND m.user_id=?2) ORDER BY c.start LIMIT 1`).bind(c.today, c.user.id).first();
   const promo = promoRow ? { ...promoRow, gallery: parseGallery(promoRow.gallery) } : null;
   const u = c.user;
@@ -574,7 +574,7 @@ function eligibility(ch, entries, today, excuses = []) {
   return { ok: missed.length === 0 && excused.length === 0, stopped, missed, excused, days: doneDays, limit: MISS_LIMIT };
 }
 const parseGallery = (g) => { try { const a = JSON.parse(g || '[]'); return Array.isArray(a) ? a.filter((x) => x && typeof x.img === 'string' && /^\/prizes\/[\w-]+\.(jpg|png|webp)$/.test(x.img)).slice(0, 12).map((x) => ({ img: x.img, title: String(x.title || '').slice(0, 120), author: String(x.author || '').slice(0, 120) })) : []; } catch { return []; } };
-const chOut = (ch, extra) => ({ ...ch, gallery: parseGallery(ch.gallery), group_url: /^https:\/\/t\.me\/[\w+/-]+$/.test(ch.group_url || '') ? ch.group_url : '', promo: !!ch.promo, hidden: !!ch.hidden, joined: !!ch.joined, winners: ch.winners ?? 3, descr: ch.descr || '', announced: !!ch.results_at, ...extra });
+const chOut = (ch, extra) => ({ ...ch, pay_card: undefined, pay_holder: undefined, has_card: !!ch.pay_card, gated: !!ch.gated, gallery: parseGallery(ch.gallery), group_url: /^https:\/\/t\.me\/[\w+/-]+$/.test(ch.group_url || '') ? ch.group_url : '', promo: !!ch.promo, hidden: !!ch.hidden, joined: !!ch.joined, winners: ch.winners ?? 3, descr: ch.descr || '', announced: !!ch.results_at, ...extra });
 on('GET', '/challenges', async (c) => {
   const db = c.env.DB, uid = c.user.id;
   const r = await db.prepare(CH_SELECT + (c.isAdmin ? '' : ' WHERE IFNULL(c.hidden,0)=0') + ' ORDER BY c.start DESC, c.id DESC LIMIT 30').bind(uid).all();
@@ -607,6 +607,13 @@ on('PATCH', '/challenges/:id', async (c) => {
   if (!(days > 0 && days <= 366) || !(pages > 0 && pages <= 1000)) return err('fields');
   const winners = 'winners' in b ? Math.max(1, Math.min(50, int(b.winners) || 3)) : (ch.winners ?? 3);
   const promo = 'promo' in b ? (b.promo ? 1 : 0) : (ch.promo || 0), hidden = 'hidden' in b ? (b.hidden ? 1 : 0) : (ch.hidden || 0);
+  if ('gated' in b || 'pay_amount' in b || 'pay_card' in b || 'pay_holder' in b) {
+    const amt = 'pay_amount' in b ? Math.max(0, Math.min(10_000_000, int(b.pay_amount) || 0)) : (ch.pay_amount ?? 25000);
+    const card = 'pay_card' in b ? String(b.pay_card || '').replace(/[^\d ]/g, '').trim().slice(0, 23) : (ch.pay_card || '');
+    await c.env.DB.prepare('UPDATE challenges SET gated=?, pay_amount=?, pay_card=?, pay_holder=? WHERE id=?')
+      .bind('gated' in b ? (b.gated ? 1 : 0) : (ch.gated || 0), amt, card, 'pay_holder' in b ? str(b.pay_holder, 80) : (ch.pay_holder || ''), ch.id).run();
+  }
+  if ('join_close' in b) await c.env.DB.prepare('UPDATE challenges SET join_close=? WHERE id=?').bind(DAY_RE.test(b.join_close || '') ? b.join_close : null, ch.id).run();
   if ('group_url' in b) {
     const g = String(b.group_url || '').trim();
     if (g && !/^https:\/\/t\.me\/[\w+/-]+$/.test(g)) return err('group_url');
@@ -681,9 +688,13 @@ on('DELETE', '/challenges/:id', async (c) => {
 });
 on('POST', '/challenges/:id/join', async (c) => {
   const db = c.env.DB;
-  const ch = await db.prepare(`SELECT id, hidden, date(start, '+'||(days-1)||' days') AS end_day FROM challenges WHERE id=?`).bind(c.p.id).first();
+  const ch = await db.prepare(`SELECT id, hidden, join_close, date(start, '+'||(days-1)||' days') AS end_day FROM challenges WHERE id=?`).bind(c.p.id).first();
   if (!ch || (ch.hidden && !c.isAdmin)) return err('not_found', 404);
   if (!c.body.leave && c.today > ch.end_day) return err('ended', 409);
+  if (!c.body.leave && ch.join_close && c.today > ch.join_close && !c.isAdmin) {
+    const was = await db.prepare('SELECT 1 FROM challenge_members WHERE challenge_id=? AND user_id=?').bind(c.p.id, c.user.id).first();
+    if (!was) return err('join_closed', 409); // a'zo bo'lganlar kitobini almashtira oladi
+  }
   if (c.body.leave) { await db.prepare('DELETE FROM challenge_members WHERE challenge_id=? AND user_id=?').bind(c.p.id, c.user.id).run(); return json({ ok: true }); }
   // Kitob: javondagi kitob (book_id) yoki yangi kitob (title, author, total_pages)
   let bookId = null;
@@ -702,6 +713,9 @@ on('POST', '/challenges/:id/join', async (c) => {
   }
   await db.prepare('INSERT INTO challenge_members (challenge_id,user_id,joined_at,book_id) VALUES (?,?,?,?) ON CONFLICT(challenge_id,user_id) DO UPDATE SET book_id=COALESCE(excluded.book_id, challenge_members.book_id)')
     .bind(c.p.id, c.user.id, now(), bookId).run();
+  // Ilova ichidan kelgan taklif (start_param r<chellenj>_<kim>)
+  const rm = String(c.body.ref || '').match(/^r(\d+)_(\d+)$/);
+  if (rm && +rm[1] === c.p.id && +rm[2] !== c.user.id) await db.prepare('INSERT OR IGNORE INTO challenge_refs (user_id,challenge_id,inviter,created_at) VALUES (?,?,?,?)').bind(c.user.id, c.p.id, +rm[2], now()).run();
   return json({ ok: true, book_id: bookId });
 });
 // Chellenj kundaligi: bugungi (yoki kechagi) o'qish — betdan betgacha, iqtibos, xulosa
@@ -710,6 +724,7 @@ on('POST', '/challenges/:id/entry', async (c) => {
   const ch = await db.prepare(CH_SELECT + ' WHERE c.id=?2').bind(uid, c.p.id).first();
   if (!ch || (ch.hidden && !c.isAdmin)) return err('not_found', 404);
   if (!ch.joined) return err('not_joined', 409);
+  if (!(await needAccess(c, ch))) return err('no_access', 409);
   const day = c.body.day || c.today;
   if (day !== c.today && day !== addDays(c.today, -1)) return err('bad_day');
   if (day < ch.start || day > ch.end_day) return err('out_of_range', 409);
@@ -801,6 +816,149 @@ on('POST', '/admin/entries/:id', async (c) => {
   await c.env.DB.prepare("UPDATE challenge_entries SET status='sent', sent_at=? WHERE id=?").bind(now(), e.id).run();
   return json({ ok: true });
 });
+// ---------- Kanal e'lonlari (admin tasdig'i bilan) ----------
+const POST_KB = (origin, bot) => ({ inline_keyboard: [[{ text: '📲 Ilovani ochish', url: `https://t.me/${bot}?start=app` }]] });
+async function sendPostPreview(env, origin, post) {
+  const kb = { inline_keyboard: [
+    [{ text: '✅ Kanalga yuborish', callback_data: 'cp:ok:' + post.day }],
+    [{ text: '✏️ Ilovada tahrirlash', web_app: { url: origin + '/#posts' } }, { text: '❌ Bekor qilish', callback_data: 'cp:no:' + post.day }],
+  ] };
+  const when = post.post_at ? new Date((post.post_at + 300 * 60) * 1000).toISOString().slice(11, 16) : '';
+  const caption = `🗓 ${post.day} uchun kanal posti (qoralama)${when ? ' · tasdiqlasangiz soat ' + when + ' da chiqadi' : ''}\n\n${post.text}`.slice(0, 1024);
+  const j = post.image ? await tg(env, 'sendPhoto', { chat_id: env.ADMIN_ID, photo: origin + post.image, caption, reply_markup: kb })
+    : await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, text: caption, reply_markup: kb });
+  if (j.ok) {
+    const ph = j.result.photo ? j.result.photo[j.result.photo.length - 1].file_id : null;
+    await env.DB.prepare("UPDATE channel_posts SET status='sent_admin', admin_msg=?, photo_id=COALESCE(?, photo_id) WHERE day=?").bind(j.result.message_id ?? null, ph, post.day).run();
+  }
+  return j;
+}
+on('GET', '/admin/posts', async (c) => {
+  if (!c.isAdmin) return err('forbidden', 403);
+  const r = await c.env.DB.prepare('SELECT day, text, image, status, posted_at FROM channel_posts WHERE day>=? ORDER BY day LIMIT 30').bind(addDays(c.today, -2)).all();
+  return json({ posts: r.results, today: c.today });
+});
+on('POST', '/admin/posts', async (c) => {
+  if (!c.isAdmin) return err('forbidden', 403);
+  const db = c.env.DB, day = DAY_RE.test(c.body.day || '') ? c.body.day : null;
+  if (!day) return err('day');
+  const p = await db.prepare('SELECT * FROM channel_posts WHERE day=?').bind(day).first();
+  if (c.body.action === 'save') {
+    const text = str(c.body.text, 1000);
+    if (!text) return err('text');
+    if (p && p.status === 'posted') return err('already_posted', 409);
+    await db.prepare("INSERT INTO channel_posts (day,text,image,status,updated_at) VALUES (?,?,?,'draft',?) ON CONFLICT(day) DO UPDATE SET text=excluded.text, status='draft', updated_at=excluded.updated_at")
+      .bind(day, text, p ? p.image : '', now()).run();
+    return json({ ok: true });
+  }
+  if (!p) return err('not_found', 404);
+  if (c.body.action === 'preview') { const j = await sendPostPreview(c.env, c.url.origin, p); return j.ok ? json({ ok: true }) : json({ error: 'telegram', detail: j.description || '' }, 502); }
+  if (c.body.action === 'cancel') { await db.prepare("UPDATE channel_posts SET status='cancelled' WHERE day=? AND status<>'posted'").bind(day).run(); return json({ ok: true }); }
+  return err('action');
+});
+// ---------- Kirish shartlari ----------
+// 3 yo'ldan biri: kanalga N do'st (shaxsiy havola), depozit (admin tasdiqlaydi), chellenjga M do'st
+async function chAccess(env, ch, uid, verify = false) {
+  const db = env.DB;
+  const m = await db.prepare('SELECT access FROM challenge_members WHERE challenge_id=? AND user_id=?').bind(ch.id, uid).first();
+  const [inv, refs, pay, link] = await db.batch([
+    db.prepare('SELECT user_id FROM channel_joins WHERE inviter=? AND left_at IS NULL').bind(uid),
+    db.prepare(`SELECT r.user_id, u.name, IFNULL(m.access,'')<>'' AS ok FROM challenge_refs r JOIN users u ON u.id=r.user_id
+      JOIN challenge_members m ON m.challenge_id=r.challenge_id AND m.user_id=r.user_id WHERE r.challenge_id=? AND r.inviter=?`).bind(ch.id, uid),
+    db.prepare('SELECT id, method, status, refunded_at, CASE WHEN receipt IS NULL THEN 0 ELSE 1 END AS has_receipt FROM challenge_payments WHERE challenge_id=? AND user_id=?').bind(ch.id, uid),
+    db.prepare('SELECT link FROM channel_invites WHERE user_id=?').bind(uid),
+  ]);
+  const goalI = ch.invite_goal || 10, goalR = ch.ref_goal || 2;
+  let access = !ch.gated ? 'open' : (m && m.access) || '';
+  const refOk = refs.results.filter((x) => x.ok).length;
+  const p = pay.results[0] || null;
+  if (m && ch.gated && !access) {
+    let grant = null;
+    if (p && p.status === 'ok') grant = 'pay';
+    else if (refOk >= goalR) grant = 'ref';
+    else if (inv.results.length >= goalI) {
+      // Kanalda hali ham borligini tekshiramiz
+      let still = inv.results.length;
+      if (verify) { still = 0; for (const j of inv.results.slice(0, goalI * 2)) { if (await isChannelMember(env, j.user_id)) still++; else await db.prepare('UPDATE channel_joins SET left_at=? WHERE user_id=?').bind(now(), j.user_id).run(); } }
+      if (still >= goalI) grant = 'invite';
+    }
+    if (grant) { await db.prepare('UPDATE challenge_members SET access=?, access_at=? WHERE challenge_id=? AND user_id=?').bind(grant, now(), ch.id, uid).run(); access = grant; }
+  }
+  return {
+    gated: !!ch.gated, joined: !!m, access, granted: !!access,
+    invites: { count: inv.results.length, goal: goalI, link: link.results[0] ? link.results[0].link : '' },
+    refs: { count: refOk, joined: refs.results.length, goal: goalR, link: `https://t.me/${botUsername(env)}?start=r${ch.id}_${uid}`, names: refs.results.map((x) => ({ name: x.name, ok: !!x.ok })) },
+    pay: { amount: ch.pay_amount ?? 25000, has_card: !!ch.pay_card, status: p ? p.status : '', method: p ? p.method : '', refunded: !!(p && p.refunded_at) },
+  };
+}
+const needAccess = async (c, ch) => !ch.gated || (await chAccess(c.env, ch, c.user.id)).granted;
+on('GET', '/challenges/:id/access', async (c) => {
+  const ch = await c.env.DB.prepare('SELECT * FROM challenges WHERE id=?').bind(c.p.id).first();
+  if (!ch || (ch.hidden && !c.isAdmin)) return err('not_found', 404);
+  const a = await chAccess(c.env, ch, c.user.id, true);
+  // Karta raqami faqat to'lov bosqichida (step=pay) va hali to'lanmagan qo'shilgan ishtirokchiga
+  if (c.url.searchParams.get('step') === 'pay' && a.joined && !a.granted && ch.pay_card) a.pay.card = ch.pay_card, a.pay.holder = ch.pay_holder || '';
+  return json(a);
+});
+on('POST', '/challenges/:id/invite-link', async (c) => {
+  const db = c.env.DB;
+  const old = await db.prepare('SELECT link FROM channel_invites WHERE user_id=?').bind(c.user.id).first();
+  if (old) return json({ link: old.link });
+  const j = await tg(c.env, 'createChatInviteLink', { chat_id: channelId(c.env), name: ('ilm_u' + c.user.id).slice(0, 32) });
+  if (!j.ok) return json({ error: 'invite_link', detail: j.description || '' }, 502);
+  await db.prepare('INSERT OR IGNORE INTO channel_invites (user_id,link,created_at) VALUES (?,?,?)').bind(c.user.id, j.result.invite_link, now()).run();
+  return json({ link: j.result.invite_link });
+});
+on('POST', '/challenges/:id/pay', async (c) => {
+  const db = c.env.DB;
+  const ch = await db.prepare(CH_SELECT + ' WHERE c.id=?2').bind(c.user.id, c.p.id).first();
+  if (!ch || (ch.hidden && !c.isAdmin)) return err('not_found', 404);
+  if (!ch.joined) return err('not_joined', 409);
+  const method = c.body.method === 'cash' ? 'cash' : c.body.method === 'card' ? 'card' : null;
+  if (!method) return err('method');
+  let receipt = null;
+  if (method === 'card') {
+    const m = String(c.body.receipt || '').match(/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/);
+    if (!m || m[1].length > 900_000) return err('receipt');
+    receipt = m[1];
+  }
+  const old = await db.prepare('SELECT status FROM challenge_payments WHERE challenge_id=? AND user_id=?').bind(ch.id, c.user.id).first();
+  if (old && old.status === 'ok') return err('already_ok', 409);
+  await db.prepare('INSERT INTO challenge_payments (challenge_id,user_id,method,receipt,status,created_at) VALUES (?,?,?,?,?,?) ON CONFLICT(challenge_id,user_id) DO UPDATE SET method=excluded.method, receipt=excluded.receipt, status=\'new\', created_at=excluded.created_at, decided_at=NULL')
+    .bind(ch.id, c.user.id, method, receipt, 'new', now()).run();
+  const u = await db.prepare('SELECT name, username FROM users WHERE id=?').bind(c.user.id).first();
+  if (c.env.ADMIN_ID) await tg(c.env, 'sendMessage', { chat_id: c.env.ADMIN_ID, parse_mode: 'HTML',
+    text: `💳 <b>Depozit</b> · ${escHtml(ch.title)}\n${escHtml(u.name)}${u.username ? ' (@' + escHtml(u.username) + ')' : ''} · ${method === 'cash' ? 'naqd to\'laydi' : 'karta orqali, chek yuklandi'}\n\nIlovada chellenj sahifasidan tasdiqlang.` }).catch(() => null);
+  return json({ ok: true });
+});
+on('GET', '/admin/payments/:id', async (c) => {
+  if (!c.isAdmin) return err('forbidden', 403);
+  const p = await c.env.DB.prepare('SELECT receipt FROM challenge_payments WHERE id=?').bind(c.p.id).first();
+  if (!p) return err('not_found', 404);
+  return json({ receipt: p.receipt ? 'data:image/jpeg;base64,' + p.receipt : '' });
+});
+on('POST', '/admin/payments/:id', async (c) => {
+  if (!c.isAdmin) return err('forbidden', 403);
+  const db = c.env.DB;
+  const p = await db.prepare('SELECT * FROM challenge_payments WHERE id=?').bind(c.p.id).first();
+  if (!p) return err('not_found', 404);
+  const ch = await db.prepare('SELECT title FROM challenges WHERE id=?').bind(p.challenge_id).first();
+  const a = c.body.action;
+  if (a === 'ok' || a === 'no') {
+    await db.prepare('UPDATE challenge_payments SET status=?, decided_at=? WHERE id=?').bind(a, now(), p.id).run();
+    if (a === 'ok') await db.prepare("UPDATE challenge_members SET access='pay', access_at=? WHERE challenge_id=? AND user_id=? AND IFNULL(access,'')=''").bind(now(), p.challenge_id, p.user_id).run();
+    await tg(c.env, 'sendMessage', { chat_id: p.user_id, text: a === 'ok' ? `✅ «${ch.title}»: to'lovingiz tasdiqlandi, chellenjga kirish ochildi.` : `«${ch.title}»: to'lovingiz tasdiqlanmadi. Savol bo'lsa adminga yozing.` }).catch(() => null);
+  } else if (a === 'refund') {
+    await db.prepare('UPDATE challenge_payments SET refunded_at=? WHERE id=?').bind(now(), p.id).run();
+  } else return err('action');
+  return json({ ok: true });
+});
+on('POST', '/challenges/:id/grant', async (c) => {
+  if (!c.isAdmin) return err('forbidden', 403);
+  const uid = int(c.body.user_id), on_ = c.body.on !== false;
+  await c.env.DB.prepare('UPDATE challenge_members SET access=?, access_at=? WHERE challenge_id=? AND user_id=?').bind(on_ ? 'admin' : '', now(), c.p.id, uid).run();
+  return json({ ok: true });
+});
 // Dalil kartasi: rasmni saqlab, Telegram'da istalgan chat/guruhga ulashish uchun tayyor xabar qilamiz
 on('POST', '/challenges/:id/card', async (c) => {
   const db = c.env.DB, uid = c.user.id;
@@ -808,6 +966,7 @@ on('POST', '/challenges/:id/card', async (c) => {
   const e = await db.prepare('SELECT e.id, e.shared_at, ch.title FROM challenge_entries e JOIN challenges ch ON ch.id=e.challenge_id WHERE e.challenge_id=? AND e.user_id=? AND e.day=?').bind(c.p.id, uid, day).first();
   if (!e) return err('no_entry', 409);
   const chx = await db.prepare(CH_SELECT + ' WHERE c.id=?2').bind(uid, c.p.id).first();
+  if (chx && !(await needAccess(c, chx))) return err('no_access', 409);
   if (chx && (await chMine(db, chx, uid, c.today)).eligible.stopped) return err('stopped', 409);
   const m = String(c.body.image || '').match(/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/);
   if (!m || m[1].length > 1_400_000) return err('image');
@@ -844,7 +1003,9 @@ on('GET', '/challenges/:id/admin', async (c) => {
   const ch = await db.prepare(CH_SELECT + ' WHERE c.id=?2').bind(c.user.id, c.p.id).first();
   if (!ch) return err('not_found', 404);
   const [mem, ent, exc] = await db.batch([
-    db.prepare(`SELECT m.user_id, m.joined_at, u.name, u.username, u.photo_url, u.consent, b.title, b.author, b.total_pages, b.cur_page
+    db.prepare(`SELECT m.user_id, m.joined_at, m.access, u.name, u.username, u.photo_url, u.consent, b.title, b.author, b.total_pages, b.cur_page,
+      (SELECT COUNT(*) FROM channel_joins j WHERE j.inviter=m.user_id AND j.left_at IS NULL) AS invites,
+      (SELECT COUNT(*) FROM challenge_refs r JOIN challenge_members m2 ON m2.challenge_id=r.challenge_id AND m2.user_id=r.user_id WHERE r.challenge_id=m.challenge_id AND r.inviter=m.user_id AND IFNULL(m2.access,'')<>'') AS refs
       FROM challenge_members m JOIN users u ON u.id=m.user_id LEFT JOIN books b ON b.id=m.book_id WHERE m.challenge_id=?`).bind(ch.id),
     db.prepare('SELECT id, user_id, day, from_page, to_page, quotes, summary, status, ok_at, shared_at, shared_via FROM challenge_entries WHERE challenge_id=? ORDER BY day').bind(ch.id),
     db.prepare('SELECT id, user_id, day, reason, status FROM challenge_excuses WHERE challenge_id=? ORDER BY day').bind(ch.id),
@@ -854,6 +1015,7 @@ on('GET', '/challenges/:id/admin', async (c) => {
     const xs = exc.results.filter((x) => x.user_id === m.user_id);
     const el = eligibility(ch, es, c.today, xs);
     return {
+      access: ch.gated ? (m.access || '') : 'open', invites: m.invites, refs: m.refs,
       excuses: xs, excused: el.excused, stopped: el.stopped,
       user: { id: m.user_id, name: m.name, username: m.username, photo: m.photo_url }, consent: !!m.consent,
       book: m.title ? { title: m.title, author: m.author, total_pages: m.total_pages, cur_page: m.cur_page } : null,
@@ -861,8 +1023,10 @@ on('GET', '/challenges/:id/admin', async (c) => {
       entries: es.map((x) => ({ day: x.day, from_page: x.from_page, to_page: x.to_page, pages: x.pages, ok: x.ok, on_time: x.on_time, shared: x.shared, shared_on_time: x.shared_on_time, quotes: x.quotes, summary: x.summary })),
     };
   }).sort((a, b) => (b.eligible - a.eligible) || (a.stopped - b.stopped) || (b.pages - a.pages));
+  const pays = (await db.prepare('SELECT p.id, p.user_id, p.method, p.status, p.refunded_at, p.receipt IS NOT NULL AS has_receipt, u.name FROM challenge_payments p JOIN users u ON u.id=p.user_id WHERE p.challenge_id=? ORDER BY p.created_at').bind(ch.id).all()).results;
   const pendingEx = exc.results.filter((x) => x.status === 'new').map((x) => ({ ...x, name: (mem.results.find((m) => m.user_id === x.user_id) || {}).name || '' }));
-  return json({ challenge: chOut(ch), today: c.today, rows, eligible: rows.filter((r) => r.eligible).length, excuses: pendingEx, group_bound: !!ch.group_chat, stats_on: !!ch.stats_on, stats_preview: await groupStatsText(db, ch, addDays(c.today, -1) < ch.start ? ch.start : addDays(c.today, -1)) });
+  return json({ challenge: chOut(ch), today: c.today, rows, eligible: rows.filter((r) => r.eligible).length, excuses: pendingEx, payments: pays.map((p) => ({ ...p, has_receipt: !!p.has_receipt, refund_due: p.status === 'ok' && !p.refunded_at && !!(rows.find((r) => r.user.id === p.user_id) || {}).eligible && c.today > ch.end_day })),
+    gated: !!ch.gated, pay_amount: ch.pay_amount ?? 25000, has_card: !!ch.pay_card, pay_card_tail: ch.pay_card ? String(ch.pay_card).replace(/\s/g, '').slice(-4) : '', group_bound: !!ch.group_chat, stats_on: !!ch.stats_on, stats_preview: await groupStatsText(db, ch, addDays(c.today, -1) < ch.start ? ch.start : addDays(c.today, -1)) });
 });
 // Muhim sabab: ishtirokchi kun uchun sabab yozadi (bugun yoki oxirgi 3 kun), admin tasdiqlaydi
 on('POST', '/challenges/:id/excuse', async (c) => {
@@ -870,6 +1034,7 @@ on('POST', '/challenges/:id/excuse', async (c) => {
   const ch = await db.prepare(CH_SELECT + ' WHERE c.id=?2').bind(uid, c.p.id).first();
   if (!ch || (ch.hidden && !c.isAdmin)) return err('not_found', 404);
   if (!ch.joined) return err('not_joined', 409);
+  if (!(await needAccess(c, ch))) return err('no_access', 409);
   const day = DAY_RE.test(c.body.day || '') ? c.body.day : c.today;
   if (day > c.today || day < addDays(c.today, -3) || day < ch.start || day > ch.end_day) return err('bad_day');
   const reason = str(c.body.reason, 500);
@@ -1193,6 +1358,7 @@ const CRON_BATCH = 40;
 export async function runCron(env, origin, nowSec = now()) {
   const db = env.DB;
   const stats = await runGroupStats(env, nowSec).catch(() => 0);
+  const previews = await runPostPreviews(env, origin, nowSec).catch(() => 0);
   const all = await db.prepare('SELECT id,name,lang,remind_at,tz_min,recall_on,last_remind_day,goal_pages FROM users WHERE remind_on=1').all();
   const due = [];
   for (const u of all.results) {
@@ -1204,7 +1370,7 @@ export async function runCron(env, origin, nowSec = now()) {
     if (mins >= h * 60 + m && mins < h * 60 + m + 60) due.push({ ...u, day });
     if (due.length >= CRON_BATCH) break;
   }
-  if (!due.length) return { sent: 0, stats };
+  if (!due.length) return { sent: 0, stats, previews };
   const ids = due.map((u) => u.id);
   const ph = ids.map(() => '?').join(',');
   const minDay = addDays(due.reduce((a, u) => (u.day < a ? u.day : a), due[0].day), -400);
@@ -1257,7 +1423,34 @@ export async function runCron(env, origin, nowSec = now()) {
   ];
   if (recalled.length) upd.push(db.prepare(`UPDATE notes SET recalled_at=? WHERE id IN (${recalled.map(() => '?').join(',')})`).bind(nowSec, ...recalled));
   await db.batch(upd);
-  return { sent, due: due.length, stats };
+  return { sent, due: due.length, stats, previews };
+}
+// Har kuni 19:00 (Toshkent) dan keyin o'sha kungi kanal posti qoralamasi adminga botda boradi
+async function runPostPreviews(env, origin, nowSec) {
+  if (!env.ADMIN_ID) return 0;
+  const db = env.DB, local = new Date((nowSec + 300 * 60) * 1000), today = isoDay(local);
+  let n = 0;
+  // Tasdiqlangan va vaqti kelgan postlar kanalga
+  const due = await db.prepare("SELECT * FROM channel_posts WHERE status='approved' AND IFNULL(post_at,0)<=?").bind(nowSec).all();
+  for (const p of due.results) n += (await publishPost(env, origin, p)).ok ? 1 : 0;
+  // Qoralamalar adminga: preview_at kelganda, bo'lmasa o'sha kuni 19:00 dan keyin
+  const r = await db.prepare("SELECT * FROM channel_posts WHERE status='draft' AND ((preview_at IS NOT NULL AND preview_at<=?1) OR (preview_at IS NULL AND day=?2))").bind(nowSec, today).all();
+  for (const p of r.results) {
+    if (p.preview_at == null && local.getUTCHours() < 19) continue;
+    if ((await sendPostPreview(env, origin, p)).ok) n++;
+  }
+  return n;
+}
+// Postni kanalga chiqarish (bir marta)
+async function publishPost(env, origin, p) {
+  const lock = await env.DB.prepare("UPDATE channel_posts SET status='posted', posted_at=? WHERE day=? AND status<>'posted'").bind(now(), p.day).run();
+  if (!lock.meta.changes) return { ok: false, description: 'already' };
+  const kb = POST_KB(origin, botUsername(env));
+  const j = p.image || p.photo_id ? await tg(env, 'sendPhoto', { chat_id: channelId(env), photo: p.photo_id || origin + p.image, caption: p.text.slice(0, 1024), reply_markup: kb })
+    : await tg(env, 'sendMessage', { chat_id: channelId(env), text: p.text, reply_markup: kb });
+  if (!j.ok) await env.DB.prepare("UPDATE channel_posts SET status='approved', posted_at=NULL WHERE day=?").bind(p.day).run();
+  else if (env.ADMIN_ID) await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, text: `✅ ${p.day} posti kanalga chiqdi.` }).catch(() => null);
+  return j;
 }
 // Har kuni Toshkent vaqti bilan 00:00 dan keyin kechagi kun statistikasi guruhga (faqat admin yoqqan bo'lsa)
 async function runGroupStats(env, nowSec) {
@@ -1347,7 +1540,7 @@ on('POST', '/admin/tips', async (c) => {
 on('POST', '/admin/setup', async (c) => {
   if (!c.isAdmin) return err('forbidden', 403);
   const origin = c.url.origin;
-  const a = await tg(c.env, 'setWebhook', { url: origin + '/api/bot', secret_token: await webhookSecret(c.env), allowed_updates: ['message'] });
+  const a = await tg(c.env, 'setWebhook', { url: origin + '/api/bot', secret_token: await webhookSecret(c.env), allowed_updates: ['message', 'chat_member', 'callback_query'] });
   const b = await tg(c.env, 'setChatMenuButton', { menu_button: { type: 'web_app', text: 'Ilova', web_app: { url: origin + '/' } } });
   return json({ webhook: a.ok, menu: b.ok, detail: [a.description, b.description].filter(Boolean).join('; ') });
 });
@@ -1357,6 +1550,37 @@ async function botWebhook(request, env) {
   if (request.headers.get('x-telegram-bot-api-secret-token') !== (await webhookSecret(env))) return new Response('no', { status: 401 });
   let up;
   try { up = await request.json(); } catch { return new Response('ok'); }
+  if (up.callback_query) {
+    const q = up.callback_query, mm = /^cp:(ok|no):(\d{4}-\d{2}-\d{2})$/.exec(q.data || '');
+    const ans = (text) => tg(env, 'answerCallbackQuery', { callback_query_id: q.id, text });
+    if (!mm || String(q.from && q.from.id) !== String(env.ADMIN_ID)) { await ans(''); return new Response('ok'); }
+    const p = await env.DB.prepare('SELECT * FROM channel_posts WHERE day=?').bind(mm[2]).first();
+    if (!p) { await ans('Post topilmadi'); return new Response('ok'); }
+    const origin = new URL(request.url).origin;
+    const done = (label) => tg(env, 'editMessageReplyMarkup', { chat_id: q.message.chat.id, message_id: q.message.message_id, reply_markup: { inline_keyboard: [[{ text: label, callback_data: 'cp:x' }]] } });
+    if (p.status === 'posted') { await ans('Bu post allaqachon kanalga chiqqan'); await done('✅ Kanalga chiqqan'); return new Response('ok'); }
+    if (mm[1] === 'no') { await env.DB.prepare("UPDATE channel_posts SET status='cancelled' WHERE day=?").bind(p.day).run(); await ans('Bekor qilindi'); await done('❌ Bekor qilindi'); return new Response('ok'); }
+    if (p.post_at && p.post_at > now()) {
+      await env.DB.prepare("UPDATE channel_posts SET status='approved' WHERE day=? AND status<>'posted'").bind(p.day).run();
+      const hh = new Date((p.post_at + 300 * 60) * 1000).toISOString().slice(11, 16);
+      await ans('Tasdiqlandi, soat ' + hh + ' da chiqadi'); await done('⏰ Tasdiqlandi, ' + hh + ' da chiqadi');
+      return new Response('ok');
+    }
+    const j = await publishPost(env, origin, p);
+    if (!j.ok) { await ans(j.description === 'already' ? 'Allaqachon yuborilgan' : 'Xato: ' + (j.description || '').slice(0, 150)); return new Response('ok'); }
+    await ans('Kanalga yuborildi'); await done('✅ Kanalga yuborildi');
+    return new Response('ok');
+  }
+  if (up.chat_member) {
+    const cm = up.chat_member, st = cm.new_chat_member && cm.new_chat_member.status, uid = cm.new_chat_member && cm.new_chat_member.user && cm.new_chat_member.user.id;
+    const nm = cm.invite_link && /^ilm_u(\d+)$/.exec(cm.invite_link.name || '');
+    if (uid && (st === 'member' || st === 'restricted') && nm && +nm[1] !== uid) {
+      await env.DB.prepare('INSERT INTO channel_joins (user_id,inviter,joined_at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET left_at=NULL').bind(uid, +nm[1], now()).run();
+    } else if (uid && (st === 'left' || st === 'kicked')) {
+      await env.DB.prepare('UPDATE channel_joins SET left_at=? WHERE user_id=?').bind(now(), uid).run();
+    }
+    return new Response('ok');
+  }
   const m = up.message;
   const media = m && m.chat && m.chat.type === 'private' && (m.voice || m.audio);
   if (media && m.from) {
@@ -1384,6 +1608,10 @@ async function botWebhook(request, env) {
     const r = await env.DB.prepare(`UPDATE challenges SET group_chat=? WHERE IFNULL(group_url,'')<>'' AND date(start, '+'||(days-1)||' days')>=?`).bind(m.chat.id, today).run();
     await tg(env, 'sendMessage', { chat_id: m.chat.id, text: r.meta.changes ? "✅ Guruh chellenjga ulandi. Kunlik statistika admin yoqqandan keyin shu yerga chiqadi." : "Ulanadigan chellenj topilmadi: chellenj sahifasida guruh havolasi bo'lishi kerak." });
     return new Response('ok');
+  }
+  const sr = m && m.chat && m.chat.type === 'private' && typeof m.text === 'string' && /^\/start r(\d+)_(\d+)\b/.exec(m.text);
+  if (sr && m.from && +sr[2] !== m.from.id) {
+    await env.DB.prepare('INSERT OR IGNORE INTO challenge_refs (user_id,challenge_id,inviter,created_at) VALUES (?,?,?,?)').bind(m.from.id, +sr[1], +sr[2], now()).run();
   }
   if (m && m.chat && m.chat.type === 'private' && typeof m.text === 'string' && /^\/(start|app)\b/.test(m.text)) {
     const url = new URL(request.url).origin + '/';
