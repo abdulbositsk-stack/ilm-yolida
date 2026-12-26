@@ -26,7 +26,7 @@ const T = {
   share_note: ['🔗 Ulashish', '🔗 Share'], vid_notes: ['{0} ta yozuv', '{0} notes'], vid_open: ['Ochish', 'Open'], v_have: ["Bu video ro'yxatingizda bor edi, o'shani ochdim.", 'This video was already in your list.'],
   tagline: ["Tingla, o'qi, yoz, ulash", 'Listen, read, write, share'],
   st_streak: ['kun ketma-ket', 'day streak'], st_books: ['kitob tugatildi', 'books finished'], st_notes: ['yozuv', 'notes'],
-  tab_feed: ['Lenta', 'Feed'], tab_mine: ["O'rganganlarim", 'My learnings'], tab_ch: ['Chellenj', 'Challenges'], tab_me: ['Profil', 'Profile'],
+  tab_feed: ['Lenta', 'Feed'], tab_mine: ["O'rganganlarim", 'Learnings'], tab_ch: ['Chellenj', 'Challenges'], tab_me: ['Profil', 'Profile'],
   feed_following: ['Obunalarim', 'Following'], feed_all: ['Hammasi', 'Everyone'],
   feed_empty: ["Hali hech narsa yo'q. \"Hammasi\" bo'limida a'zolar yozuvlarini ko'ring va yoqqanlariga obuna bo'ling.", 'Nothing yet. Open "Everyone" to see members\' notes and follow the ones you like.'],
   more: ["Yana ko'rsatish", 'Show more'],
@@ -132,7 +132,9 @@ const T = {
   weekly: ['🏆 Haftalik eng faollar', '🏆 Most active this week'], weekly_d: ["Oxirgi 7 kun natijasi kanal uchun tayyor post bo'lib chiqadi. Kanalga faqat siz bosganingizda yuboriladi. Faqat roziligi bor a'zolar nomi chiqadi.", "A ready post with the last 7 days' results. It goes to the channel only when you tap send. Only members who consented are named."],
   weekly_show: ["Postni ko'rish", 'Preview the post'], weekly_send: ['Kanalga yuborish', 'Send to channel'], weekly_hidden: ["{0} a'zo roziligi yo'qligi uchun ro'yxatga kirmadi.", '{0} members are left out because they have not consented.'],
   weekly_empty: ["Bu hafta ro'yxatga kiradigan natija yo'q.", 'No results to list this week.'], confirm_weekly: ["Haftalik natija kanalga chiqadi. Yuboraymi?", "This week's results will be posted to the channel. Send it?"],
-  tab_home: ['Asosiy', 'Home'], pg_short: ['bet', 'pages'], hello: ['Assalomu alaykum, {0}', 'Hello, {0}'],
+  tab_home: ['Asosiy', 'Home'], tab_books: ['Kitoblarim', 'My books'], tab_videos: ['Videolarim', 'My videos'], tab_blog: ['Shaxsiy sahifam', 'My page'], hs_home: ['Bugun', 'Today'],
+  blog_d: ["Ochiq qilgan iqtibos, xulosa va qaydlaringiz shu yerda blog kabi tartib bilan chiqadi.", 'Your public quotes, summaries and notes appear here like a blog.'], blog_empty: ["Hali ochiq yozuv yo'q. O'rganganlarimdagi yozuvda «Ochiq qilish»ni bosing.", 'No public notes yet.'],
+  blog_edit: ['✏️ Profil va sozlamalar', '✏️ Profile and settings'], my_profile: ['Profilim', 'My profile'], pg_short: ['bet', 'pages'], hello: ['Assalomu alaykum, {0}', 'Hello, {0}'],
   goal_today: ['Bugungi maqsad', "Today's goal"], goal_done: ['Bugungi maqsad bajarildi! 🎉', "Today's goal is done! 🎉"], goal_left: ['Yana {0} bet qoldi', '{0} pages to go'],
   log_pages: ['Betlarni belgilash', 'Log pages'], goal_change: ["Maqsadni o'zgartirish", 'Change goal'], goal_hint: ['Kunlik maqsadingiz: {0} bet', 'Your daily goal: {0} pages'],
   continue: ['Davom ettirish', 'Continue reading'], all_n: ['Barchasi ({0})', 'All ({0})'], all: ['Barchasi', 'All'],
@@ -450,7 +452,7 @@ views.home = () => {
   const B = S.buddy;
   const pop = S.popular ? S.popular.books : null;
   const hf = S.homeFeed;
-  return `<h2>${t('hello', esc((me.name || '').split(' ')[0]))}</h2>${startCard()}
+  return homeSeg() + `<h2>${t('hello', esc((me.name || '').split(' ')[0]))}</h2>${startCard()}
   <div class="card row goalc">${ring(tp, goal)}<div class="grow"><h3>${t('goal_today')}</h3><div class="mut">${tp >= goal ? t('goal_done') : t('goal_left', left)}</div>
   <div class="streakline">🔥 <b>${t('streak_n', st.streak || 0)}</b> <span class="mut">${t('st_streak')}</span></div>
   <div class="row" style="margin-top:8px"><button class="s" data-a="sheet" data-v="pages">${tp ? t('update') : t('log_pages')}</button><button class="g s" data-a="tab" data-v="set">${t('goal_change')}</button></div></div></div>
@@ -466,9 +468,21 @@ views.home = () => {
   ${hf ? hf.length ? hf.map(postCard).join('') : emptyBox(t('feed_empty'), `<button class="s" data-a="sheet" data-v="note">${t('first_note_btn')}</button>`) : `<div class="card mut">${t('loading')}</div>`}`;
 };
 
+views.books = (...a) => views.mine(...a);
+views.videos = (...a) => views.mine(...a);
+// Asosiy bo'lim ichidagi uch qism: Bugun, Lenta, Shaxsiy sahifam
+const homeSeg = () => `<div class="seg" id="hseg">${[['home', 'hs_home'], ['feed', 'tab_feed'], ['blog', 'tab_blog']].map(([k, l]) => `<button data-a="tab" data-v="${k}" aria-pressed="${S.tab === k}">${t(l)}</button>`).join('')}</div>`;
+views.blog = () => {
+  const me = S.me || {}, st = S.stats || {}, L = S.lib;
+  const pubs = L ? L.notes.filter((n) => n.public && (n.text || n.voice)).sort((a, b) => b.created_at - a.created_at) : null;
+  return homeSeg() + `<div class="card"><div class="who">${avatar(me, true)}<div class="grow"><b style="font-size:1.15em">${esc(me.name || '')}</b>${me.username ? `<div class="mut">@${esc(me.username)}</div>` : ''}
+  <div class="mut">${t('prof_counts', st.public_notes || 0, st.followers || 0, st.following || 0)}</div></div></div>${me.bio ? `<p class="txt">${esc(me.bio)}</p>` : ''}
+  <p class="mut" style="margin:8px 0">${t('blog_d')}</p><div class="row"><button class="g s" data-a="tab" data-v="me">${t('blog_edit')}</button><button class="s" data-a="sheet" data-v="note">${t('lr_write')}</button></div></div>
+  ${pubs ? pubs.length ? `<div class="lgrid">${pubs.map((n) => learnCard(n)).join('')}</div>` : emptyBox(t('blog_empty')) : `<div class="card mut">${t('loading')}</div>`}`;
+};
 views.feed = () => {
   const f = S.feed, tags = S.tags ? S.tags.popular : [];
-  return `<h2>${t('tab_feed')}</h2>
+  return homeSeg() + `<h2>${t('tab_feed')}</h2>
   <div class="seg"><button data-a="scope" data-v="following" aria-pressed="${f.scope === 'following'}">${t('feed_following')}</button><button data-a="scope" data-v="all" aria-pressed="${f.scope === 'all'}">${t('feed_all')}</button></div>
   ${tags.length ? `<div class="hs chips" id="fchips"><button class="chip" data-a="ftag" data-v="" aria-pressed="${!f.tag}">${t('all')}</button>${tags.map((x) => `<button class="chip" data-a="ftag" data-v="${esc(x.tag)}" aria-pressed="${f.tag === x.tag}">#${esc(x.tag)}</button>`).join('')}</div>` : ''}
   ${!f.loaded ? `<div class="card mut">${t('loading')}</div>` : f.items.length ? f.items.map(postCard).join('') + (f.more ? `<button class="g" style="width:100%" data-a="feedmore">${t('more')}</button>` : '')
@@ -543,7 +557,7 @@ function learnView() {
   ${q ? `<div class="mut" style="margin:8px 0">${t('lr_mine_n', list.length)}</div>` : ''}
   <div class="lgrid">${list.length ? list.map((n) => learnCard(n)).join('') : emptyBox(q ? t('search_none') : all.length ? t('lr_none_kind') : t('lr_empty'))}</div>${others}`;
 }
-const isVideo = () => S.tab === 'mine' && S.seg === 'video' && !S.tagPage && !S.bookPage && !S.nq && !S.myBook && !S.cards;
+const isVideo = () => S.tab === 'videos' && !S.tagPage && !S.bookPage && !S.nq && !S.myBook && !S.cards;
 // --- Takrorlash kartalari (o'z iqtibos va xulosalaridan) ---
 function cardStore() { try { return JSON.parse(localStorage.getItem('iy_cards') || '{}'); } catch { return {}; } }
 function cardPool() { return S.lib ? S.lib.notes.filter((n) => n.text && (n.kind === 'q' || n.kind === 's') && (n.book || n.video)) : []; }
@@ -565,7 +579,8 @@ function cardsView() {
 }
 views.mine = () => {
   const L = S.lib;
-  const head = `<h2>${t('tab_mine')}</h2>`;
+  S.seg = S.tab === 'books' ? 'books' : S.tab === 'videos' ? 'video' : 'learn';
+  const head = `<h2>${t(S.tab === 'books' ? 'tab_books' : S.tab === 'videos' ? 'tab_videos' : 'tab_mine')}</h2>`;
   if (!L) return head + `<div class="card mut">${t('loading')}</div>`;
   if (S.cards) return cardsView();
   if (S.myBook) {
@@ -574,8 +589,8 @@ views.mine = () => {
     S.myBook = null;
   }
   const search = `<input id="nq" type="search" placeholder="${t('lr_search')}" value="${esc(S.nq)}" style="margin:0 0 12px">`;
-  const seg = `<div class="seg"><button data-a="seg" data-v="learn" aria-pressed="${S.seg === 'learn'}">${t('seg_learn')}</button><button data-a="seg" data-v="books" aria-pressed="${S.seg === 'books'}">${t('seg_books')}</button><button data-a="seg" data-v="video" aria-pressed="${S.seg === 'video'}">${t('seg_video')}</button></div>`;
-  if (S.nq || S.seg === 'learn') { if (S.nq && S.seg !== 'learn') S.seg = 'learn'; return head + seg + search + learnView(); }
+  const seg = '';
+  if (S.seg === 'learn') return head + search + learnView();
   const pv = L.pending_voice;
   const pvCard = pv ? `<div class="card hi">🎙 ${t('pending_voice', fmtTs(pv.sec))} <button class="g s" data-a="vdiscard">${t('discard')}</button></div>` : '';
   if (S.seg === 'video') return head + seg + pvCard + watchView();
@@ -878,7 +893,7 @@ views.me = () => {
   const me = S.me || {}, st = S.stats || {};
   const users = S.users ? S.users.users : null;
   const ai = S.adminInfo;
-  return `<div class="card"><div class="who">${avatar(me, true)}<div class="grow"><b style="font-size:1.15em">${esc(me.name)}</b>${me.username ? `<div class="mut">@${esc(me.username)}</div>` : ''}
+  return `<button class="g s" data-a="tab" data-v="home" style="margin-bottom:10px">${t('back')}</button><h2>${t('my_profile')}</h2><div class="card"><div class="who">${avatar(me, true)}<div class="grow"><b style="font-size:1.15em">${esc(me.name)}</b>${me.username ? `<div class="mut">@${esc(me.username)}</div>` : ''}
   <div class="mut">${t('prof_counts', st.public_notes || 0, st.followers || 0, st.following || 0)}</div></div><button class="ib" data-a="tab" data-v="set" aria-label="${t('settings')}">⚙️</button></div>
   <div class="row"><input id="bio" maxlength="300" class="grow" placeholder="${t('bio_ph')}" value="${esc(me.bio)}"><button class="g s" style="margin-top:8px" data-a="biosave">${t('save')}</button></div></div>
   ${statsHtml()}
@@ -1084,12 +1099,15 @@ function drawIntro() {
 function endIntro() { S.intro = null; localStorage.setItem('iy_intro', '1'); drawIntro(); if (S.promo) { showSplash(S.promo); S.promo = null; } }
 
 // ---------- Chizish ----------
-const TABS = [['home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'], ['mine', 'M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z'],
-  ['ch', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4a5 5 0 1 0 0 10 5 5 0 0 0 0-10z'], ['feed', 'M4 5h16M4 12h16M4 19h10'], ['me', 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c1-4 4-6 8-6s7 2 8 6']];
-const navOf = (tab) => (tab === 'set' ? 'me' : tab);
+const TABS = [['home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'],
+  ['mine', 'M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3zM9.5 19.5h5M10.5 22h3'],
+  ['books', 'M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z'],
+  ['videos', 'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM10 9l5 3-5 3z'],
+  ['ch', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4a5 5 0 1 0 0 10 5 5 0 0 0 0-10z']];
+const navOf = (tab) => (['set', 'me', 'feed', 'blog'].includes(tab) ? 'home' : tab);
 function header() {
   $('hbtn').innerHTML = `<button class="ib" data-a="hsearch" aria-label="${t('search_ph')}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-  <button class="ib" data-a="tab" data-v="set" aria-label="${t('settings')}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>`;
+  <button class="ib av-btn" data-a="tab" data-v="me" aria-label="${t('my_profile')}">${S.me ? avatar(S.me) : '👤'}</button>`;
   const cur = navOf(S.tab);
   $('nav').innerHTML = TABS.map(([k, d]) => `<button data-a="tab" data-v="${k}" aria-current="${cur === k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${t('tab_' + k)}</button>`).join('');
 }
@@ -1157,7 +1175,8 @@ async function enterTab(tab) {
   try {
     if (tab === 'home') await loadHome();
     else if (tab === 'feed') await Promise.all([loadFeed(), loadTags()]);
-    else if (tab === 'mine') await Promise.all([loadLib(), loadBuddy(), loadTags()]);
+    else if (tab === 'mine' || tab === 'books' || tab === 'videos') await Promise.all([loadLib(), loadBuddy(), loadTags()]);
+    else if (tab === 'blog') await Promise.all([loadLib(), refreshStats()]);
     else if (tab === 'ch') await Promise.all([loadCh(), loadRank()]);
     else if (tab === 'me') await Promise.all([loadUsers(), loadAdmin(), refreshStats(), loadBuddy(), api('GET', '/stats').then((j) => { S.statsData = j; })]);
     else if (tab === 'set') await refreshStats();
@@ -1419,10 +1438,10 @@ const A = {
   font: (d) => { S.fontPref = d.v; localStorage.setItem('iy_font', d.v); applyTheme(); draw(); },
   hsearch: () => { S.tab = 'mine'; S.myBook = null; S.cards = false; S.tagPage = null; S.bookPage = null; S.prof = null; draw(); if (!S.lib) loadLib().then(() => { draw(); const q = $('nq'); if (q) q.focus(); }); const q = $('nq'); if (q) q.focus(); },
   shelf: (d) => { S.shelf = d.v; draw(); },
-  shelfgo: (d) => { S.shelf = d.v; S.seg = 'books'; enterTab('mine'); },
-  mybook: async (d) => { S.tab = 'mine'; S.seg = 'books'; S.nq = ''; S.myBook = +d.id; S.cards = false; S.bookPage = null; S.tagPage = null; S.prof = null; if (!S.lib) await loadLib(); draw(); scrollTo(0, 0); },
+  shelfgo: (d) => { S.shelf = d.v; S.seg = 'books'; enterTab('books'); },
+  mybook: async (d) => { S.tab = 'books'; S.seg = 'books'; S.nq = ''; S.myBook = +d.id; S.cards = false; S.bookPage = null; S.tagPage = null; S.prof = null; if (!S.lib) await loadLib(); draw(); scrollTo(0, 0); },
   mybookback: () => { S.myBook = null; S.open = null; draw(); },
-  notefor: async (d) => { S.tab = 'mine'; S.seg = 'books'; S.nq = ''; S.myBook = +d.key.slice(1); S.open = d.key; S.form = { ts: 0 }; if (!S.lib) await loadLib(); draw(); const f = $('fx'); if (f) { tgTry(() => f.scrollIntoView({ block: 'center' })); f.focus(); } },
+  notefor: async (d) => { S.tab = 'books'; S.seg = 'books'; S.nq = ''; S.myBook = +d.key.slice(1); S.open = d.key; S.form = { ts: 0 }; if (!S.lib) await loadLib(); draw(); const f = $('fx'); if (f) { tgTry(() => f.scrollIntoView({ block: 'center' })); f.focus(); } },
   cards: () => { S.cards = true; S.cardQ = null; S.flipped = false; draw(); scrollTo(0, 0); },
   cardsback: () => { S.cards = false; S.cardQ = null; draw(); },
   cardsall: () => { S.cardQ = cardPool().map((n) => n.id); S.flipped = false; draw(); },
@@ -1558,7 +1577,7 @@ const A = {
     const total = parseInt(($('btp') && $('btp').value) || '', 10) || 0;
     const status = ($('bst') && $('bst').value) || 'reading';
     await api('POST', '/books', { title, author: $('ba').value.trim(), cover, total_pages: total, status });
-    closeSheet(); S.tab = 'mine'; S.seg = 'books'; S.shelf = status; S.nq = ''; S.prof = null; S.tagPage = null; S.bookPage = null; S.myBook = null; S.cards = false;
+    closeSheet(); S.tab = 'books'; S.seg = 'books'; S.shelf = status; S.nq = ''; S.prof = null; S.tagPage = null; S.bookPage = null; S.myBook = null; S.cards = false;
     await Promise.all([loadLib(), refreshStats()]); draw(); scrollTo(0, 0);
   },
   bstatus: async (d) => { await api('PATCH', `/books/${d.id}`, { status: d.v }); if (d.v === 'done') toast(t('prog_done')); await loadLib(); await refreshStats(); S.shelf = d.v; draw(); },
@@ -1583,7 +1602,7 @@ const A = {
     try {
       const j = await api('POST', '/videos', { url, title: $('vt').value.trim() });
       if (j.existed) toast(t('v_have'));
-      closeSheet(); S.temp = null; S.tab = 'mine'; S.seg = 'video'; S.nq = ''; S.prof = null; S.tagPage = null; S.bookPage = null;
+      closeSheet(); S.temp = null; S.tab = 'videos'; S.seg = 'video'; S.nq = ''; S.prof = null; S.tagPage = null; S.bookPage = null;
       await loadLib(); S.vid = j.id; draw(); scrollTo(0, 0);
     }
     catch (e) { b.disabled = false; if (e.code === 'bad_url') toast(t('bad_url')); else showErr(e); }
@@ -1617,7 +1636,7 @@ const A = {
     if (isVideo() && playerFor === d.yt) return seek(ts);
     if (!S.lib) await loadLib();
     const mineV = S.lib.videos.find((v) => v.yt_id === d.yt && (!d.vid || v.id === +d.vid));
-    S.tab = 'mine'; S.seg = 'video'; S.nq = ''; S.open = null; S.prof = null; S.tagPage = null; S.bookPage = null;
+    S.tab = 'videos'; S.seg = 'video'; S.nq = ''; S.open = null; S.prof = null; S.tagPage = null; S.bookPage = null;
     if (mineV) { S.temp = null; S.vid = mineV.id; } else S.temp = { id: null, yt: d.yt, title: d.title || 'YouTube', start: ts };
     draw(); scrollTo(0, 0);
     if (mineV) { const wait = () => (player && player.seekTo ? seek(ts) : setTimeout(wait, 400)); setTimeout(wait, 600); }
@@ -1809,8 +1828,8 @@ const A = {
   shpick: (d) => {
     const key = d.key; closeSheet();
     S.tab = 'mine'; S.nq = ''; S.prof = null; S.tagPage = null; S.bookPage = null;
-    if (key[0] === 'b') { S.seg = 'books'; S.myBook = +key.slice(1); S.cards = false; S.open = key; S.form = { ts: 0 }; draw(); }
-    else { S.seg = 'video'; S.temp = null; S.vid = +key.slice(1); S.open = null; draw(); }
+    if (key[0] === 'b') { S.tab = 'books'; S.seg = 'books'; S.myBook = +key.slice(1); S.cards = false; S.open = key; S.form = { ts: 0 }; draw(); }
+    else { S.tab = 'videos'; S.seg = 'video'; S.temp = null; S.vid = +key.slice(1); S.open = null; draw(); }
     const target = key[0] === 'b' ? $('fx') : $('pshell');
     if (target) { tgTry(() => target.scrollIntoView({ block: 'center' })); if (key[0] === 'b') target.focus(); }
   },
@@ -1831,7 +1850,7 @@ const A = {
     if (S.bookPage && S.bookPage.id === +d.id) { S.bookPage.data = j; draw(); }
   },
   bookback: () => { S.bookPage = null; draw(); },
-  bookmine: async (d) => { S.bookPage = null; S.tab = 'mine'; S.seg = 'books'; S.nq = ''; S.prof = null; S.tagPage = null; S.myBook = +d.id; if (!S.lib) await loadLib(); draw(); scrollTo(0, 0); },
+  bookmine: async (d) => { S.bookPage = null; S.tab = 'books'; S.seg = 'books'; S.nq = ''; S.prof = null; S.tagPage = null; S.myBook = +d.id; if (!S.lib) await loadLib(); draw(); scrollTo(0, 0); },
   metoo: async (d, b) => {
     const D = S.bookPage && S.bookPage.data; if (!D) return;
     b.disabled = true;

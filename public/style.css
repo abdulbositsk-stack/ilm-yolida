@@ -237,3 +237,7 @@ textarea.f-hand{font-size:20px}
 .lc-dark{background:linear-gradient(140deg,#1b1f1d,#070807);color:#f3efe2}.lc-dark .lk,.lc-dark .la{color:#d9a93b}
 .lc-sky{background:linear-gradient(140deg,#e8f2fb,#c7def3);color:#0f2a40}.lc-sky .lk,.lc-sky .la{color:#1f5f99}
 .lc-rose{background:linear-gradient(140deg,#fbecef,#f1cdd5);color:#3a1420}.lc-rose .lk,.lc-rose .la{color:#a3354f}
+
+.av-btn{padding:0;overflow:hidden}.av-btn .av{width:40px;height:40px;margin:0;font-size:16px}
+#hseg{margin-bottom:12px}
+nav button{font-size:10px;letter-spacing:-.02em;white-space:nowrap}
