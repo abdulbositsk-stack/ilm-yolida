@@ -44,7 +44,8 @@ CREATE TABLE IF NOT EXISTS videos (
   user_id INTEGER NOT NULL,
   yt_id TEXT NOT NULL,
   title TEXT NOT NULL,
-  created_at INTEGER NOT NULL
+  created_at INTEGER NOT NULL,
+  author TEXT DEFAULT ''             -- YouTube kanal nomi
 );
 CREATE INDEX IF NOT EXISTS videos_user ON videos(user_id);
 CREATE TABLE IF NOT EXISTS notes (
@@ -61,7 +62,10 @@ CREATE TABLE IF NOT EXISTS notes (
   voice_file TEXT,                   -- ovozli xulosa: Telegram file_id (fayl Telegram'da saqlanadi)
   voice_sec INTEGER,                 -- ovoz davomiyligi (soniya)
   recalled_at INTEGER,               -- kunlik takrorlashda oxirgi marta yuborilgan vaqt
-  created_at INTEGER NOT NULL
+  created_at INTEGER NOT NULL,
+  author TEXT DEFAULT '',            -- kim aytgan (muallif, so'zlovchi)
+  font TEXT DEFAULT '',              -- '', serif, hand, deco
+  tpl TEXT DEFAULT ''                -- karta ko'rinishi: '', gold, light, dark
 );
 CREATE INDEX IF NOT EXISTS notes_user ON notes(user_id);
 CREATE INDEX IF NOT EXISTS notes_public ON notes(public, id);

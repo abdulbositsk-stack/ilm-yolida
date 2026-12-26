@@ -16,6 +16,11 @@ const BOT_URL = 'https://t.me/ilmm_yolidabot';
 
 // ---------- Tarjimalar (O'zbek lotin / English) ----------
 const T = {
+  nf_author: ["Kim aytgan (muallif, so'zlovchi)", 'Who said it (author, speaker)'], nf_font: ['Shrift', 'Font'], nf_tpl: ["Karta ko'rinishi", 'Card style'], nf_start: ['Tayyor shablon', 'Ready template'],
+  fonts: { '': ['Oddiy', 'Plain'], serif: ['Kitobiy', 'Bookish'], hand: ["Qo'lyozma", 'Handwritten'], deco: ['Bezakli', 'Elegant'] },
+  tpls: { '': ['Yashil', 'Green'], gold: ['Oltin', 'Gold'], light: ['Oq qog\'oz', 'White paper'], dark: ['Tungi', 'Night'] },
+  starters: { q: [['«...»', '«...»']], s: [["💡 Asosiy fikr: \n📌 Misol: \n✅ Amalda qo'llayman: ", '💡 Main idea: \n📌 Example: \n✅ I will apply: '], ["1) \n2) \n3) \n\nXulosa: ", '1) \n2) \n3) \n\nSummary: ']], n: [['❓ Savol: \n🔎 Izoh: ', '❓ Question: \n🔎 Comment: '], ["📝 Eslab qolish kerak: ", '📝 Remember: ']] },
+  share_note: ['🔗 Ulashish', '🔗 Share'], vid_notes: ['{0} ta yozuv', '{0} notes'], vid_open: ['Ochish', 'Open'], v_have: ["Bu video ro'yxatingizda bor edi, o'shani ochdim.", 'This video was already in your list.'],
   tagline: ["Tingla, o'qi, yoz, ulash", 'Listen, read, write, share'],
   st_streak: ['kun ketma-ket', 'day streak'], st_books: ['kitob tugatildi', 'books finished'], st_notes: ['yozuv', 'notes'],
   tab_feed: ['Lenta', 'Feed'], tab_mine: ["O'rganganlarim", 'My learnings'], tab_ch: ['Chellenj', 'Challenges'], tab_me: ['Profil', 'Profile'],
@@ -38,7 +43,7 @@ const T = {
   write_here: ['Yozing...', 'Write...'], page_opt: ['Bet (ixtiyoriy)', 'Page (optional)'], share_prof: ['Profilimda ulashish', 'Share on my profile'], save: ['Saqlash', 'Save'], cancel: ['Bekor', 'Cancel'],
   pub: ['Ochiq ✓', 'Public ✓'], priv: ['Shaxsiy', 'Private'], poster: ['Poster', 'Poster'], saved: ["O'rganganlarimga saqlandi", 'Saved to My learnings'], need_text: ['Avval yozing', 'Write something first'],
   now_pub: ["Profilingizda ko'rinadi", 'Visible on your profile'], now_priv: ["Faqat sizga ko'rinadi", 'Visible only to you'],
-  video_room: ['Video xona', 'Video room'], add_yt: ["YouTube havolasini qo'shing", 'Add a YouTube link'], vid_title: ["Nomi (podkast, kino, ma'ruza)", 'Title (podcast, film, lecture)'],
+  video_room: ['Videolarim', 'My videos'], add_yt: ["YouTube havolasini qo'shing", 'Add a YouTube link'], vid_title: ["Nomi (bo'sh qoldirsangiz YouTube'dan olinadi)", 'Title (leave empty to take it from YouTube)'],
   bad_url: ["YouTube havolasini qo'ying", 'Paste a YouTube link'], note_here: ['Shu joyda yozish', 'Note at this moment'], ts_at: ['Vaqt belgisi: {0}', 'Timestamp: {0}'],
   no_vids: ["Hali video yo'q. YouTube'dan podkast yoki ma'ruza havolasini qo'shing.", 'No videos yet. Add a podcast or lecture link from YouTube.'],
   add_to_room: ["Video xonamga qo'shish", 'Add to my video room'], watching_other: ["Bu video sizning ro'yxatingizda emas.", "This video isn't in your list."],
@@ -99,7 +104,7 @@ const T = {
   r_pages: ['bet o\'qildi', 'pages read'], r_days: ['kun o\'qildi', 'reading days'], r_streak: ['eng uzun ketma-ketlik', 'longest streak'], r_books: ['kitob tugatildi', 'books finished'],
   r_quotes: ['iqtibos', 'quotes'], r_summ: ['xulosa', 'summaries'], r_notes: ['eslatma', 'notes'], r_voice: ['ovozli xulosa', 'voice summaries'], r_vids: ['podkast/video', 'podcasts/videos'], r_hearts: ['yurakcha olindi', 'hearts received'],
   r_topics: ['Eng ko\'p mavzular', 'Top topics'], r_quote: ['Eng sevimli iqtibos', 'Favourite quote'],
-  seg_books: ['📖 Kitoblar', '📖 Books'], seg_video: ['🎧 Video va podkastlar', '🎧 Videos & podcasts'],
+  seg_books: ['📖 Kitoblar', '📖 Books'], seg_video: ['🎬 Videolarim', '🎬 My videos'],
   plus: ["Qo'shish", 'Add'], sh_title: ['Nima qilamiz?', 'What would you like to do?'],
   sh_pages: ["📖 Bugun o'qigan betlarim", '📖 Pages I read today'], sh_book: ["➕ Yangi kitob qo'shish", '➕ Add a new book'],
   sh_note: ['✍️ Iqtibos yoki xulosa yozish', '✍️ Write a quote or summary'], sh_video: ["🎧 YouTube video yoki podkast qo'shish", '🎧 Add a YouTube video or podcast'],
@@ -268,15 +273,25 @@ const avatar = (u, big) => u.photo || u.photo_url
   ? `<img class="av${big ? ' big' : ''}" src="${esc(u.photo || u.photo_url)}" alt="" referrerpolicy="no-referrer">`
   : `<div class="av${big ? ' big' : ''}">${esc((u.name || '?')[0])}</div>`;
 const kindName = (k) => t('k_' + k);
+const FONT_CSS = { '': "Manrope, system-ui, sans-serif", serif: "Lora, Georgia, serif", hand: "Caveat, 'Comic Sans MS', cursive", deco: "'Playfair Display', Georgia, serif" };
+const fcls = (n) => (n.font ? ' f-' + n.font : '');
+const byLine = (n) => (n.author ? `<span class="by">— ${esc(n.author)}</span>` : '');
+const ytLink = (n) => (n.video ? `https://youtu.be/${n.video.yt}${n.ts ? '?t=' + n.ts : ''}` : '');
+function noteShareText(n) {
+  const src = n.book ? '📖 ' + n.book.title + (n.book.author ? ' — ' + n.book.author : '') + (n.page ? ', ' + n.page + '-bet' : '')
+    : n.video ? '🎧 ' + n.video.title + (n.video.author ? ' · ' + n.video.author : '') + ' · ' + fmtTs(n.ts) : '';
+  return [n.kind === 'q' ? '«' + n.text + '»' : kindName(n.kind) + ':\n' + n.text, n.author ? '— ' + n.author : '', src, n.video ? '▶ ' + ytLink(n) : '',
+    (n.tags || []).map((g) => '#' + g).join(' '), "📚 Ilm yo'lida: " + CHANNEL_URL].filter(Boolean).join('\n');
+}
 function srcLine(n) {
   const parts = [(n.voice ? '🎙 ' : '') + kindName(n.kind)];
   if (n.book) parts.push(`📖 <button class="link" data-a="book" data-id="${n.book.id}">${esc(n.book.title)}</button>` + (n.book.author ? ' — ' + esc(n.book.author) : ''));
-  if (n.video) parts.push(`🎧 ${esc(n.video.title)} · <button class="link" data-a="play" data-yt="${esc(n.video.yt)}" data-ts="${n.ts || 0}" data-title="${esc(n.video.title)}" data-vid="${n.user.id === (S.me && S.me.id) ? n.video.id : ''}">▶ ${fmtTs(n.ts)}</button>`);
+  if (n.video) parts.push(`🎧 ${esc(n.video.title)}${n.video.author ? ' · ' + esc(n.video.author) : ''} · <button class="link" data-a="play" data-yt="${esc(n.video.yt)}" data-ts="${n.ts || 0}" data-title="${esc(n.video.title)}" data-vid="${n.user.id === (S.me && S.me.id) ? n.video.id : ''}">▶ ${fmtTs(n.ts)}</button>`);
   if (n.page) parts.push(t('page', esc(n.page)));
   return parts.join(' · ');
 }
 const voiceBtn = (n) => n.voice ? `<button class="g s vbtn" data-a="vplay" data-id="${n.id}">${playingId === n.id ? t('voice_stop') : t('voice_play', fmtTs(n.voice_sec))}</button>` : '';
-const bodyHtml = (n) => (n.text ? (n.kind === 'q' ? `<q>${esc(n.text)}</q>` : esc(n.text)) : '') + (n.voice ? (n.text ? '<br>' : '') + voiceBtn(n) : '');
+const bodyHtml = (n) => (n.text ? `<span class="nt${fcls(n)}">${n.kind === 'q' ? `<q>${esc(n.text)}</q>` : esc(n.text)}</span>${byLine(n)}` : '') + (n.voice ? (n.text ? '<br>' : '') + voiceBtn(n) : '');
 const tagChips = (n) => n.tags && n.tags.length ? `<div class="chips">${n.tags.map((g) => `<button class="chip" data-a="tag" data-v="${esc(g)}">#${esc(g)}</button>`).join('')}</div>` : '';
 let playingId = null;
 
@@ -307,16 +322,24 @@ function postCard(n) {
 
 // O'z yozuvim (Ilmlarim va video xonada)
 function myNote(n) {
-  return `<div class="note">${bodyHtml(n)}${tagChips(n)}<small>${srcLine(n)}</small>
+  return `<div class="note${n.tpl ? ' t-' + n.tpl : ''}">${bodyHtml(n)}${tagChips(n)}<small>${srcLine(n)}</small>
   <div class="row" style="margin-top:6px"><button class="g s" data-a="pub" data-id="${n.id}">${n.public ? t('pub') : t('priv')}</button>
-  ${n.kind === 'q' && n.text ? `<button class="g s" data-a="poster" data-id="${n.id}">${t('poster')}</button>` : ''}
+  ${n.text ? `<button class="g s" data-a="poster" data-id="${n.id}">${t('poster')}</button><button class="g s" data-a="nshare" data-id="${n.id}">${t('share_note')}</button>` : ''}
   <button class="g s" data-a="ndel" data-id="${n.id}">${t('del')}</button></div>
   ${n.public ? social(n) + adminRow(n) : ''}</div>`;
 }
 
 function noteForm(key, kind) {
-  return `<div class="card" style="background:var(--bg);margin-top:10px"><select id="fk">${['q', 's', 'n'].map((k) => `<option value="${k}">${kindName(k)}</option>`).join('')}</select>
-  <textarea id="fx" maxlength="3500" placeholder="${t('write_here')}"></textarea>
+  const F = S.form || (S.form = {});
+  const defAuthor = F.author != null ? F.author : kind === 'video' ? ((currentVideo() || {}).author || '') : '';
+  const chips = (act, map, cur) => Object.keys(map).map((k) => `<button class="chip${act === 'nfont' && k ? ' f-' + k : ''}" data-a="${act}" data-v="${k}" aria-pressed="${(cur || '') === k}">${tl(map[k])}</button>`).join('');
+  const kk = F.kind || 'q';
+  return `<div class="card nform" style="background:var(--bg);margin-top:10px"><select id="fk">${['q', 's', 'n'].map((k) => `<option value="${k}" ${k === kk ? 'selected' : ''}>${kindName(k)}</option>`).join('')}</select>
+  <div class="chips" id="fst" style="margin-top:6px"><span class="mut">${t('nf_start')}:</span>${T.starters[kk].map((x, i) => `<button class="chip" data-a="nstart" data-v="${i}">${esc(tl(x).split('\n')[0].slice(0, 22))}…</button>`).join('')}</div>
+  <textarea id="fx" maxlength="3500" class="${F.font ? 'f-' + F.font : ''}" placeholder="${t('write_here')}"></textarea>
+  <input id="fau" maxlength="120" placeholder="${t('nf_author')}" value="${esc(defAuthor)}">
+  <div class="mut" style="margin-top:6px">${t('nf_font')}</div><div class="chips" id="ffont">${chips('nfont', T.fonts, F.font)}</div>
+  <div class="mut" style="margin-top:6px">${t('nf_tpl')}</div><div class="chips" id="ftpl">${chips('ntpl', T.tpls, F.tpl)}</div>
   ${kind === 'book' ? `<input id="fp" inputmode="numeric" maxlength="20" placeholder="${t('page_opt')}">` : `<div class="mut" style="margin-top:6px">${t('ts_at', fmtTs(S.form.ts))}</div>`}
   <input id="ftg" maxlength="120" placeholder="${t('tags_ph')}">
   <label class="ck"><input type="checkbox" id="fpub"> ${t('share_prof')}</label>
@@ -559,7 +582,7 @@ function currentVideo() {
   if (S.temp) return S.temp;
   const vs = (S.lib && S.lib.videos) || [];
   let v = vs.find((x) => x.id === S.vid) || vs[0];
-  if (v) { S.vid = v.id; return { id: v.id, yt: v.yt_id, title: v.title, start: 0 }; }
+  if (v) { S.vid = v.id; return { id: v.id, yt: v.yt_id, title: v.title, author: v.author || '', start: 0 }; }
   return null;
 }
 function watchBody(v) {
@@ -577,8 +600,8 @@ function watchView() {
   const vs = (S.lib && S.lib.videos) || [];
   const v = currentVideo();
   return `<button class="g" style="width:100%;margin-bottom:12px" data-a="sheet" data-v="video">${t('sh_video')}</button>
-  ${vs.length > 1 || (S.temp && vs.length) ? `<select id="vs">${S.temp ? `<option value="">${esc(S.temp.title)}</option>` : ''}${vs.map((x) => `<option value="${x.id}" ${!S.temp && x.id === S.vid ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}</select>` : ''}
-  ${v ? `<div class="card" style="margin-top:12px"><h3>${esc(v.title)}</h3><div class="player" id="pshell" data-key="${esc(v.yt)}"><div id="yt"></div></div><div id="wb">${watchBody(v)}</div></div>` : emptyBox(t('no_vids'), `<button class="s" data-a="sheet" data-v="video">${t('add_yt')}</button>`)}`;
+  ${vs.length > 1 || (S.temp && vs.length) ? `<div class="vlist">${vs.map((x) => { const k = ((S.lib && S.lib.notes) || []).filter((n) => n.video && n.video.id === x.id).length; return `<button class="vit" data-a="vpick" data-id="${x.id}" aria-pressed="${!S.temp && x.id === S.vid}"><img src="https://i.ytimg.com/vi/${esc(x.yt_id)}/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer"><b>${esc(x.title)}</b><span class="mut">${x.author ? esc(x.author) + ' · ' : ''}${t('vid_notes', k)}</span></button>`; }).join('')}</div>` : ''}
+  ${v ? `<div class="card" style="margin-top:12px"><h3>${esc(v.title)}</h3>${v.author ? `<div class="mut">${esc(v.author)}</div>` : ''}<div class="player" id="pshell" data-key="${esc(v.yt)}"><div id="yt"></div></div><div id="wb">${watchBody(v)}</div></div>` : emptyBox(t('no_vids'), `<button class="s" data-a="sheet" data-v="video">${t('add_yt')}</button>`)}`;
 }
 async function mountPlayer(v) {
   await loadYT();
@@ -1144,32 +1167,46 @@ function wrapLines(ctx, text, maxW) {
   return out;
 }
 const logoImg = new Image(); logoImg.src = '/logo.png';
+const POSTER_TPL = {
+  '': { bg: ['#1d6b46', '#0f4a32', '#06261a'], fg: '#fff', sub: 'rgba(255,255,255,.88)', ac: '#d9a93b' },
+  gold: { bg: ['#fbf3df', '#f4e6c2', '#ead39a'], fg: '#14231a', sub: 'rgba(20,35,26,.78)', ac: '#9a6b12' },
+  light: { bg: ['#ffffff', '#f7f8f5', '#eef1ec'], fg: '#14231a', sub: 'rgba(20,35,26,.72)', ac: '#0f4a32' },
+  dark: { bg: ['#1b1f1d', '#111412', '#070807'], fg: '#f3efe2', sub: 'rgba(243,239,226,.8)', ac: '#d9a93b' },
+};
 async function makePoster(n) {
-  try { await document.fonts.load('600 48px Manrope'); } catch { /* shrift yuklanmasa ham davom etamiz */ }
+  const fam = FONT_CSS[n.font || ''] || FONT_CSS[''], P = POSTER_TPL[n.tpl || ''] || POSTER_TPL[''];
+  const wt = n.font === 'hand' ? 700 : 600;
+  try { await Promise.all([document.fonts.load('600 48px Manrope'), document.fonts.load(`${wt} 48px ${fam}`)]); } catch { /* shrift yuklanmasa ham davom etamiz */ }
   const W = 1080, c = document.createElement('canvas'); c.width = W; c.height = W;
   const x = c.getContext('2d');
   const g = x.createLinearGradient(0, 0, W * 0.6, W);
-  g.addColorStop(0, '#1d6b46'); g.addColorStop(0.5, '#0f4a32'); g.addColorStop(1, '#06261a');
+  g.addColorStop(0, P.bg[0]); g.addColorStop(0.5, P.bg[1]); g.addColorStop(1, P.bg[2]);
   x.fillStyle = g; x.fillRect(0, 0, W, W);
-  x.strokeStyle = '#d9a93b'; x.lineWidth = 6; x.strokeRect(36, 36, W - 72, W - 72);
-  x.strokeStyle = 'rgba(217,169,59,.45)'; x.lineWidth = 2; x.strokeRect(52, 52, W - 104, W - 104);
+  x.strokeStyle = P.ac; x.lineWidth = 6; x.strokeRect(36, 36, W - 72, W - 72);
+  x.globalAlpha = 0.45; x.lineWidth = 2; x.strokeRect(52, 52, W - 104, W - 104); x.globalAlpha = 1;
   if (logoImg && logoImg.complete && logoImg.naturalWidth) x.drawImage(logoImg, 90, W - 210, 120, 120);
-  let size = 56, lines;
-  x.fillStyle = '#fff';
-  do { x.font = `600 ${size}px Manrope, system-ui, sans-serif`; lines = wrapLines(x, '«' + n.text + '»', W - 180); size -= 4; } while (lines.length * size * 1.4 > 620 && size > 26);
+  x.font = '800 30px Manrope, system-ui, sans-serif'; x.fillStyle = P.ac; x.fillText(kindName(n.kind).toUpperCase(), 90, 120);
+  const body = n.kind === 'q' ? '«' + n.text + '»' : n.text;
+  const scale = n.font === 'hand' ? 1.25 : 1;
+  let size = Math.round(56 * scale), lines;
+  x.fillStyle = P.fg;
+  do { x.font = `${wt} ${size}px ${fam}`; lines = body.split('\n').flatMap((ln) => (ln.trim() ? wrapLines(x, ln, W - 180) : [''])); size -= 4; } while (lines.length * size * 1.35 > 560 && size > 24);
   size += 4;
-  const lh = size * 1.4, top = Math.max(110, (720 - lines.length * lh) / 2);
+  const lh = size * 1.35, top = Math.max(150, (700 - lines.length * lh) / 2 + 40);
   lines.forEach((l, i) => x.fillText(l, 90, top + i * lh + size));
-  x.font = '400 34px Manrope, system-ui, sans-serif'; x.fillStyle = 'rgba(255,255,255,.88)';
-  const src = n.book ? n.book.title + (n.book.author ? ' — ' + n.book.author : '') : n.video ? n.video.title : '';
-  if (src) wrapLines(x, src, W - 180).slice(0, 2).forEach((l, i) => x.fillText(l, 90, top + lines.length * lh + 50 + i * 44));
-  x.font = '600 34px Manrope, system-ui, sans-serif'; x.fillStyle = '#d9a93b'; x.textAlign = 'right'; x.fillText('@ilmm_yolida', W - 90, W - 135);
+  let y = top + lines.length * lh + 50;
+  if (n.author) { x.font = `italic 600 36px ${n.font === 'hand' ? FONT_CSS[''] : fam}`; x.fillStyle = P.ac; x.fillText('— ' + n.author, 90, y); y += 52; }
+  x.font = '400 32px Manrope, system-ui, sans-serif'; x.fillStyle = P.sub;
+  const src = n.book ? n.book.title + (n.book.author ? ' — ' + n.book.author : '') : n.video ? '🎧 ' + n.video.title + ' · ' + fmtTs(n.ts) : '';
+  if (src) wrapLines(x, src, W - 180).slice(0, 2).forEach((l, i) => x.fillText(l, 90, Math.min(y + i * 42, W - 260 + i * 42)));
+  x.textAlign = 'right';
+  if (n.video) { x.font = '500 26px Manrope, system-ui, sans-serif'; x.fillStyle = P.sub; x.fillText(ytLink(n).replace('https://', ''), W - 90, W - 180); }
+  x.font = '600 34px Manrope, system-ui, sans-serif'; x.fillStyle = P.ac; x.fillText('@ilmm_yolida', W - 90, W - 130);
   return c.toDataURL('image/jpeg', 0.9);
 }
 async function showPoster(n) {
   const img = await makePoster(n);
-  const src = n.book ? n.book.title : n.video ? n.video.title : '';
-  imageModal(t('poster_title'), img, `«${n.text}»\n— ${src}\n${CHANNEL_URL}`);
+  imageModal(t('poster_title'), img, noteShareText(n));
 }
 const storyOk = () => !!(TG && TG.shareToStory && TG.isVersionAtLeast && TG.isVersionAtLeast('7.8'));
 // Rasm oynasi: story'ga ulashish, bot orqali rasm olish, matnni nusxalash
@@ -1489,7 +1526,7 @@ const A = {
   nsave: async (d, b) => {
     const text = $('fx').value.trim(); if (!text) return toast(t('need_text'));
     b.disabled = true;
-    const key = d.key, body = { kind: $('fk').value, text, public: $('fpub').checked, tags: ($('ftg') && $('ftg').value) || '' };
+    const key = d.key, body = { kind: $('fk').value, text, public: $('fpub').checked, tags: ($('ftg') && $('ftg').value) || '', author: ($('fau') && $('fau').value.trim()) || '', font: (S.form && S.form.font) || '', tpl: (S.form && S.form.tpl) || '' };
     if (key[0] === 'b') { body.book_id = +key.slice(1); body.page = ($('fp') && $('fp').value.trim()) || ''; } else { body.video_id = +key.slice(1); body.ts = S.form.ts; }
     await api('POST', '/notes', body);
     S.open = null; toast(t('saved')); await Promise.all([loadLib(), loadTags()]); await refreshStats(); draw();
@@ -1500,6 +1537,7 @@ const A = {
     b.disabled = true;
     try {
       const j = await api('POST', '/videos', { url, title: $('vt').value.trim() });
+      if (j.existed) toast(t('v_have'));
       closeSheet(); S.temp = null; S.tab = 'mine'; S.seg = 'video'; S.nq = ''; S.prof = null; S.tagPage = null; S.bookPage = null;
       await loadLib(); S.vid = j.id; draw(); scrollTo(0, 0);
     }
@@ -1514,10 +1552,18 @@ const A = {
     if (!(await confirmBox(t('confirm_del_vid')))) return;
     await api('DELETE', `/videos/${d.id}`); S.vid = null; await loadLib(); await refreshStats(); draw();
   },
+  nfont: (d) => { S.form = S.form || {}; S.form.font = d.v; const fx = $('fx'); if (fx) fx.className = d.v ? 'f-' + d.v : ''; document.querySelectorAll('#ffont [data-a=nfont]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === d.v))); },
+  ntpl: (d) => { S.form = S.form || {}; S.form.tpl = d.v; document.querySelectorAll('#ftpl [data-a=ntpl]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === d.v))); },
+  nstart: (d) => {
+    const k = ($('fk') || {}).value || 'q', tx = (T.starters[k] || [])[+d.v]; const fx = $('fx'); if (!tx || !fx) return;
+    const v = tl(tx); fx.value = fx.value.trim() ? fx.value.replace(/\s*$/, '\n') + v : v; fx.focus(); const at = k === 'q' ? 1 : fx.value.indexOf(':') + 2; tgTry(() => fx.setSelectionRange(at, at));
+  },
+  nshare: (d) => { let n = null; eachNote(+d.id, (x) => { n = n || x; }); if (!n) return; const link = ytLink(n) || CHANNEL_URL; const text = noteShareText(n).replace('▶ ' + link + '\n', ''); openTg('https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(text)); },
+  vpick: (d) => { S.temp = null; S.vid = +d.id; S.open = null; draw(); scrollTo(0, 0); },
   vnote: () => {
     const v = currentVideo(); if (!v || !v.id) return;
     tgTry(() => player.pauseVideo());
-    S.open = 'v' + v.id; S.form = { ts: nowTs() }; draw(); const f = $('fx'); if (f) f.focus();
+    S.open = 'v' + v.id; S.form = { ts: nowTs(), font: (S.form && S.form.font) || '', tpl: (S.form && S.form.tpl) || '' }; draw(); const f = $('fx'); if (f) f.focus();
   },
   play: async (d) => {
     const ts = +d.ts || 0;
@@ -1772,6 +1818,7 @@ document.addEventListener('change', async (e) => {
   try {
     if (el.id === 'cons') { await api('PATCH', '/me', { consent: el.checked }); S.me.consent = el.checked; }
     else if (el.id === 'cons2' && $('centry')) { await api('PATCH', '/me', { consent: el.checked }); S.me.consent = el.checked; }
+    else if (el.id === 'fk') { S.form = S.form || {}; S.form.kind = el.value; const st = $('fst'); if (st) st.innerHTML = `<span class="mut">${t('nf_start')}:</span>` + T.starters[el.value].map((x, i) => `<button class="chip" data-a="nstart" data-v="${i}">${esc(tl(x).split('\n')[0].slice(0, 22))}…</button>`).join(''); }
     else if (el.id === 'vs') { if (el.value) { S.temp = null; S.vid = +el.value; } S.open = null; draw(); }
   } catch (er) { showErr(er); }
 });

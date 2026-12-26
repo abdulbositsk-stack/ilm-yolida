@@ -16,6 +16,9 @@ const int = (v) => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : 
 const KINDS = ['q', 's', 'n'];
 const KIND_UZ = { q: 'Iqtibos', s: 'Xulosa', n: 'Eslatma' };
 const KIND_TAG = { q: '#iqtibos', s: '#xulosa', n: '#eslatma' };
+const FONTS = ['', 'serif', 'hand', 'deco'];          // Manrope, Lora, Caveat, Playfair Display
+const TPLS = ['', 'gold', 'light', 'dark'];            // yozuv kartasi ko'rinishi ('' = yashil)
+const pick = (list, v, d = '') => (list.includes(v) ? v : d);
 const COVER_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const MEMBER_TTL = 6 * 3600;
 
@@ -89,7 +92,7 @@ async function auth(request, env) {
 
 // ---------- Umumiy so'rovlar ----------
 const NOTE_SELECT = `SELECT n.*, u.name, u.username, u.photo_url, u.consent,
-  b.title AS book_title, b.author AS book_author, v.title AS video_title, v.yt_id,
+  b.title AS book_title, b.author AS book_author, v.title AS video_title, v.yt_id, v.author AS video_author,
   (SELECT COUNT(*) FROM hearts h WHERE h.note_id=n.id) AS hearts,
   EXISTS(SELECT 1 FROM hearts h WHERE h.note_id=n.id AND h.user_id=?1) AS my_heart,
   (SELECT COUNT(*) FROM comments c WHERE c.note_id=n.id) AS comments,
@@ -99,10 +102,11 @@ const NOTE_SELECT = `SELECT n.*, u.name, u.username, u.photo_url, u.consent,
 
 const noteOut = (r) => ({
   id: r.id, kind: r.kind, text: r.text, page: r.page || '', ts: r.ts, public: !!r.public, sent: !!r.sent_at,
+  author: r.author || '', font: r.font || '', tpl: r.tpl || '',
   created_at: r.created_at, hearts: r.hearts || 0, my_heart: !!r.my_heart, comments: r.comments || 0,
   user: { id: r.user_id, name: r.name, username: r.username, photo: r.photo_url, consent: !!r.consent },
   book: r.book_id ? { id: r.book_id, title: r.book_title, author: r.book_author } : null,
-  video: r.video_id ? { id: r.video_id, title: r.video_title, yt: r.yt_id } : null,
+  video: r.video_id ? { id: r.video_id, title: r.video_title, yt: r.yt_id, author: r.video_author || '' } : null,
   tags: r.tags ? r.tags.split(' ').sort() : [], voice: !!r.voice_file, voice_sec: r.voice_sec || 0,
 });
 
@@ -220,7 +224,7 @@ on('GET', '/library', async (c) => {
     db.prepare(`SELECT id,title,author,cover,status,done_at,created_at,total_pages,cur_page,
       (SELECT COUNT(DISTINCT b2.user_id) FROM books b2 WHERE b2.bkey=books.bkey AND b2.bkey<>'' AND b2.user_id<>?1) AS peers
       FROM books WHERE user_id=?1 ORDER BY id DESC`).bind(uid),
-    db.prepare('SELECT id,yt_id,title,created_at FROM videos WHERE user_id=? ORDER BY id DESC').bind(uid),
+    db.prepare('SELECT id,yt_id,title,author,created_at FROM videos WHERE user_id=? ORDER BY id DESC').bind(uid),
     db.prepare(NOTE_SELECT + ' WHERE n.user_id=?1 ORDER BY n.id DESC').bind(uid),
   ]);
   const pv = await db.prepare('SELECT sec, created_at FROM pending_voice WHERE user_id=?').bind(uid).first();
@@ -380,12 +384,32 @@ on('GET', '/stats', async (c) => {
 });
 
 // --- Videolar ---
+// YouTube'ning ochiq oEmbed xizmatidan video nomi va kanal nomi (kalitsiz)
+async function ytMeta(id) {
+  try {
+    const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id), { signal: AbortSignal.timeout ? AbortSignal.timeout(4000) : undefined });
+    if (!r.ok) return {};
+    const j = await r.json();
+    return { title: typeof j.title === 'string' ? j.title : '', author: typeof j.author_name === 'string' ? j.author_name : '' };
+  } catch { return {}; }
+}
 on('POST', '/videos', async (c) => {
   const id = ytId(c.body.url);
   if (!id) return err('bad_url');
-  const title = str(c.body.title, 200) || 'YouTube video';
-  const r = await c.env.DB.prepare('INSERT INTO videos (user_id,yt_id,title,created_at) VALUES (?,?,?,?)').bind(c.user.id, id, title, now()).run();
-  return json({ id: r.meta.last_row_id, yt_id: id });
+  const db = c.env.DB;
+  const had = await db.prepare('SELECT id FROM videos WHERE user_id=? AND yt_id=?').bind(c.user.id, id).first();
+  if (had) return json({ id: had.id, yt_id: id, existed: true });
+  let title = str(c.body.title, 200), author = str(c.body.author, 120);
+  if (!title || !author) { const m = await ytMeta(id); title = title || str(m.title, 200); author = author || str(m.author, 120); }
+  const r = await db.prepare('INSERT INTO videos (user_id,yt_id,title,author,created_at) VALUES (?,?,?,?,?)').bind(c.user.id, id, title || 'YouTube video', author || '', now()).run();
+  return json({ id: r.meta.last_row_id, yt_id: id, title: title || 'YouTube video', author: author || '' });
+});
+on('PATCH', '/videos/:id', async (c) => {
+  const v = await c.env.DB.prepare('SELECT * FROM videos WHERE id=? AND user_id=?').bind(c.p.id, c.user.id).first();
+  if (!v) return err('not_found', 404);
+  const title = 'title' in c.body ? str(c.body.title, 200) || v.title : v.title, author = 'author' in c.body ? str(c.body.author, 120) : v.author || '';
+  await c.env.DB.prepare('UPDATE videos SET title=?, author=? WHERE id=?').bind(title, author, v.id).run();
+  return json({ ok: true });
 });
 on('DELETE', '/videos/:id', async (c) => {
   const v = await c.env.DB.prepare('SELECT id FROM videos WHERE id=? AND user_id=?').bind(c.p.id, c.user.id).first();
@@ -410,8 +434,8 @@ on('POST', '/notes', async (c) => {
     videoId = int(b.video_id);
     ts = Math.max(0, int(b.ts) || 0);
   }
-  const r = await db.prepare('INSERT INTO notes (user_id,kind,text,book_id,video_id,page,ts,public,created_at) VALUES (?,?,?,?,?,?,?,?,?)')
-    .bind(uid, kind, text, bookId, videoId, str(b.page, 20), ts, b.public ? 1 : 0, now()).run();
+  const r = await db.prepare('INSERT INTO notes (user_id,kind,text,book_id,video_id,page,ts,public,author,font,tpl,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+    .bind(uid, kind, text, bookId, videoId, str(b.page, 20), ts, b.public ? 1 : 0, str(b.author, 120), pick(FONTS, b.font), pick(TPLS, b.tpl), now()).run();
   const id = r.meta.last_row_id;
   const tags = normTags(b.tags, text);
   if (tags.length) await setTags(db, id, uid, tags);
@@ -423,7 +447,9 @@ on('PATCH', '/notes/:id', async (c) => {
   const pub = 'public' in c.body ? (c.body.public ? 1 : 0) : n.public;
   const text = 'text' in c.body ? str(c.body.text, 3500) || n.text : n.text;
   const kind = KINDS.includes(c.body.kind) ? c.body.kind : n.kind;
-  await c.env.DB.prepare('UPDATE notes SET public=?,text=?,kind=? WHERE id=?').bind(pub, text, kind, n.id).run();
+  const author = 'author' in c.body ? str(c.body.author, 120) : n.author || '';
+  const font = 'font' in c.body ? pick(FONTS, c.body.font) : n.font || '', tpl = 'tpl' in c.body ? pick(TPLS, c.body.tpl) : n.tpl || '';
+  await c.env.DB.prepare('UPDATE notes SET public=?,text=?,kind=?,author=?,font=?,tpl=? WHERE id=?').bind(pub, text, kind, author, font, tpl, n.id).run();
   if ('tags' in c.body) await setTags(c.env.DB, n.id, c.user.id, normTags(c.body.tags, text));
   return json({ ok: true });
 });
@@ -474,6 +500,7 @@ on('POST', '/notes/:id/send', async (c) => {
   if (!n.consent && !ownNote) return err('no_consent', 409);
   if (n.sent_at && !c.body.again) return err('already_sent', 409);
   const body = n.kind === 'q' ? `<blockquote>${escHtml(n.text)}</blockquote>` : `<b>${KIND_UZ[n.kind]}:</b>\n${escHtml(n.text)}`;
+  const by = n.author ? `\n— <i>${escHtml(n.author)}</i>` : '';
   if (!n.text && !n.voice_file) return err('empty');
   let src = '';
   if (n.book_id) src = `📖 <b>${escHtml(n.book_title)}</b>${n.book_author ? ' — ' + escHtml(n.book_author) : ''}${n.page ? ', ' + escHtml(n.page) + '-bet' : ''}`;
@@ -487,7 +514,7 @@ on('POST', '/notes/:id/send', async (c) => {
     const meth = { voice: ['sendVoice', 'voice'], audio: ['sendAudio', 'audio'] }[type] || ['sendDocument', 'document'];
     j = await tg(c.env, meth[0], { chat_id: channelId(c.env), [meth[1]]: fid, caption: cap.slice(0, 1024), parse_mode: 'HTML' });
   } else {
-    const text = [body, src, who, `${tagLine} ${escHtml(channelId(c.env))}`].filter(Boolean).join('\n\n');
+    const text = [body + by, src, who, `${tagLine} ${escHtml(channelId(c.env))}`].filter(Boolean).join('\n\n');
     j = await tg(c.env, 'sendMessage', { chat_id: channelId(c.env), text, parse_mode: 'HTML', link_preview_options: { is_disabled: true } });
   }
   if (!j.ok) return json({ error: 'telegram', detail: j.description || '' }, 502);
