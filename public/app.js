@@ -7,6 +7,9 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const pad = (n) => String(n).padStart(2, '0');
 const localDay = (o = 0) => { const d = new Date(); d.setDate(d.getDate() + o); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
 const addDays = (day, n) => { const d = new Date(day + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const MONTH_UZ = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+const MONTH_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const fmtDay = (d) => { const m = +d.slice(5, 7) - 1, dd = +d.slice(8, 10); return LANG === 'en' ? `${MONTH_EN[m]} ${dd}` : `${dd}-${MONTH_UZ[m]}`; };
 const fmtTs = (s) => { s = Math.floor(s || 0); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ':' + pad(m) : m) + ':' + pad(x); };
 const CHANNEL_URL = 'https://t.me/ilmm_yolida';
 const BOT_URL = 'https://t.me/ilmm_yolidabot';
@@ -121,6 +124,46 @@ const T = {
   weekly: ['🏆 Haftalik eng faollar', '🏆 Most active this week'], weekly_d: ["Oxirgi 7 kun natijasi kanal uchun tayyor post bo'lib chiqadi. Kanalga faqat siz bosganingizda yuboriladi. Faqat roziligi bor a'zolar nomi chiqadi.", "A ready post with the last 7 days' results. It goes to the channel only when you tap send. Only members who consented are named."],
   weekly_show: ["Postni ko'rish", 'Preview the post'], weekly_send: ['Kanalga yuborish', 'Send to channel'], weekly_hidden: ["{0} a'zo roziligi yo'qligi uchun ro'yxatga kirmadi.", '{0} members are left out because they have not consented.'],
   weekly_empty: ["Bu hafta ro'yxatga kiradigan natija yo'q.", 'No results to list this week.'], confirm_weekly: ["Haftalik natija kanalga chiqadi. Yuboraymi?", "This week's results will be posted to the channel. Send it?"],
+  tab_home: ['Asosiy', 'Home'], pg_short: ['bet', 'pages'], hello: ['Assalomu alaykum, {0}', 'Hello, {0}'],
+  goal_today: ['Bugungi maqsad', "Today's goal"], goal_done: ['Bugungi maqsad bajarildi! 🎉', "Today's goal is done! 🎉"], goal_left: ['Yana {0} bet qoldi', '{0} pages to go'],
+  log_pages: ['Betlarni belgilash', 'Log pages'], goal_change: ["Maqsadni o'zgartirish", 'Change goal'], goal_hint: ['Kunlik maqsadingiz: {0} bet', 'Your daily goal: {0} pages'],
+  continue: ['Davom ettirish', 'Continue reading'], all_n: ['Barchasi ({0})', 'All ({0})'], all: ['Barchasi', 'All'],
+  no_reading: ["Hozir o'qiyotgan kitobingiz yo'q. Qo'shing, shu yerda progressi ko'rinadi.", "You aren't reading a book right now. Add one and its progress shows here."],
+  popular_books: ["Jamoada ko'p o'qilayotgan", 'Popular in the community'], readers_n: ['{0} kishi', '{0} readers'], pop_empty: ["A'zolar kitob qo'shganda shu yerda ko'rinadi.", 'Books appear here as members add them.'],
+  new_notes: ['Yangi yozuvlar', 'New notes'], to_feed: ['Lentaga', 'Feed'],
+  start_reading: ["O'qishni boshladim", 'Start reading'], st_want: ["o'qimoqchiman", 'want to read'],
+  sh_reading: ["O'qiyapman", 'Reading'], sh_done: ['Tugatdim', 'Finished'], sh_want: ["O'qimoqchiman", 'Want to read'], pages_n: ['{0} bet', '{0} pages'],
+  want_empty: ["O'qimoqchi bo'lgan kitoblaringizni shu ro'yxatga yig'ing.", 'Collect the books you want to read here.'], done_empty: ["Tugatgan kitoblaringiz shu yerda ko'rinadi.", 'Books you finish show up here.'],
+  add_want: ["O'qimoqchi bo'lgan kitob", 'Book I want to read'],
+  cards: ['Takrorlash', 'Review cards'], cards_none: ["Takrorlash uchun avval iqtibos yoki xulosa yozing.", 'Write a quote or summary first to review it here.'],
+  cards_done: ["Bugungi takrorlash tugadi! 🎉 Keyingilari o'z vaqtida qaytib chiqadi.", "Today's review is done! 🎉 The rest come back when they're due."], cards_again: ['Hammasini yana bir marta', 'Go through all again'],
+  cards_left: ['{0} ta qoldi', '{0} left'], cards_q: ['Bu iqtibos qaysi kitobdan?', 'Which book is this quote from?'], cards_s: ['Bu xulosa qaysi kitob haqida?', 'Which book is this summary about?'],
+  cards_tap: ["Javobni ko'rish uchun bosing", 'Tap to see the answer'], cards_ans: ['Javob', 'Answer'], cards_again1: ["Yana ko'rsat", 'Show again'], cards_ok: ['Esladim', 'I remembered'],
+  cards_hint: ["«Esladim» desangiz, karta 1, 3, 7, 14 kundan keyin qaytadi. Eslay olmaganingiz shu bugun yana chiqadi.", 'Cards you remember come back after 1, 3, 7, 14 days. The ones you missed come back today.'],
+  cards_due: ['{0} ta karta takrorlashni kutyapti', '{0} cards are due'], cards_none_due: ['Bugun takrorlash yo\'q, hammasi o\'z vaqtida', 'Nothing due today'], cards_start: ['Boshlash', 'Start'],
+  ch_edit: ['Chellenjni tahrirlash', 'Edit challenge'], ch_name_l: ['Nomi', 'Name'], ch_winners: ["G'oliblar soni", 'Number of winners'], ch_prize_l: ["Sovg'a", 'Prize'],
+  ch_descr: ['Qoidalar va izoh (ixtiyoriy)', 'Rules and notes (optional)'], ch_descr_ph: ["Masalan: har kuni o'qigan betingizni ilovada belgilang. G'oliblar kanalda e'lon qilinadi.", 'E.g. log your pages in the app every day. Winners are announced in the channel.'],
+  r_day: ['Kunlik', 'Today'], r_week: ['Haftalik', 'This week'], r_month: ['Oylik', 'This month'], rank_empty: ["Bu davrda hali hech kim bet belgilamagan.", 'Nobody has logged pages in this period yet.'],
+  ch_dayn: ['{0}-kun / {1}', 'Day {0} of {1}'], ch_in: ['{0} kundan keyin', 'In {0} days'], ch_today: ['bugun {0}/{1} bet', 'today {0}/{1} pages'],
+  ch_winners_n: ["{0} g'olibga", 'for {0} winners'], ch_joined: ["Qo'shilgansiz", 'Joined'], ch_more: ['Batafsil', 'Details'], ch_past: ['Tugagan chellenjlar', 'Past challenges'],
+  ch_members: ['ishtirokchi', 'members'], ch_finished: ['oxirigacha yetdi', 'finished'], ch_ontrack: ["hamma kunni bajargan", 'on track'], ch_prizes: ["sovg'a", 'prizes'],
+  ch_rules: ['Shartlar', 'Rules'], ch_rule: ["Har kuni kamida {0} bet o'qing va ilovada belgilang. {1} kunning hammasini bajarganlar orasidan eng ko'p bet o'qigan {2} kishi g'olib bo'ladi.", 'Read at least {0} pages every day and log them in the app. Among those who complete all {1} days, the {2} who read the most pages win.'],
+  ch_join_note: ["G'oliblar ismi kanalda e'lon qilinadi.", "Winners' names are announced in the channel."], ch_my: ['Mening natijam', 'My progress'],
+  cal_ok: ['bajarildi', 'done'], cal_part: ['kam', 'partly'], cal_miss: ["o'tkazib yuborildi", 'missed'], ch_noone: ["Hali hech kim qo'shilmagan.", 'Nobody has joined yet.'],
+  ch_results: ['Natijalar', 'Results'], ch_res_early: ["Chellenj hali tugamagan, bu hozirgi holat.", "The challenge hasn't ended yet; this is the current standing."],
+  ch_res_sent: ["Natijalar kanalga yuborilgan", 'Results were posted to the channel'], ch_res_send: ["G'oliblarni kanalda e'lon qilish", 'Announce winners in the channel'],
+  confirm_results: ["Natijalar va g'oliblar ismi kanalga chiqadi. Yuboraymi?", 'The results and winners will be posted to the channel. Send it?'],
+  ch_joined_ok: ["Chellenjga qo'shildingiz! Har kuni betlaringizni belgilang.", 'You joined! Log your pages every day.'], confirm_leave: ['Chellenjdan chiqasizmi?', 'Leave the challenge?'],
+  stats: ['Statistika', 'Statistics'], stats_months: ["Oyma-oy o'qilgan betlar", 'Pages read by month'],
+  settings: ['Sozlamalar', 'Settings'], s_lang: ['Til', 'Language'], s_theme: ['Mavzu', 'Theme'], s_light: ['Kunduzgi', 'Light'], s_dark: ['Tungi', 'Dark'],
+  s_font: ['Shrift', 'Text size'], s_small: ['Kichik', 'Small'], s_mid: ["O'rta", 'Medium'], s_big: ['Katta', 'Large'], s_goal: ['Kunlik maqsad', 'Daily goal'],
+  s_privacy: ['Maxfiylik', 'Privacy'], settings_saved: ['Sozlamalar saqlandi', 'Settings saved'],
+  sp_badge: ['🏁 Yangi chellenj', '🏁 New challenge'], sp_lead: ["Har kuni o'qing va chellenj oxirida kitob sovg'alarini yutib oling!", 'Read every day and win book prizes at the end of the challenge!'],
+  sp_days: ['kun', 'days'], sp_pages: ['bet kuniga', 'pages a day'], sp_start: ['boshlanadi', 'starts'], sp_more: ["Batafsil ma'lumot", 'Learn more'], sp_skip: ['Yopish', 'Close'],
+  ch_promo: ['Ilova ochilganda 5 soniyalik reklama posteri', 'Show a 5-second poster when the app opens'], ch_hidden: ["Qoralama (a'zolarga ko'rinmaydi)", 'Draft (hidden from members)'],
+  ch_draft: ['Qoralama', 'Draft'], ch_poster: ['Poster', 'Poster'], ch_publish: ["A'zolarga ko'rsatish", 'Show to members'], confirm_publish: ["Chellenj barcha a'zolarga ko'rinadi va reklama posteri chiqa boshlaydi. Davom etaymi?", 'The challenge becomes visible to all members and the poster starts showing. Continue?'],
+  tips: ['📣 Kunlik bot xabarlari', '📣 Daily bot messages'], tips_d: ["Tasdiqlangan xabar o'sha kuni har bir a'zoning kunlik eslatmasiga qo'shiladi. Tasdiqlanmaganlari hech kimga yuborilmaydi.", "An approved message is added to every member's daily reminder on that day. Unapproved ones are never sent."],
+  tips_load: ["Xabarlarni ko'rish", 'Show messages'], tips_ok: ['Tasdiqlangan, yuboriladi', 'Approved, will be sent'], tips_add: ["Kun qo'shish", 'Add a day'], tips_none: ["Hali xabar yo'q.", 'No messages yet.'],
   b_streak_30: ['30 kun ketma-ket', '30-day streak'], b_listener: ['Tinglovchi', 'Listener'], b_challenge: ['Chellenj g\'olibi', 'Challenge finisher'],
 };
 const BADGE_ICON = { first_note: '✍️', notes_10: '📝', notes_50: '🖋️', first_book: '📗', books_5: '📚', streak_7: '🔥', streak_30: '🏆', listener: '🎧', challenge: '🎯' };
@@ -129,8 +172,8 @@ const t = (k, ...a) => { const v = T[k] ? T[k][LANG === 'en' ? 1 : 0] : k; retur
 
 // ---------- Holat ----------
 const S = {
-  tab: 'feed', me: null, admin: false, stats: null,
-  feed: { scope: 'following', items: [], more: false, loaded: false },
+  tab: 'home', me: null, admin: false, stats: null, shelf: 'reading', themePref: localStorage.getItem('iy_theme') || 'tg', fontPref: localStorage.getItem('iy_font') || 'm', sheetDay: 'today',
+  feed: { scope: 'following', items: [], more: false, loaded: false, tag: '' },
   lib: null, reads: null, chs: null, users: null, q: '', prof: null, adminInfo: null,
   open: null, cm: {}, vid: null, temp: null, form: {}, readDay: 'today', seg: 'books', nq: '', bookPage: null, sheet: null, weekly: null,
 };
@@ -299,42 +342,80 @@ function startCard() {
   if (!st || localStorage.getItem('iy_gs') === '1') return '';
   const steps = [['book', st.books > 0, 'gs_book'], ['pages', (st.best || 0) > 0, 'gs_pages'], ['note', st.notes > 0, 'gs_note']];
   if (steps.every((x) => x[1])) return '';
-  return `<div class="card warn"><div class="row sp"><h3>${t('gs_title')}</h3><button class="x" data-a="gshide">${t('gs_hide')}</button></div>
+  return `<div class="card hi"><div class="row sp"><h3>${t('gs_title')}</h3><button class="x" data-a="gshide">${t('gs_hide')}</button></div>
   ${steps.map(([k, done, label], i) => `<button class="step${done ? ' done' : ''}" data-a="sheet" data-v="${k}" ${done ? 'disabled' : ''}><b>${done ? '✓' : i + 1}</b>${t(label)}</button>`).join('')}</div>`;
 }
-views.feed = () => {
-  const f = S.feed;
-  return `<h2>${t('tab_feed')}</h2>${startCard()}
-  <div class="seg"><button data-a="scope" data-v="following" aria-pressed="${f.scope === 'following'}">${t('feed_following')}</button><button data-a="scope" data-v="all" aria-pressed="${f.scope === 'all'}">${t('feed_all')}</button></div>
-  ${!f.loaded ? `<div class="card mut">${t('loading')}</div>` : f.items.length ? f.items.map(postCard).join('') + (f.more ? `<button class="g" style="width:100%" data-a="feedmore">${t('more')}</button>` : '') : emptyBox(t('feed_empty'), (f.scope === 'following' ? `<button class="g s" data-a="scope" data-v="all">${t('feed_go_all')}</button>` : '') + `<button class="s" data-a="sheet" data-v="note">${t('first_note_btn')}</button>`)}`;
-};
-
-function readCard() {
-  const st = S.stats || {};
-  const rmap = new Map(((S.reads && S.reads.reads) || []).map((r) => [r.day, r.pages]));
-  const today = localDay();
-  const cells = [];
-  for (let i = 13; i >= 0; i--) { const d = addDays(today, -i); cells.push(`<i class="${rmap.get(d) ? 'on' : ''}" title="${d}: ${rmap.get(d) || 0}"></i>`); }
-  const cur = S.readDay === 'yesterday' ? rmap.get(addDays(today, -1)) : rmap.get(today);
-  return `<div class="card"><div class="row sp"><h3>${t('read_today')}</h3><span class="tag o">🔥 ${t('streak_n', st.streak || 0)}</span></div>
-  <div class="streak">${cells.join('')}</div>
-  <div class="seg" style="margin:10px 0 0"><button data-a="rday" data-v="today" aria-pressed="${S.readDay === 'today'}">${t('today')}</button><button data-a="rday" data-v="yesterday" aria-pressed="${S.readDay === 'yesterday'}">${t('yesterday')}</button></div>
-  <div class="row" style="margin-top:4px"><input id="pg" inputmode="numeric" placeholder="${t('pages_q')}" value="${cur || ''}" class="grow" style="margin:0"><button data-a="readlog">${cur ? t('update') : t('log')}</button></div>
-  ${rmap.get(today) ? `<div class="mut" style="margin-top:6px">${t('read_n', rmap.get(today))}</div>` : ''}</div>`;
+const cover = (b, cls = '') => b.cover ? `<img class="cov ${cls}" src="${esc(b.cover)}" alt="">` : `<div class="cov ${cls}" style="background:${coverBg(b.title)}"><span>${esc(b.title)}</span></div>`;
+function coverBg(title) {
+  const P = [['#7a2e1d', '#c4622d'], ['#173b6c', '#3f74b8'], ['#24443a', '#5c8b6e'], ['#4b2a5e', '#8a5aa8'], ['#5e4a1a', '#b48a2a'], ['#2a2a2a', '#6b6b6b']];
+  let h = 0; for (const ch of String(title || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const [a, b] = P[h % P.length]; return `linear-gradient(160deg,${a},${b})`;
+}
+function ring(v, g) {
+  const r = 40, c = 2 * Math.PI * r, p = g ? Math.min(1, v / g) : 0;
+  return `<div class="ring" id="goal"><svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="${r}" fill="none" stroke="var(--ln)" stroke-width="10"/><circle cx="48" cy="48" r="${r}" fill="none" stroke="var(--ac)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(c * p).toFixed(1)} ${c.toFixed(1)}"/></svg><div><b>${v}</b><small>/ ${g} ${t('pg_short')}</small></div></div>`;
+}
+const chState = (c, today) => today < c.start ? 'soon' : today > c.end_day ? 'over' : 'live';
+const dayNo = (c, today) => Math.round((Date.parse(today) - Date.parse(c.start)) / 864e5) + 1;
+function chMini(c) {
+  const today = localDay(), stt = chState(c, today);
+  const line = stt === 'live' ? t('ch_dayn', dayNo(c, today), c.days) : stt === 'soon' ? t('ch_in', Math.round((Date.parse(c.start) - Date.parse(today)) / 864e5)) : t('ch_over');
+  return `<button class="card chm" data-a="chopen" data-id="${c.id}"><div class="row sp"><b>🏁 ${esc(c.title)}</b><span class="tag ${stt === 'live' ? 'o' : ''}">${line}</span></div>
+  ${c.joined && stt === 'live' ? `<div class="bar"><i style="width:${Math.min(100, (c.today_pages / c.pages) * 100)}%"></i></div><div class="mut">${t('ch_today', c.today_pages, c.pages)} · ${t('ch_prog', c.done, c.days)}</div>`
+    : `<div class="mut">${t('ch_meta', c.days, c.pages)}${c.prize ? ' · 🎁 ' + esc(c.prize) : ''}</div>`}</button>`;
 }
 
+views.home = () => {
+  const st = S.stats || {}, me = S.me || {}, goal = me.goal_pages || 20, tp = st.today_pages || 0;
+  const L = S.lib, reading = L ? L.books.filter((b) => b.status === 'reading') : [];
+  const cur = reading[0];
+  const left = Math.max(0, goal - tp);
+  const chs = S.chs ? S.chs.challenges.filter((c) => chState(c, localDay()) !== 'over') : [];
+  const B = S.buddy;
+  const pop = S.popular ? S.popular.books : null;
+  const hf = S.homeFeed;
+  return `<h2>${t('hello', esc((me.name || '').split(' ')[0]))}</h2>${startCard()}
+  <div class="card row goalc">${ring(tp, goal)}<div class="grow"><h3>${t('goal_today')}</h3><div class="mut">${tp >= goal ? t('goal_done') : t('goal_left', left)}</div>
+  <div class="streakline">🔥 <b>${t('streak_n', st.streak || 0)}</b> <span class="mut">${t('st_streak')}</span></div>
+  <div class="row" style="margin-top:8px"><button class="s" data-a="sheet" data-v="pages">${tp ? t('update') : t('log_pages')}</button><button class="g s" data-a="tab" data-v="set">${t('goal_change')}</button></div></div></div>
+  <div class="sh"><h3>${t('continue')}</h3>${reading.length > 1 ? `<button class="link" data-a="shelfgo" data-v="reading">${t('all_n', reading.length)} →</button>` : ''}</div>
+  ${cur ? `<div class="card"><div class="book">${cover(cur)}<div class="grow"><button class="link title" data-a="mybook" data-id="${cur.id}">${esc(cur.title)}</button><div class="mut">${esc(cur.author)}</div>
+    ${progHtml(cur)}<div class="row" style="margin-top:8px"><button class="g s" data-a="popen" data-id="${cur.id}">${t('prog_btn')}</button><button class="g s" data-a="notefor" data-key="b${cur.id}">✍️ ${t('write')}</button></div></div></div></div>`
+    : L ? emptyBox(t('no_reading'), `<button class="s" data-a="sheet" data-v="book">${t('add_book')}</button>`) : `<div class="card mut">${t('loading')}</div>`}
+  ${chs.length ? `<div class="sh"><h3>${t('challenges')}</h3><button class="link" data-a="tab" data-v="ch">${t('all')} →</button></div>${chs.slice(0, 2).map(chMini).join('')}` : ''}
+  ${B && (B.active || B.incoming.length) ? buddyCard() : ''}
+  <div class="sh"><h3>${t('popular_books')}</h3></div>
+  ${pop ? pop.length ? `<div class="hs" id="pop">${pop.map((b) => `<button class="hcard" data-a="book" data-id="${b.id}">${cover(b, 'lg')}<b>${esc(b.title)}</b><span class="mut">👥 ${t('readers_n', b.readers)}</span></button>`).join('')}</div>` : `<div class="card mut">${t('pop_empty')}</div>` : `<div class="card mut">${t('loading')}</div>`}
+  <div class="sh"><h3>${t('new_notes')}</h3><button class="link" data-a="tab" data-v="feed">${t('to_feed')} →</button></div>
+  ${hf ? hf.length ? hf.map(postCard).join('') : emptyBox(t('feed_empty'), `<button class="s" data-a="sheet" data-v="note">${t('first_note_btn')}</button>`) : `<div class="card mut">${t('loading')}</div>`}`;
+};
+
+views.feed = () => {
+  const f = S.feed, tags = S.tags ? S.tags.popular : [];
+  return `<h2>${t('tab_feed')}</h2>
+  <div class="seg"><button data-a="scope" data-v="following" aria-pressed="${f.scope === 'following'}">${t('feed_following')}</button><button data-a="scope" data-v="all" aria-pressed="${f.scope === 'all'}">${t('feed_all')}</button></div>
+  ${tags.length ? `<div class="hs chips" id="fchips"><button class="chip" data-a="ftag" data-v="" aria-pressed="${!f.tag}">${t('all')}</button>${tags.map((x) => `<button class="chip" data-a="ftag" data-v="${esc(x.tag)}" aria-pressed="${f.tag === x.tag}">#${esc(x.tag)}</button>`).join('')}</div>` : ''}
+  ${!f.loaded ? `<div class="card mut">${t('loading')}</div>` : f.items.length ? f.items.map(postCard).join('') + (f.more ? `<button class="g" style="width:100%" data-a="feedmore">${t('more')}</button>` : '')
+    : emptyBox(f.tag ? t('tag_empty') : t('feed_empty'), (f.scope === 'following' ? `<button class="g s" data-a="scope" data-v="all">${t('feed_go_all')}</button>` : '') + `<button class="s" data-a="sheet" data-v="note">${t('first_note_btn')}</button>`)}`;
+};
+
+function statusBtn(b) {
+  if (b.status === 'want') return `<button class="s" data-a="bstatus" data-id="${b.id}" data-v="reading">📖 ${t('start_reading')}</button>`;
+  if (b.status === 'reading') return `<button class="g s" data-a="bstatus" data-id="${b.id}" data-v="done">✓ ${t('finished')}</button>`;
+  return `<button class="g s" data-a="bstatus" data-id="${b.id}" data-v="reading">${t('reread')}</button>`;
+}
+const stName = (s) => s === 'done' ? t('st_done') : s === 'want' ? t('st_want') : t('st_reading');
 function bookCard(b) {
   const L = S.lib;
   const ns = L.notes.filter((n) => n.book && n.book.id === b.id);
-  return `<div class="card"><div class="book">${b.cover ? `<img class="cov" src="${esc(b.cover)}" alt="">` : `<div class="cov">${esc(b.title[0] || '?')}</div>`}
-    <div class="grow"><div class="row sp"><h3><button class="link title" data-a="book" data-id="${b.id}">${esc(b.title)}</button></h3><span class="tag">${b.status === 'done' ? t('st_done') : t('st_reading')}</span></div><div class="mut">${esc(b.author)}</div>
+  return `<div class="card"><div class="book">${cover(b)}
+    <div class="grow"><div class="row sp"><h3><button class="link title" data-a="book" data-id="${b.id}">${esc(b.title)}</button></h3><span class="tag">${stName(b.status)}</span></div><div class="mut">${esc(b.author)}</div>
     ${b.status === 'done' ? '' : progHtml(b)}
     ${b.peers ? `<button class="link s" data-a="book" data-id="${b.id}">${t('peers', b.peers)}</button>` : ''}</div></div>
     <div class="row" style="margin-top:10px"><button class="s" data-a="fopen" data-key="b${b.id}">✍️ ${t('write')}</button>
     ${b.status === 'done' ? '' : `<button class="g s" data-a="popen" data-id="${b.id}">${t('prog_btn')}</button>`}
     <button class="g s" data-a="ropen" data-key="b${b.id}">${t('voice_btn')}</button>${attachBtn('b' + b.id)}
-    <button class="g s" data-a="bstatus" data-id="${b.id}" data-v="${b.status === 'done' ? 'reading' : 'done'}">${b.status === 'done' ? t('reread') : t('finished')}</button>
-    <button class="g s" data-a="bdel" data-id="${b.id}">${t('del')}</button></div>
+    ${statusBtn(b)}<button class="g s" data-a="bdel" data-id="${b.id}">${t('del')}</button></div>
     ${S.open === 'b' + b.id ? noteForm('b' + b.id, 'book') : ''}${S.open === 'rb' + b.id ? recPanel('b' + b.id) : ''}${ns.map(myNote).join('')}</div>`;
 }
 // O'z yozuvlarim bo'yicha qidiruv (hammasi allaqachon yuklangan, shu yerda filtrlaymiz)
@@ -343,11 +424,36 @@ function searchHits() {
   return S.lib.notes.filter((n) => [n.text, n.book && n.book.title, n.book && n.book.author, n.video && n.video.title, (n.tags || []).join(' ')]
     .some((x) => x && String(x).toLocaleLowerCase().includes(q)));
 }
-const isVideo = () => S.tab === 'mine' && S.seg === 'video' && !S.tagPage && !S.bookPage && !S.nq;
+const isVideo = () => S.tab === 'mine' && S.seg === 'video' && !S.tagPage && !S.bookPage && !S.nq && !S.myBook && !S.cards;
+// --- Takrorlash kartalari (o'z iqtibos va xulosalaridan) ---
+function cardStore() { try { return JSON.parse(localStorage.getItem('iy_cards') || '{}'); } catch { return {}; } }
+function cardPool() { return S.lib ? S.lib.notes.filter((n) => n.text && (n.kind === 'q' || n.kind === 's') && (n.book || n.video)) : []; }
+function dueCards() { const st = cardStore(), nowMs = Date.now(); return cardPool().filter((n) => !st[n.id] || st[n.id].due <= nowMs); }
+function cardsView() {
+  const all = cardPool();
+  const back = `<button class="g s" data-a="cardsback" style="margin-bottom:10px">${t('back')}</button>`;
+  if (!all.length) return back + `<h2>${t('cards')}</h2>` + emptyBox(t('cards_none'), `<button class="s" data-a="cardsback">${t('back')}</button>`);
+  const due = dueCards();
+  if (!S.cardQ) S.cardQ = due.map((n) => n.id);
+  const id = S.cardQ[0], n = all.find((x) => x.id === id);
+  if (!n) return back + `<h2>${t('cards')}</h2>` + emptyBox(t('cards_done'), `<button class="s" data-a="cardsall">${t('cards_again')}</button>`);
+  const src = n.book ? '📖 ' + esc(n.book.title) + (n.page ? ' · ' + t('page', esc(n.page)) : '') : '🎧 ' + esc(n.video.title) + ' · ' + fmtTs(n.ts);
+  return back + `<div class="row sp"><h2>${t('cards')}</h2><span class="mut">${t('cards_left', S.cardQ.length)}</span></div>
+  <button class="flip${S.flipped ? ' on' : ''}" id="flip" data-a="flip"><span class="fl"><span class="fc"><small>${n.kind === 'q' ? t('cards_q') : t('cards_s')}</small><q>${esc(n.text.slice(0, 400))}</q><small>${t('cards_tap')}</small></span>
+  <span class="fc bk"><small>${t('cards_ans')}</small><b>${src}</b>${n.book && n.book.author ? `<span class="mut">${esc(n.book.author)}</span>` : ''}</span></span></button>
+  <div class="row" style="margin-top:12px"><button class="g grow" data-a="cardnext" data-v="0">${t('cards_again1')}</button><button class="grow" data-a="cardnext" data-v="1">${t('cards_ok')} ✓</button></div>
+  <p class="mut">${t('cards_hint')}</p>`;
+}
 views.mine = () => {
   const L = S.lib;
   const head = `<h2>${t('tab_mine')}</h2>`;
-  if (!L) return head + readCard() + `<div class="card mut">${t('loading')}</div>`;
+  if (!L) return head + `<div class="card mut">${t('loading')}</div>`;
+  if (S.cards) return cardsView();
+  if (S.myBook) {
+    const b = L.books.find((x) => x.id === S.myBook);
+    if (b) return `<button class="g s" data-a="mybookback" style="margin-bottom:10px">${t('back')}</button>${bookCard(b)}`;
+    S.myBook = null;
+  }
   const search = `<input id="nq" type="search" placeholder="${t('search_ph')}" value="${esc(S.nq)}" style="margin:0 0 12px">`;
   if (S.nq) {
     const hits = searchHits();
@@ -355,12 +461,20 @@ views.mine = () => {
   }
   const seg = `<div class="seg"><button data-a="seg" data-v="books" aria-pressed="${S.seg === 'books'}">${t('seg_books')}</button><button data-a="seg" data-v="video" aria-pressed="${S.seg === 'video'}">${t('seg_video')}</button></div>`;
   const pv = L.pending_voice;
-  const pvCard = pv ? `<div class="card warn">🎙 ${t('pending_voice', fmtTs(pv.sec))} <button class="g s" data-a="vdiscard">${t('discard')}</button></div>` : '';
+  const pvCard = pv ? `<div class="card hi">🎙 ${t('pending_voice', fmtTs(pv.sec))} <button class="g s" data-a="vdiscard">${t('discard')}</button></div>` : '';
   if (S.seg === 'video') return head + search + seg + pvCard + watchView();
-  const books = L.books.map(bookCard).join('');
-  return head + search + seg + pvCard + readCard() + buddyCard() + topicsCard()
-    + `<button class="g" style="width:100%;margin-bottom:12px" data-a="sheet" data-v="book">${t('sh_book')}</button>`
-    + (books || emptyBox(t('no_books'), `<button class="s" data-a="sheet" data-v="book">${t('add_book')}</button>`));
+  const lists = [['reading', t('sh_reading')], ['done', t('sh_done')], ['want', t('sh_want')]];
+  const list = L.books.filter((b) => b.status === S.shelf);
+  const tile = (b) => `<button class="tile" data-a="mybook" data-id="${b.id}">${cover(b, 'lg')}<b>${esc(b.title)}</b>
+    ${b.status === 'reading' ? (b.total_pages ? `<span class="bar"><i style="width:${pct(b)}%"></i></span><span class="mut">${pct(b)}%</span>` : `<span class="mut">${b.cur_page ? t('prog_nototal', b.cur_page) : t('st_reading')}</span>`)
+      : b.status === 'done' ? `<span class="mut">✓ ${t('st_done')}</span>` : `<span class="mut">${b.total_pages ? t('pages_n', b.total_pages) : t('st_want')}</span>`}</button>`;
+  const due = dueCards().length, pool = cardPool().length;
+  return head + search + seg + pvCard
+    + `<div class="seg sub" id="shelf">${lists.map(([k, l]) => `<button data-a="shelf" data-v="${k}" aria-pressed="${S.shelf === k}">${l} <span>${L.books.filter((b) => b.status === k).length}</span></button>`).join('')}</div>`
+    + (list.length ? `<div class="grid">${list.map(tile).join('')}</div>` : emptyBox(S.shelf === 'want' ? t('want_empty') : S.shelf === 'done' ? t('done_empty') : t('no_books'), `<button class="s" data-a="sheet" data-v="${S.shelf === 'want' ? 'want' : 'book'}">${t('add_book')}</button>`))
+    + `<button class="g" style="width:100%;margin:12px 0" data-a="sheet" data-v="${S.shelf === 'want' ? 'want' : 'book'}">${t('sh_book')}</button>`
+    + (pool ? `<div class="card row"><div class="grow"><h3>🧠 ${t('cards')}</h3><div class="mut">${due ? t('cards_due', due) : t('cards_none_due')}</div></div><button class="s" data-a="cards">${t('cards_start')}</button></div>` : '')
+    + topicsCard();
 };
 
 // Kitob sahifasi: shu kitobni kim o'qiyapti
@@ -369,12 +483,13 @@ function bookView() {
   const back = `<button class="g s" data-a="bookback" style="margin-bottom:10px">${t('back')}</button>`;
   if (!D) return back + `<div class="card mut">${t('loading')}</div>`;
   const b = D.book;
-  const readers = D.readers.map((r) => `<div class="row sp" style="padding:8px 0;border-bottom:1px solid var(--ln)"><div class="who grow">${avatar(r.user)}<div class="grow">
+  const bar = (r) => r.total_pages ? Math.min(100, Math.round((r.cur_page / r.total_pages) * 100)) : 0;
+  const readers = D.readers.map((r) => `<div class="lead"><div class="who grow">${avatar(r.user)}<div class="grow">
     <button class="link" data-a="user" data-id="${r.user.id}">${esc(r.user.name)}</button>${S.me && r.user.id === S.me.id ? ` <span class="mut">(${t('you')})</span>` : ''}
-    ${r.status === 'done' ? `<div class="mut">✓ ${t('st_done')}</div>` : r.total_pages ? `<div class="bar" style="margin:4px 0"><i style="width:${Math.min(100, Math.round((r.cur_page / r.total_pages) * 100))}%"></i></div><div class="mut">${t('prog', r.cur_page, r.total_pages, Math.min(100, Math.round((r.cur_page / r.total_pages) * 100)))}</div>` : `<div class="mut">${t('st_reading')}</div>`}</div></div></div>`).join('');
-  return back + `<div class="card"><div class="book">${b.cover ? `<img class="cov" src="${esc(b.cover)}" alt="">` : `<div class="cov">${esc(b.title[0] || '?')}</div>`}
-  <div class="grow"><h3>${esc(b.title)}</h3><div class="mut">${esc(b.author)}</div>
-  <div class="row" style="margin-top:10px">${D.my_book_id ? `<button class="g s" data-a="bookmine" data-id="${D.my_book_id}">${t('open_mine')}</button>` : `<button class="s" data-a="metoo">${t('me_too')}</button>`}</div></div></div></div>
+    ${r.status === 'done' ? `<div class="mut">✓ ${t('st_done')}</div>` : r.status === 'want' ? `<div class="mut">${t('st_want')}</div>` : r.total_pages ? `<div class="bar" style="margin:4px 0"><i style="width:${bar(r)}%"></i></div><div class="mut">${t('prog', r.cur_page, r.total_pages, bar(r))}</div>` : `<div class="mut">${t('st_reading')}</div>`}</div></div></div>`).join('');
+  return back + `<div class="card"><div class="book">${cover(b, 'big')}
+  <div class="grow"><h2 style="margin:0">${esc(b.title)}</h2><div class="mut">${esc(b.author)}</div>
+  <div class="row" style="margin-top:10px">${D.my_book_id ? `<button class="g s" data-a="bookmine" data-id="${D.my_book_id}">${t('open_mine')}</button>` : `<button class="s" data-a="metoo">${t('me_too')}</button><button class="g s" data-a="metoo" data-v="want">${t('sh_want')}</button>`}</div></div></div></div>
   <div class="card"><h3>👥 ${t('readers')}</h3>${D.readers.length > 1 || (D.readers.length === 1 && D.readers[0].user.id !== (S.me && S.me.id)) ? readers : `<p class="mut">${t('readers_none')}</p>${readers}`}</div>
   <h3>${t('book_notes')}</h3>${D.notes.length ? D.notes.map(postCard).join('') : emptyBox(t('book_notes_none'))}`;
 }
@@ -429,41 +544,98 @@ function seek(sec) { if (player && player.seekTo) { player.seekTo(sec, true); tg
 const nowTs = () => { try { return Math.floor(player.getCurrentTime() || 0); } catch { return 0; } };
 
 // --- Chellenjlar ---
+function chForm(c) {
+  const v = (k, d = '') => esc(c ? c[k] ?? d : d);
+  const id = c ? c.id : '';
+  return `<div class="card hi"><h3>${c ? t('ch_edit') : t('new_ch')}</h3><div class="mut">${t('admin_only')}</div>
+  <label class="fl2">${t('ch_name_l')}<input id="cT${id}" maxlength="120" placeholder="${t('ch_name')}" value="${v('title')}"></label>
+  <label class="fl2">${t('ch_book')}<input id="cB${id}" maxlength="200" value="${v('book')}"></label>
+  <div class="row"><label class="fl2 grow">${t('ch_days')}<input id="cD${id}" inputmode="numeric" value="${v('days', '30')}"></label><label class="fl2 grow">${t('ch_pages')}<input id="cP${id}" inputmode="numeric" value="${v('pages', '20')}"></label></div>
+  <div class="row"><label class="fl2 grow">${t('ch_start')}<input type="date" id="cS${id}" value="${v('start', localDay(1))}"></label><label class="fl2 grow">${t('ch_winners')}<input id="cW${id}" inputmode="numeric" value="${v('winners', '3')}"></label></div>
+  <label class="fl2">${t('ch_prize_l')}<input id="cZ${id}" maxlength="300" placeholder="${t('ch_prize')}" value="${v('prize')}"></label>
+  <label class="fl2">${t('ch_descr')}<textarea id="cR${id}" maxlength="1000" placeholder="${t('ch_descr_ph')}">${v('descr')}</textarea></label>
+  <label class="ck"><input type="checkbox" id="cO${id}" ${c && c.promo ? 'checked' : ''}> ${t('ch_promo')}</label>
+  <label class="ck"><input type="checkbox" id="cH${id}" ${c ? (c.hidden ? 'checked' : '') : ''}> ${t('ch_hidden')}</label>
+  <div class="row" style="margin-top:10px"><button data-a="${c ? 'csave' : 'cadd'}" data-id="${id}">${c ? t('save') : t('announce_create')}</button><button class="g" data-a="${c ? 'ceditx' : 'cformx'}">${t('cancel')}</button></div></div>`;
+}
+function rankCard() {
+  const R = S.rank || { p: 'w' };
+  return `<div class="card" id="rank"><h3>🏆 ${t('rating')}</h3>
+  <div class="seg sub" style="margin-top:8px">${[['d', t('r_day')], ['w', t('r_week')], ['m', t('r_month')]].map(([k, l]) => `<button data-a="rankp" data-v="${k}" aria-pressed="${R.p === k}">${l}</button>`).join('')}</div>
+  ${!R.data ? `<div class="mut">${t('loading')}</div>` : R.data.top.length ? R.data.top.map((x, i) => `<div class="lead${S.me && x.user.id === S.me.id ? ' me' : ''}"><span class="n">${['🥇', '🥈', '🥉'][i] || i + 1}</span>${avatar(x.user)}<button class="link grow" data-a="user" data-id="${x.user.id}">${esc(x.user.name)}</button><b>${t('pages_n', x.pages)}</b></div>`).join('')
+    + (R.data.me.rank && R.data.me.rank > 10 ? `<div class="lead me"><span class="n">${R.data.me.rank}</span><span class="grow">${t('you')}</span><b>${t('pages_n', R.data.me.pages)}</b></div>` : '') : `<p class="mut">${t('rank_empty')}</p>`}</div>`;
+}
 views.ch = () => {
+  if (S.chOpen) return chDetail();
   const today = localDay();
-  const st = S.stats || {};
   const list = S.chs ? S.chs.challenges : null;
-  const adminForm = S.admin ? `<div class="card warn"><h3>${t('new_ch')}</h3><div class="mut">${t('admin_only')}</div>
-  <input id="cT" maxlength="120" placeholder="${t('ch_name')}"><input id="cB" maxlength="200" placeholder="${t('ch_book')}">
-  <div class="row"><input id="cD" inputmode="numeric" placeholder="${t('ch_days')}" class="grow"><input id="cP" inputmode="numeric" placeholder="${t('ch_pages')}" class="grow"></div>
-  <input id="cZ" maxlength="300" placeholder="${t('ch_prize')}"><label class="mut" style="display:block;margin-top:8px">${t('ch_start')}<input type="date" id="cS" value="${today}"></label>
-  <button style="margin-top:10px" data-a="cadd">${t('announce_create')}</button></div>` : '';
-  const cards = list ? list.map((c) => {
-    const status = today < c.start ? t('ch_soon') : today > c.end_day ? t('ch_over') : t('ch_live');
-    const open = S.open === 'lb' + c.id;
-    return `<div class="card"><div class="row sp"><h3>${esc(c.title)}</h3><span class="tag o">${status}</span></div>
-    <div class="mut">${c.book ? '📖 ' + esc(c.book) + ' · ' : ''}${t('ch_meta', c.days, c.pages)} · ${c.start} – ${c.end_day} · ${t('members_n', c.members)}</div>
-    ${c.prize ? `<div style="margin-top:6px"><span class="tag o">🎁 ${t('prize')}</span> ${esc(c.prize)}</div>` : ''}
-    ${c.joined ? `<div class="bar"><i style="width:${Math.min(100, (c.done / c.days) * 100)}%"></i></div><div class="mut">${t('ch_prog', c.done, c.days)} · ${t('ch_hint')}</div>` : ''}
-    <div class="row" style="margin-top:8px">${c.joined ? `<button class="g s" data-a="cleave" data-id="${c.id}">${t('leave')}</button>` : today <= c.end_day ? `<button data-a="cjoin" data-id="${c.id}">${t('join')}</button>` : ''}
-    <button class="g s" data-a="lb" data-id="${c.id}">${t('rating')}</button>
-    ${S.admin ? `<button class="g s" data-a="cann" data-id="${c.id}">${t('announce')}</button><button class="g s" data-a="cdel" data-id="${c.id}">${t('del')}</button>` : ''}</div>
-    ${open ? `<div style="margin-top:8px">${c.top.length ? c.top.map((x, i) => `<div class="lead"><span>${i + 1}. ${esc(x.name)}</span><b>${x.done}/${c.days}</b></div>`).join('') : `<div class="mut">—</div>`}</div>` : ''}</div>`;
-  }).join('') || `<div class="card mut">${t('no_ch')}</div>` : `<div class="card mut">${t('loading')}</div>`;
-  const goal = (title, n, g) => `<div class="card"><div class="row sp"><h3>${title}</h3><span class="mut">${Math.min(n, g)} / ${g}</span></div><div class="bar"><i style="width:${Math.min(100, (n / g) * 100)}%"></i></div></div>`;
-  return `<h2>${t('challenges')}</h2>${adminForm}${cards}<h2 style="margin-top:20px">${t('goals')}</h2>
-  ${goal(t('g_streak'), st.streak || 0, 30)}${goal(t('g_month'), st.books_month || 0, 4)}`;
+  const card = (c) => {
+    const stt = chState(c, today);
+    const badge = stt === 'live' ? t('ch_dayn', dayNo(c, today), c.days) : stt === 'soon' ? t('ch_in', Math.round((Date.parse(c.start) - Date.parse(today)) / 864e5)) : t('ch_over');
+    return `<div class="card"><div class="row sp"><h3><button class="link title" data-a="chopen" data-id="${c.id}">${esc(c.title)}</button></h3><span class="row">${c.hidden ? `<span class="tag" style="background:var(--mut)">${t('ch_draft')}</span>` : ''}<span class="tag ${stt === 'live' ? 'o' : ''}">${badge}</span></span></div>
+    <div class="mut">${c.book ? '📖 ' + esc(c.book) + ' · ' : ''}${t('ch_meta', c.days, c.pages)} · ${t('members_n', c.members)}</div>
+    ${c.prize ? `<div class="prize">🎁 ${esc(c.prize)} <span class="mut">· ${t('ch_winners_n', c.winners)}</span></div>` : ''}
+    ${c.joined && stt !== 'soon' ? `<div class="bar"><i style="width:${Math.min(100, (c.done / c.days) * 100)}%"></i></div><div class="mut">${t('ch_prog', c.done, c.days)}${stt === 'live' ? ' · ' + t('ch_today', c.today_pages, c.pages) : ''}</div>` : ''}
+    <div class="row" style="margin-top:10px">${c.joined ? (stt === 'live' ? `<button class="s" data-a="sheet" data-v="pages">${t('log_pages')}</button>` : `<span class="tag o">✓ ${t('ch_joined')}</span>`) : stt !== 'over' ? `<button class="s" data-a="cjoin" data-id="${c.id}">${t('join')}</button>` : ''}
+    <button class="g s" data-a="chopen" data-id="${c.id}">${t('ch_more')}</button></div></div>`;
+  };
+  const live = list ? list.filter((c) => chState(c, today) !== 'over') : [], over = list ? list.filter((c) => chState(c, today) === 'over') : [];
+  return `<h2>${t('challenges')}</h2>
+  ${S.admin ? (S.chForm ? chForm(null) : `<button class="g" style="width:100%;margin-bottom:12px" data-a="cform">➕ ${t('new_ch')}</button>`) : ''}
+  ${!list ? `<div class="card mut">${t('loading')}</div>` : live.length ? live.map(card).join('') : emptyBox(t('no_ch_user'))}
+  ${rankCard()}
+  ${over.length ? `<div class="sh"><h3>${t('ch_past')}</h3></div>${over.map(card).join('')}` : ''}`;
 };
+function chDetail() {
+  const P = S.chOpen, D = P.data, today = localDay();
+  const back = `<button class="g s" data-a="chback" style="margin-bottom:10px">${t('back')}</button>`;
+  if (!D) return back + `<div class="card mut">${t('loading')}</div>`;
+  const c = D.challenge, stt = chState(c, today);
+  if (S.chEdit) return back + chForm(c);
+  const dm = new Map(((D.mine && D.mine.days) || []).map((x) => [x.day, x.pages]));
+  const cal = [];
+  for (let i = 0; i < c.days; i++) {
+    const d = addDays(c.start, i), p = dm.get(d) || 0;
+    const cls = d > today ? 'fut' : p >= c.pages ? 'ok' : p > 0 ? 'part' : d === today ? 'now' : 'miss';
+    cal.push(`<i class="${cls}${d === today ? ' today' : ''}" title="${d}: ${p}">${i + 1}</i>`);
+  }
+  const R = S.chRes;
+  return back + `<div class="card hero"><div class="row sp"><span class="tag ${stt === 'live' ? 'o' : ''}">${stt === 'live' ? t('ch_dayn', dayNo(c, today), c.days) : stt === 'soon' ? t('ch_in', Math.round((Date.parse(c.start) - Date.parse(today)) / 864e5)) : t('ch_over')}</span><span class="mut">${c.start} – ${c.end_day}</span></div>
+  <h2 style="margin:10px 0 4px">${esc(c.title)}</h2><div class="mut">${c.book ? '📖 ' + esc(c.book) + ' · ' : ''}${t('ch_meta', c.days, c.pages)}</div>
+  <div class="kp" style="margin-top:12px"><div><b>${c.members}</b><span>${t('ch_members')}</span></div><div><b>${D.finishers}</b><span>${stt === 'over' ? t('ch_finished') : t('ch_ontrack')}</span></div><div><b>${c.winners}</b><span>${t('ch_prizes')}</span></div></div>
+  ${c.prize ? `<div class="prize">🎁 ${esc(c.prize)}</div>` : ''}</div>
+  <div class="card"><h3>${t('ch_rules')}</h3><p class="txt" style="margin-top:4px">${t('ch_rule', c.pages, c.days, c.winners)}</p>${c.descr ? `<p class="txt">${esc(c.descr)}</p>` : ''}
+  ${!c.joined && stt !== 'over' ? `<button style="margin-top:10px;width:100%" data-a="cjoin" data-id="${c.id}">${t('join')}</button><p class="mut">${t('ch_join_note')}</p>` : ''}</div>
+  ${c.joined ? `<div class="card"><div class="row sp"><h3>${t('ch_my')}</h3>${D.my_rank ? `<span class="tag o">#${D.my_rank}</span>` : ''}</div>
+    <div class="mut">${t('ch_prog', c.done, c.days)} · ${t('pages_n', c.my_pages)}</div>
+    ${stt === 'live' ? `<div class="bar"><i style="width:${Math.min(100, (c.today_pages / c.pages) * 100)}%"></i></div><div class="row sp"><span>${t('ch_today', c.today_pages, c.pages)}</span><button class="s" data-a="sheet" data-v="pages">${t('log_pages')}</button></div>` : ''}
+    <div class="cal">${cal.join('')}</div><div class="mut legend"><i class="ok"></i>${t('cal_ok')} <i class="part"></i>${t('cal_part')} <i class="miss"></i>${t('cal_miss')}</div>
+    ${stt !== 'over' ? `<button class="link mut" data-a="cleave" data-id="${c.id}">${t('leave')}</button>` : ''}</div>` : ''}
+  <div class="card"><h3>${t('rating')}</h3>${D.board.length ? D.board.map((x, i) => `<div class="lead${S.me && x.id === S.me.id ? ' me' : ''}"><span class="n">${['🥇', '🥈', '🥉'][i] || i + 1}</span>${avatar(x.user)}<button class="link grow" data-a="user" data-id="${x.id}">${esc(x.name)}</button><span class="mut">${x.done}/${c.days}</span><b>${t('pages_n', x.pages)}</b></div>`).join('') : `<p class="mut">${t('ch_noone')}</p>`}</div>
+  ${S.admin ? `<div class="card hi"><h3>${t('admin_panel')}</h3><div class="row" style="margin-top:8px">${c.hidden ? `<button class="s" data-a="cpub" data-id="${c.id}">👁 ${t('ch_publish')}</button>` : ''}<button class="g s" data-a="cedit">✏️ ${t('ch_edit')}</button><button class="g s" data-a="cposter">📸 ${t('ch_poster')}</button><button class="g s" data-a="cann" data-id="${c.id}">📣 ${t('announce')}</button><button class="g s" data-a="cres" data-id="${c.id}">🏁 ${t('ch_results')}</button><button class="g s" data-a="cdel" data-id="${c.id}">${t('del')}</button></div>
+    ${R && R.id === c.id ? `<div class="pv">${esc(R.text.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'))}</div>${R.ended ? '' : `<p class="mut">${t('ch_res_early')}</p>`}${R.announced ? `<p class="mut">✓ ${t('ch_res_sent')}</p>` : ''}<button data-a="cressend" data-id="${c.id}">${t('ch_res_send')}</button>` : ''}</div>` : ''}`;
+}
 
 // --- Profil ---
 function badgesHtml(st) {
   return `<div class="badges">${(st.badges || []).map((b) => `<div class="badge ${b.on ? '' : 'off'}"><b>${BADGE_ICON[b.id] || '⭐'}</b>${t('b_' + b.id)}</div>`).join('')}</div>`;
 }
+const MON = { uz: ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'Iyn', 'Iyl', 'Avg', 'Sen', 'Okt', 'Noy', 'Dek'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] };
+function statsHtml() {
+  const D = S.statsData;
+  if (!D) return `<div class="card mut" id="stats">${t('loading')}</div>`;
+  const mx = Math.max(1, ...D.months.map((m) => m.pages));
+  const tmx = Math.max(1, ...D.tags.map((x) => x.k));
+  return `<div id="stats"><div class="sh"><h3>${t('stats')}</h3><span class="mut">${D.year}</span></div>
+  <div class="kp"><div><b>${D.pages}</b><span>${t('r_pages')}</span></div><div><b>${D.books_done}</b><span>${t('r_books')}</span></div><div><b>${D.best}</b><span>${t('r_streak')}</span></div></div>
+  <div class="card" style="margin-top:10px"><h3>${t('stats_months')}</h3><div class="mbars">${D.months.map((m) => `<div><small>${m.pages || ''}</small><i style="height:${Math.max(3, (m.pages / mx) * 100)}%"></i><small>${MON[LANG === 'en' ? 'en' : 'uz'][+m.m.slice(5) - 1]}</small></div>`).join('')}</div></div>
+  ${D.tags.length ? `<div class="card"><h3>${t('r_topics')}</h3>${D.tags.map((x) => `<div class="row" style="margin-top:8px"><button class="chip" data-a="tag" data-v="${esc(x.tag)}">#${esc(x.tag)}</button><div class="bar grow" style="margin:0"><i style="width:${(x.k / tmx) * 100}%"></i></div><span class="mut">${x.k}</span></div>`).join('')}</div>` : ''}</div>`;
+}
 views.me = () => {
   if (S.prof) {
     const P = S.prof, u = P.user, st = P.stats;
     return `<button class="g s" data-a="profback" style="margin-bottom:10px">${t('back')}</button>
-    <div class="card"><div class="who">${avatar(u, true)}<div class="grow"><b style="font-size:18px">${esc(u.name)}</b>${u.username ? `<div class="mut">@${esc(u.username)}</div>` : ''}
+    <div class="card"><div class="who">${avatar(u, true)}<div class="grow"><b style="font-size:1.15em">${esc(u.name)}</b>${u.username ? `<div class="mut">@${esc(u.username)}</div>` : ''}
     <div class="mut">${t('prof_counts', st.public_notes, st.followers, st.following)}</div></div></div>
     ${u.bio ? `<p class="txt">${esc(u.bio)}</p>` : ''}
     <div class="row" style="margin-top:10px"><button class="${P.following ? 'g ' : ''}s" data-a="follow" data-id="${u.id}">${P.following ? t('following') : t('follow')}</button>
@@ -474,28 +646,51 @@ views.me = () => {
   const me = S.me || {}, st = S.stats || {};
   const users = S.users ? S.users.users : null;
   const ai = S.adminInfo;
-  return `<h2>${t('my_profile')}</h2>
-  <div class="card"><div class="who">${avatar(me, true)}<div class="grow"><b style="font-size:18px">${esc(me.name)}</b>${me.username ? `<div class="mut">@${esc(me.username)}</div>` : ''}
-  <div class="mut">${t('prof_counts', st.public_notes || 0, st.followers || 0, st.following || 0)}</div><div class="mut">Telegram ID: ${esc(me.id)}</div></div></div>
-  <div class="row"><input id="bio" maxlength="300" class="grow" placeholder="${t('bio_ph')}" value="${esc(me.bio)}"><button class="g s" style="margin-top:8px" data-a="biosave">${t('save')}</button></div>
-  <label class="ck"><input type="checkbox" id="cons" ${me.consent ? 'checked' : ''}> ${t('consent')}</label></div>
+  return `<div class="card"><div class="who">${avatar(me, true)}<div class="grow"><b style="font-size:1.15em">${esc(me.name)}</b>${me.username ? `<div class="mut">@${esc(me.username)}</div>` : ''}
+  <div class="mut">${t('prof_counts', st.public_notes || 0, st.followers || 0, st.following || 0)}</div></div><button class="ib" data-a="tab" data-v="set" aria-label="${t('settings')}">⚙️</button></div>
+  <div class="row"><input id="bio" maxlength="300" class="grow" placeholder="${t('bio_ph')}" value="${esc(me.bio)}"><button class="g s" style="margin-top:8px" data-a="biosave">${t('save')}</button></div></div>
+  ${statsHtml()}
   <div class="card"><h3>${t('badges')}</h3>${badgesHtml(st)}</div>
-  <div class="card"><h3>🔔 ${t('remind')}</h3>
-  <label class="ck"><input type="checkbox" id="ron" ${me.remind_on ? 'checked' : ''}> ${t('remind_on')}</label>
-  <label class="mut" style="display:block;margin-top:8px">${t('remind_time')}<input type="time" id="rat" step="300" value="${esc(me.remind_at || '21:00')}"></label>
-  <label class="ck"><input type="checkbox" id="rrc" ${me.recall_on ? 'checked' : ''}> ${t('recall_on')}</label>
-  <p class="mut">${t('remind_need_start')}</p><button class="s" data-a="remsave">${t('save')}</button></div>
   <div class="card"><h3>🏅 ${t('report')}</h3><p class="mut" style="margin:4px 0 8px">${t('report_d')}</p>
   <div class="row">${reportYears().map((y) => `<button class="${y === reportYears()[0] ? '' : 'g '}s" data-a="report" data-v="${y}">${t('report_btn', y)}</button>`).join('')}</div></div>
   <div class="card"><h3>${t('members')}</h3><input id="uq" placeholder="${t('search')}" value="${esc(S.q)}">
-  ${users ? users.length ? users.map((u) => `<div class="row sp" style="padding:8px 0;border-bottom:1px solid var(--ln)"><div class="who grow">${avatar(u)}<div class="grow"><button class="link" data-a="user" data-id="${u.id}">${esc(u.name)}</button><div class="mut">${u.bio ? esc(u.bio) : t('prof_counts', u.public_notes, u.followers, '').replace(/ · [^·]*$/, '')}</div></div></div>
+  ${users ? users.length ? users.map((u) => `<div class="lead"><div class="who grow">${avatar(u)}<div class="grow"><button class="link" data-a="user" data-id="${u.id}">${esc(u.name)}</button><div class="mut">${u.bio ? esc(u.bio) : t('prof_counts', u.public_notes, u.followers, '').replace(/ · [^·]*$/, '')}</div></div></div>
   <button class="${u.following ? 'g ' : ''}s" data-a="follow" data-id="${u.id}">${u.following ? t('following') : t('follow')}</button></div>`).join('') : `<div class="mut" style="margin-top:8px">${t('no_members')}</div>` : `<div class="mut">${t('loading')}</div>`}</div>
-  ${S.admin ? `<div class="card warn"><h3>${t('admin_panel')}</h3>
+  ${S.admin ? `<div class="card hi"><h3>${t('admin_panel')}</h3>
   ${ai ? `<div class="mut">${t('bot_status', esc(ai.bot), ai.users)}</div><div style="margin-top:6px">${ai.webhook_url === ai.expected_url ? t('wh_ok') : t('wh_bad', esc(ai.webhook_url || t('wh_none')))}</div>` : `<div class="mut">${t('loading')}</div>`}
   <p class="mut">${t('setup_warn')}</p><button data-a="setup">${t('setup_bot')}</button></div>
-  <div class="card warn"><h3>${t('weekly')}</h3><p class="mut" style="margin:4px 0 8px">${t('weekly_d')}</p>${weeklyHtml()}</div>` : ''}
-  <button class="g" style="width:100%" data-a="how">${t('how')}</button>`;
+  <div class="card hi"><h3>${t('weekly')}</h3><p class="mut" style="margin:4px 0 8px">${t('weekly_d')}</p>${weeklyHtml()}</div>
+  <div class="card hi" id="tips"><h3>${t('tips')}</h3><p class="mut" style="margin:4px 0 8px">${t('tips_d')}</p>${tipsHtml()}</div>` : ''}`;
 };
+const optRow = (label, id, cur, opts, act) => `<div class="srow" id="${id}"><span>${label}</span><div class="opts">${opts.map(([k, l]) => `<button data-a="${act}" data-v="${k}" aria-pressed="${cur === k}">${l}</button>`).join('')}</div></div>`;
+views.set = () => {
+  const me = S.me || {};
+  return `<button class="g s" data-a="tab" data-v="me" style="margin-bottom:10px">${t('back')}</button><h2>${t('settings')}</h2>
+  <div class="set" id="setbox">
+  ${optRow(t('s_lang'), 'o-lang', LANG, [['uz', "O'zbekcha"], ['en', 'English']], 'lang')}
+  ${optRow(t('s_theme'), 'o-theme', S.themePref, [['tg', 'Telegram'], ['light', t('s_light')], ['dark', t('s_dark')]], 'theme')}
+  ${optRow(t('s_font'), 'o-font', S.fontPref, [['s', t('s_small')], ['m', t('s_mid')], ['l', t('s_big')]], 'font')}
+  <div class="srow"><label for="sgoal">${t('s_goal')}</label><div class="row"><input id="sgoal" inputmode="numeric" value="${me.goal_pages || 20}" style="width:80px;margin:0"><span class="mut">${t('pg_short')}</span></div></div>
+  </div>
+  <h3 style="margin-top:16px">🔔 ${t('remind')}</h3><div class="set">
+  <label class="srow ck"><span>${t('remind_on')}</span><input type="checkbox" id="ron" ${me.remind_on ? 'checked' : ''}></label>
+  <div class="srow"><label for="rat">${t('remind_time')}</label><input type="time" id="rat" step="300" value="${esc(me.remind_at || '21:00')}" style="width:auto;margin:0"></div>
+  <label class="srow ck"><span>${t('recall_on')}</span><input type="checkbox" id="rrc" ${me.recall_on ? 'checked' : ''}></label></div>
+  <p class="mut">${t('remind_need_start')}</p>
+  <button style="width:100%" data-a="setsave">${t('save')}</button>
+  <h3 style="margin-top:16px">${t('s_privacy')}</h3><div class="set"><label class="srow ck"><span>${t('consent')}</span><input type="checkbox" id="cons" ${me.consent ? 'checked' : ''}></label></div>
+  <div class="set" style="margin-top:12px"><button class="srow lnk" data-a="how"><span>${t('how')}</span><span>›</span></button></div>
+  <p class="mut center" style="margin-top:14px">Telegram ID: ${esc(me.id)}</p>`;
+};
+function tipsHtml() {
+  const T2 = S.tips;
+  if (!T2) return `<button class="s" data-a="tipsload">${t('tips_load')}</button>`;
+  const row = (x) => `<div class="tip"><div class="row sp"><b>${esc(fmtDay(x.day))}</b>${x.approved ? `<span class="tag o">✓ ${t('tips_ok')}</span>` : `<span class="tag" style="background:var(--mut)">${t('ch_draft')}</span>`}</div>
+    <textarea id="tip-${x.day}" maxlength="1500">${esc(x.text)}</textarea><label class="ck"><input type="checkbox" id="tipa-${x.day}" ${x.approved ? 'checked' : ''}> ${t('tips_ok')}</label>
+    <button class="s" style="margin-top:6px" data-a="tipsave" data-v="${x.day}">${t('save')}</button></div>`;
+  return (T2.tips.length ? T2.tips.map(row).join('') : `<p class="mut">${t('tips_none')}</p>`)
+    + `<div class="row" style="margin-top:10px"><input type="date" id="tipnew" value="${localDay(1)}" class="grow" style="margin:0"><button class="g s" data-a="tipadd">${t('tips_add')}</button></div>`;
+}
 function weeklyHtml() {
   const W = S.weekly;
   if (!W) return `<button class="s" data-a="weeklyshow">${t('weekly_show')}</button>`;
@@ -504,7 +699,6 @@ function weeklyHtml() {
   return `<div class="pv">${esc(plain)}</div>${W.hidden ? `<p class="mut">${t('weekly_hidden', W.hidden)}</p>` : ''}
   ${has ? `<button data-a="weeklysend">${t('weekly_send')}</button>` : `<p class="mut">${t('weekly_empty')}</p>`}`;
 }
-
 function reportYears() {
   const d = new Date(), y = d.getFullYear();
   return d.getMonth() === 0 ? [y - 1, y] : [y];
@@ -517,9 +711,13 @@ function sheetBody(k) {
   if (k === 'menu') return tl(t('sh_title')) + ['pages', 'book', 'note', 'video'].map((x) => `<button class="big g" data-a="sheet" data-v="${x}">${t('sh_' + x)}</button>`).join('');
   if (k === 'pages') {
     const st = S.stats || {};
-    return tl(t('sh_pages')) + `<input id="shp" inputmode="numeric" placeholder="${t('pages_q')}" value="${st.today_pages || ''}"><button class="big" data-a="shpages">${st.today_pages ? t('update') : t('log')}</button>`;
+    const rmap = new Map(((S.reads && S.reads.reads) || []).map((r) => [r.day, r.pages]));
+    const val = S.sheetDay === 'yesterday' ? rmap.get(localDay(-1)) || '' : st.today_pages || '';
+    return tl(t('sh_pages')) + `<div class="seg sub" style="margin-top:10px"><button data-a="shday" data-v="today" aria-pressed="${S.sheetDay !== 'yesterday'}">${t('today')}</button><button data-a="shday" data-v="yesterday" aria-pressed="${S.sheetDay === 'yesterday'}">${t('yesterday')}</button></div>
+    <input id="shp" inputmode="numeric" placeholder="${t('pages_q')}" value="${val}"><div class="mut" style="margin-top:6px">${t('goal_hint', (S.me && S.me.goal_pages) || 20)}</div><button class="big" data-a="shpages">${val ? t('update') : t('log')}</button>`;
   }
-  if (k === 'book') return tl(t('add_book')) + `<input id="bt" maxlength="200" placeholder="${t('book_title')}"><input id="ba" maxlength="200" placeholder="${t('author')}">
+  if (k === 'book' || k === 'want') return tl(k === 'want' ? t('add_want') : t('add_book')) + `<input id="bt" maxlength="200" placeholder="${t('book_title')}"><input id="ba" maxlength="200" placeholder="${t('author')}">
+    <input type="hidden" id="bst" value="${k === 'want' ? 'want' : 'reading'}">
     <input id="btp" inputmode="numeric" placeholder="${t('total_pages')}"><label class="mut" style="display:block;margin-top:8px">${t('cover')}<input type="file" id="bc" accept="image/*"></label>
     <p class="mut" style="margin:8px 0 0">${t('books_visible')}</p><button class="big" data-a="badd">${t('add')}</button>`;
   if (k === 'video') return tl(t('add_yt')) + `<input id="vu" placeholder="https://youtu.be/..."><input id="vt" maxlength="200" placeholder="${t('vid_title')}"><button class="big" data-a="vadd">${t('add')}</button>`;
@@ -546,6 +744,48 @@ function drawSheet() {
 }
 function closeSheet() { S.sheet = null; drawSheet(); }
 
+// --- Chellenj reklamasi: ilova ochilganda 5 soniya ---
+let splashTimer = null;
+function showSplash(c) {
+  // Bir qurilmada 3 soatda ko'pi bilan bir marta chiqadi
+  const last = +localStorage.getItem('iy_sp') || 0;
+  if (!c || $('splash') || Date.now() - last < 3 * 3600e3) return;
+  localStorage.setItem('iy_sp', String(Date.now()));
+  const el = document.createElement('div'); el.id = 'splash';
+  el.innerHTML = `<div class="splash" role="dialog" aria-modal="true" aria-label="${esc(c.title)}"><div class="sp-top"><span class="tag o">${t('sp_badge')}</span><button class="x" data-a="spclose" aria-label="${t('sp_skip')}">✕</button></div>
+  <div class="sp-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><b>🏆</b></div>
+  <h1>${esc(c.title)}</h1><p class="sp-lead">${t('sp_lead')}</p>
+  <div class="sp-facts"><div><b>${c.days}</b><span>${t('sp_days')}</span></div><div><b>${c.pages}+</b><span>${t('sp_pages')}</span></div><div><b>${esc(fmtDay(c.start))}</b><span>${t('sp_start')}</span></div></div>
+  ${c.prize ? `<div class="sp-prize">🎁 ${esc(c.prize)}</div>` : ''}
+  <button class="big" data-a="spmore" data-id="${c.id}">${t('sp_more')}</button><button class="big g" data-a="spclose">${t('sp_skip')}</button>
+  <div class="sp-bar"><i></i></div></div>`;
+  document.body.append(el);
+  splashTimer = setTimeout(closeSplash, 5000);
+}
+function closeSplash() { clearTimeout(splashTimer); const el = $('splash'); if (el) el.remove(); }
+async function makeChPoster(c) {
+  try { await document.fonts.load('800 64px Manrope'); } catch { /* davom etamiz */ }
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d');
+  const g = x.createLinearGradient(0, 0, W * 0.5, H); g.addColorStop(0, '#1d6b46'); g.addColorStop(0.55, '#0f4a32'); g.addColorStop(1, '#06261a');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const cols = ['#d9a93b', '#c4622d', '#3f74b8', '#8a5aa8', '#5c8b6e'];
+  cols.forEach((col, i) => { x.fillStyle = col; x.fillRect(560 + i * 86, 150 + (i % 2) * 40, 70, 380 - (i % 2) * 40); x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(560 + i * 86, 200, 70, 8); });
+  x.fillStyle = '#d9a93b'; x.fillRect(540, 530, 470, 14);
+  if (logoImg && logoImg.complete && logoImg.naturalWidth) x.drawImage(logoImg, 80, 80, 120, 120);
+  x.fillStyle = '#d9a93b'; x.font = '800 34px Manrope, system-ui, sans-serif'; x.fillText(t('sp_badge').replace('🏁 ', '').toUpperCase(), 80, 270);
+  x.fillStyle = '#fff'; let size = 92, lines;
+  do { x.font = `800 ${size}px Manrope, system-ui, sans-serif`; lines = wrapLines(x, c.title, 440); size -= 6; } while (lines.length > 3 && size > 50);
+  size += 6; lines.forEach((l, i) => x.fillText(l, 80, 370 + i * size * 1.08));
+  x.font = '600 46px Manrope, system-ui, sans-serif'; x.fillStyle = '#fff';
+  wrapLines(x, t('sp_lead'), W - 160).slice(0, 3).forEach((l, i) => x.fillText(l, 80, 700 + i * 62));
+  const facts = [[String(c.days), t('sp_days')], [c.pages + '+', t('sp_pages')], [fmtDay(c.start), t('sp_start')]];
+  facts.forEach(([b, s2], i) => { const fx = 80 + i * 320; x.fillStyle = 'rgba(255,255,255,.1)'; x.fillRect(fx, 900, 290, 170); x.fillStyle = '#d9a93b'; x.font = '800 60px Manrope, system-ui, sans-serif'; x.fillText(b, fx + 24, 985); x.fillStyle = '#d3e6da'; x.font = '600 30px Manrope, system-ui, sans-serif'; x.fillText(s2, fx + 24, 1035); });
+  if (c.prize) { x.fillStyle = '#fff'; x.font = '700 40px Manrope, system-ui, sans-serif'; wrapLines(x, '🎁 ' + c.prize, W - 160).slice(0, 2).forEach((l, i) => x.fillText(l, 80, 1150 + i * 52)); }
+  x.fillStyle = '#d9a93b'; x.font = '700 34px Manrope, system-ui, sans-serif'; x.textAlign = 'right'; x.fillText('@ilmm_yolidabot', W - 80, H - 70);
+  return cv.toDataURL('image/jpeg', 0.9);
+}
+
 // --- Birinchi kirish: 3 ta qisqa ekran ---
 function drawIntro() {
   let el = $('intro');
@@ -556,16 +796,26 @@ function drawIntro() {
   <div class="dots">${[0, 1, 2].map((x) => `<i class="${x === i ? 'on' : ''}"></i>`).join('')}</div>
   <button class="big" data-a="inext">${i < 2 ? t('next') : t('start')}</button>${i < 2 ? `<button class="big g" data-a="iskip">${t('skip')}</button>` : ''}</div>`;
 }
-function endIntro() { S.intro = null; localStorage.setItem('iy_intro', '1'); drawIntro(); }
+function endIntro() { S.intro = null; localStorage.setItem('iy_intro', '1'); drawIntro(); if (S.promo) { showSplash(S.promo); S.promo = null; } }
 
 // ---------- Chizish ----------
-const TABS = [['feed', '🏠'], ['mine', '📚'], ['ch', '🎯'], ['me', '👤']];
+const TABS = [['home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'], ['mine', 'M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z'],
+  ['ch', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4a5 5 0 1 0 0 10 5 5 0 0 0 0-10z'], ['feed', 'M4 5h16M4 12h16M4 19h10'], ['me', 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c1-4 4-6 8-6s7 2 8 6']];
+const navOf = (tab) => (tab === 'set' ? 'me' : tab);
 function header() {
-  $('tagline').textContent = t('tagline');
-  const st = S.stats || {};
-  $('stats').innerHTML = `<div><b>${st.streak || 0}</b><span>${t('st_streak')}</span></div><div><b>${st.books_done || 0}</b><span>${t('st_books')}</span></div><div><b>${st.notes || 0}</b><span>${t('st_notes')}</span></div>`;
-  $('lng').innerHTML = [['uz', "O'zb"], ['en', 'Eng']].map(([k, l]) => `<button class="lb" data-a="lang" data-v="${k}" aria-pressed="${LANG === k}">${l}</button>`).join('');
-  $('nav').innerHTML = TABS.map(([k, ic]) => `<button data-a="tab" data-v="${k}" aria-current="${S.tab === k}"><span>${ic}</span>${t('tab_' + k)}</button>`).join('');
+  $('hbtn').innerHTML = `<button class="ib" data-a="hsearch" aria-label="${t('search_ph')}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  <button class="ib" data-a="tab" data-v="set" aria-label="${t('settings')}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>`;
+  const cur = navOf(S.tab);
+  $('nav').innerHTML = TABS.map(([k, d]) => `<button data-a="tab" data-v="${k}" aria-current="${cur === k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${t('tab_' + k)}</button>`).join('');
+}
+// Tungi rejim va shrift (qurilmada saqlanadi)
+function applyTheme() {
+  const pref = S.themePref;
+  const th = pref === 'tg' ? (TG && TG.colorScheme === 'dark' ? 'dark' : (TG ? 'light' : (matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))) : pref;
+  document.documentElement.dataset.theme = th;
+  document.documentElement.dataset.fs = S.fontPref;
+  tgTry(() => TG.setHeaderColor(th === 'dark' ? '#0c1a12' : '#ffffff')); tgTry(() => TG.setBackgroundColor && TG.setBackgroundColor(th === 'dark' ? '#0c1a12' : '#ffffff'));
+  tgTry(() => TG.setBottomBarColor && TG.setBottomBarColor(th === 'dark' ? '#0c1a12' : '#ffffff'));
 }
 function draw() {
   header();
@@ -588,11 +838,11 @@ function draw() {
 }
 
 // ---------- Ma'lumot yuklash ----------
-async function loadMe() { const j = await api('GET', '/me'); S.me = j.user; S.admin = j.admin; S.stats = j.stats; if (j.user.lang && !localStorage.getItem('iy_lang')) LANG = j.user.lang; }
+async function loadMe() { const j = await api('GET', '/me'); S.me = j.user; S.admin = j.admin; S.stats = j.stats; S.promo = j.promo; if (j.user.lang && !localStorage.getItem('iy_lang')) LANG = j.user.lang; }
 async function loadFeed(append) {
   const f = S.feed;
   const before = append && f.items.length ? f.items[f.items.length - 1].id : '';
-  const j = await api('GET', `/feed?scope=${f.scope}${before ? '&before=' + before : ''}`);
+  const j = await api('GET', `/feed?scope=${f.scope}${before ? '&before=' + before : ''}${f.tag ? '&tag=' + encodeURIComponent(f.tag) : ''}`);
   f.items = append ? f.items.concat(j.notes) : j.notes;
   f.more = j.notes.length === 30; f.loaded = true;
 }
@@ -603,13 +853,22 @@ async function loadCh() { S.chs = await api('GET', '/challenges'); }
 async function loadUsers() { S.users = await api('GET', '/users?q=' + encodeURIComponent(S.q)); }
 async function loadAdmin() { if (S.admin) S.adminInfo = await api('GET', '/admin/status'); }
 async function refreshStats() { const j = await api('GET', '/me'); S.me = j.user; S.stats = j.stats; }
+async function loadRank() { const p = (S.rank && S.rank.p) || 'w'; const j = await api('GET', '/rank?p=' + p); S.rank = { p, data: j }; }
+async function loadHome() {
+  const [, pop, hf] = await Promise.all([Promise.all([refreshStats(), loadLib(), loadBuddy(), loadCh()]), api('GET', '/popular'), api('GET', '/feed?scope=all')]);
+  S.popular = pop; S.homeFeed = hf.notes.slice(0, 3);
+}
+async function loadChOpen() { if (S.chOpen) { const j = await api('GET', '/challenges/' + S.chOpen.id); if (S.chOpen) S.chOpen.data = j; } }
 async function enterTab(tab) {
-  S.tab = tab; S.open = null; S.prof = null; S.tagPage = null; S.bookPage = null; draw(); scrollTo(0, 0);
+  S.tab = tab; S.open = null; S.prof = null; S.tagPage = null; S.bookPage = null; S.myBook = null; S.cards = false; S.chOpen = null; S.chEdit = false; S.chRes = null;
+  draw(); scrollTo(0, 0);
   try {
-    if (tab === 'feed') await Promise.all([loadFeed(), refreshStats()]);
+    if (tab === 'home') await loadHome();
+    else if (tab === 'feed') await Promise.all([loadFeed(), loadTags()]);
     else if (tab === 'mine') await Promise.all([loadLib(), loadBuddy(), loadTags()]);
-    else if (tab === 'ch') await loadCh();
-    else if (tab === 'me') await Promise.all([loadUsers(), loadAdmin(), refreshStats(), loadBuddy()]);
+    else if (tab === 'ch') await Promise.all([loadCh(), loadRank()]);
+    else if (tab === 'me') await Promise.all([loadUsers(), loadAdmin(), refreshStats(), loadBuddy(), api('GET', '/stats').then((j) => { S.statsData = j; })]);
+    else if (tab === 'set') await refreshStats();
   } catch (e) { showErr(e); }
   if (S.tab === tab) draw();
 }
@@ -816,16 +1075,90 @@ async function makeReport(r) {
 
 // ---------- Kirish ekranlari ----------
 function notMember() {
-  $('nav').innerHTML = ''; $('stats').innerHTML = '';
+  $('nav').innerHTML = '';
   $('m').innerHTML = `<div class="card center"><h3>${t('not_member_t')}</h3><p class="mut">${t('not_member_d')}</p>
   <div class="row" style="justify-content:center"><button data-a="gochan">${t('go_channel')}</button><button class="g" data-a="recheck">${t('check')}</button></div></div>`;
+}
+
+// Chellenj formasi qiymatlari
+function chBody(id) {
+  const g = (k) => ($('c' + k + id) ? $('c' + k + id).value.trim() : '');
+  const title = g('T'), days = parseInt(g('D'), 10), pages = parseInt(g('P'), 10);
+  if (!title || !(days > 0) || !(pages > 0)) { toast(t('ch_fields')); return null; }
+  const ck = (k) => !!($('c' + k + id) && $('c' + k + id).checked);
+  return { title, book: g('B'), days, pages, start: g('S') || localDay(), prize: g('Z'), winners: parseInt(g('W'), 10) || 3, descr: g('R'), promo: ck('O'), hidden: ck('H') };
 }
 
 // ---------- Harakatlar ----------
 const A = {
   tab: (d) => enterTab(d.v),
-  lang: async (d) => { LANG = d.v; localStorage.setItem('iy_lang', LANG); document.documentElement.lang = LANG; draw(); drawIntro(); if ($('fab')) $('fab').setAttribute('aria-label', t('plus')); api('PATCH', '/me', { lang: LANG }).catch(() => {}); },
+  lang: async (d) => { LANG = d.v; localStorage.setItem('iy_lang', LANG); document.documentElement.lang = LANG; sheetKey = null; draw(); drawIntro(); if ($('fab')) $('fab').setAttribute('aria-label', t('plus')); api('PATCH', '/me', { lang: LANG }).catch(() => {}); },
   scope: async (d) => { S.feed.scope = d.v; S.feed.loaded = false; draw(); await loadFeed(); draw(); },
+  ftag: async (d) => { S.feed.tag = d.v; S.feed.loaded = false; draw(); await loadFeed(); draw(); },
+  theme: (d) => { S.themePref = d.v; localStorage.setItem('iy_theme', d.v); applyTheme(); draw(); },
+  font: (d) => { S.fontPref = d.v; localStorage.setItem('iy_font', d.v); applyTheme(); draw(); },
+  hsearch: () => { S.tab = 'mine'; S.myBook = null; S.cards = false; S.tagPage = null; S.bookPage = null; S.prof = null; draw(); if (!S.lib) loadLib().then(() => { draw(); const q = $('nq'); if (q) q.focus(); }); const q = $('nq'); if (q) q.focus(); },
+  shelf: (d) => { S.shelf = d.v; draw(); },
+  shelfgo: (d) => { S.shelf = d.v; S.seg = 'books'; enterTab('mine'); },
+  mybook: async (d) => { S.tab = 'mine'; S.seg = 'books'; S.nq = ''; S.myBook = +d.id; S.cards = false; S.bookPage = null; S.tagPage = null; S.prof = null; if (!S.lib) await loadLib(); draw(); scrollTo(0, 0); },
+  mybookback: () => { S.myBook = null; S.open = null; draw(); },
+  notefor: async (d) => { S.tab = 'mine'; S.seg = 'books'; S.nq = ''; S.myBook = +d.key.slice(1); S.open = d.key; S.form = { ts: 0 }; if (!S.lib) await loadLib(); draw(); const f = $('fx'); if (f) { tgTry(() => f.scrollIntoView({ block: 'center' })); f.focus(); } },
+  cards: () => { S.cards = true; S.cardQ = null; S.flipped = false; draw(); scrollTo(0, 0); },
+  cardsback: () => { S.cards = false; S.cardQ = null; draw(); },
+  cardsall: () => { S.cardQ = cardPool().map((n) => n.id); S.flipped = false; draw(); },
+  flip: () => { S.flipped = !S.flipped; const f = $('flip'); if (f) f.classList.toggle('on', S.flipped); },
+  cardnext: (d) => {
+    const id = S.cardQ.shift(), st = cardStore(), cur = st[id] || { lv: 0, due: 0 };
+    if (d.v === '1') { const lv = Math.min(5, cur.lv + 1); st[id] = { lv, due: Date.now() + [1, 3, 7, 14, 30, 60][lv] * 864e5 }; }
+    else { st[id] = { lv: 0, due: 0 }; S.cardQ.push(id); }
+    try { localStorage.setItem('iy_cards', JSON.stringify(st)); } catch { /* to'lgan */ }
+    S.flipped = false; haptic(); draw();
+  },
+  rankp: async (d) => { S.rank = { p: d.v, data: null }; draw(); await loadRank(); draw(); },
+  chopen: async (d) => { S.tab = 'ch'; S.chOpen = { id: +d.id, data: null }; S.chEdit = false; S.chRes = null; S.prof = null; S.tagPage = null; S.bookPage = null; draw(); scrollTo(0, 0); await loadChOpen(); draw(); },
+  chback: () => { S.chOpen = null; S.chEdit = false; S.chRes = null; draw(); loadCh().then(draw).catch(() => {}); },
+  cform: () => { S.chForm = true; draw(); const f = $('cT'); if (f) f.focus(); },
+  cformx: () => { S.chForm = false; draw(); },
+  cedit: () => { S.chEdit = true; draw(); },
+  ceditx: () => { S.chEdit = false; draw(); },
+  csave: async (d, b) => {
+    const id = d.id, body = chBody(id); if (!body) return;
+    b.disabled = true; await api('PATCH', '/challenges/' + id, body); toast('✓'); S.chEdit = false; await loadChOpen(); draw();
+  },
+  cres: async (d, b) => { b.disabled = true; const j = await api('GET', `/challenges/${d.id}/results`); S.chRes = { id: +d.id, ...j }; draw(); },
+  cressend: async (d) => {
+    if (!(await confirmBox(t('confirm_results')))) return;
+    try { await api('POST', `/challenges/${d.id}/results`); toast(t('announced')); S.chRes.announced = true; draw(); } catch (e) { showErr(e); }
+  },
+  spclose: () => closeSplash(),
+  spmore: (d) => { closeSplash(); A.chopen(d); },
+  cpub: async (d) => {
+    if (!(await confirmBox(t('confirm_publish')))) return;
+    await api('PATCH', '/challenges/' + d.id, { hidden: false }); toast('✓'); await loadChOpen(); draw();
+  },
+  cposter: async (_, b) => {
+    const c = S.chOpen && S.chOpen.data && S.chOpen.data.challenge; if (!c) return;
+    b.disabled = true;
+    try { const img = await makeChPoster(c); imageModal(c.title, img, `🏁 ${c.title}\n${t('sp_lead')}\n${c.days} ${t('sp_days')} · ${c.pages}+ ${t('sp_pages')} · ${fmtDay(c.start)}${c.prize ? '\n🎁 ' + c.prize : ''}\n\nhttps://t.me/ilmm_yolidabot?start=app`); }
+    finally { b.disabled = false; }
+  },
+  tipsload: async (_, b) => { b.disabled = true; S.tips = await api('GET', '/admin/tips'); draw(); },
+  tipadd: () => {
+    const d = $('tipnew').value; if (!d || !S.tips) return;
+    if (!S.tips.tips.some((x) => x.day === d)) S.tips.tips.push({ day: d, text: '', approved: false });
+    S.tips.tips.sort((a, b) => (a.day < b.day ? -1 : 1)); draw(); const f = $('tip-' + d); if (f) f.focus();
+  },
+  tipsave: async (d, b) => {
+    const text = $('tip-' + d.v).value.trim(), approved = $('tipa-' + d.v).checked;
+    b.disabled = true; await api('POST', '/admin/tips', { day: d.v, text, approved }); toast('✓');
+    S.tips = await api('GET', '/admin/tips'); draw();
+  },
+  setsave: async () => {
+    const goal = parseInt($('sgoal').value, 10);
+    const body = { remind_on: $('ron').checked, remind_at: $('rat').value || '21:00', recall_on: $('rrc').checked, tz_min: -new Date().getTimezoneOffset() };
+    if (goal >= 1 && goal <= 500) body.goal_pages = goal;
+    await api('PATCH', '/me', body); Object.assign(S.me, body); toast(t('settings_saved'));
+  },
   feedmore: async () => { await loadFeed(true); draw(); },
   user: async (d) => { const id = +d.id; if (S.me && id === S.me.id) return enterTab('me'); S.tab = 'me'; S.tagPage = null; S.bookPage = null; const [pr] = await Promise.all([api('GET', '/users/' + id), S.buddy ? null : loadBuddy()]); S.prof = pr; draw(); scrollTo(0, 0); },
   profback: () => { S.prof = null; draw(); },
@@ -895,11 +1228,12 @@ const A = {
     b.disabled = true;
     const cover = await resizeCover($('bc').files[0]);
     const total = parseInt(($('btp') && $('btp').value) || '', 10) || 0;
-    await api('POST', '/books', { title, author: $('ba').value.trim(), cover, total_pages: total });
-    closeSheet(); S.tab = 'mine'; S.seg = 'books'; S.nq = ''; S.prof = null; S.tagPage = null; S.bookPage = null;
+    const status = ($('bst') && $('bst').value) || 'reading';
+    await api('POST', '/books', { title, author: $('ba').value.trim(), cover, total_pages: total, status });
+    closeSheet(); S.tab = 'mine'; S.seg = 'books'; S.shelf = status; S.nq = ''; S.prof = null; S.tagPage = null; S.bookPage = null; S.myBook = null; S.cards = false;
     await Promise.all([loadLib(), refreshStats()]); draw(); scrollTo(0, 0);
   },
-  bstatus: async (d) => { await api('PATCH', `/books/${d.id}`, { status: d.v }); await loadLib(); await refreshStats(); draw(); },
+  bstatus: async (d) => { await api('PATCH', `/books/${d.id}`, { status: d.v }); if (d.v === 'done') toast(t('prog_done')); await loadLib(); await refreshStats(); S.shelf = d.v; draw(); },
   bdel: async (d) => {
     if (!(await confirmBox(t('confirm_del_book')))) return;
     await api('DELETE', `/books/${d.id}`); await loadLib(); await refreshStats(); draw();
@@ -951,15 +1285,18 @@ const A = {
   },
   ext: (d) => openExt(d.url),
   cadd: async (_, b) => {
-    const title = $('cT').value.trim(), days = parseInt($('cD').value, 10), pages = parseInt($('cP').value, 10);
-    if (!title || !(days > 0) || !(pages > 0)) return toast(t('ch_fields'));
+    const body = chBody(''); if (!body) return;
     b.disabled = true;
-    await api('POST', '/challenges', { title, book: $('cB').value.trim(), days, pages, start: $('cS').value || localDay(), prize: $('cZ').value.trim() });
-    toast(t('ch_created')); await loadCh(); draw();
+    const j = await api('POST', '/challenges', body);
+    toast(t('ch_created')); S.chForm = false; await loadCh(); draw();
+    if (j.id && (await confirmBox(t('confirm_announce')))) { try { await api('POST', `/challenges/${j.id}/announce`); toast(t('announced')); } catch (e) { showErr(e); } }
   },
-  cjoin: async (d) => { await api('POST', `/challenges/${d.id}/join`); await loadCh(); haptic(); draw(); },
-  cleave: async (d) => { if (!(await confirmBox(t('confirm_del')))) return; await api('POST', `/challenges/${d.id}/join`, { leave: true }); await loadCh(); draw(); },
-  cdel: async (d) => { if (!(await confirmBox(t('confirm_del')))) return; await api('DELETE', `/challenges/${d.id}`); await loadCh(); draw(); },
+  cjoin: async (d) => {
+    try { await api('POST', `/challenges/${d.id}/join`); } catch (e) { if (e.code === 'ended') return toast(t('ch_over')); throw e; }
+    toast(t('ch_joined_ok')); haptic(); await loadCh(); if (S.chOpen) await loadChOpen(); draw();
+  },
+  cleave: async (d) => { if (!(await confirmBox(t('confirm_leave')))) return; await api('POST', `/challenges/${d.id}/join`, { leave: true }); await loadCh(); if (S.chOpen) await loadChOpen(); draw(); },
+  cdel: async (d) => { if (!(await confirmBox(t('confirm_del')))) return; await api('DELETE', `/challenges/${d.id}`); S.chOpen = null; await loadCh(); draw(); },
   cann: async (d) => {
     if (!(await confirmBox(t('confirm_announce')))) return;
     try { await api('POST', `/challenges/${d.id}/announce`); toast(t('announced')); } catch (e) { showErr(e); }
@@ -1028,8 +1365,11 @@ const A = {
     try { const r = await api('GET', '/report?year=' + d.v); const img = await makeReport(r); imageModal(t('report') + ' ' + r.year, img, null); }
     finally { b.disabled = false; }
   },
+  shday: (d) => { S.sheetDay = d.v; sheetKey = null; drawSheet(); },
   sheet: (d) => {
-    S.sheet = d.v; drawSheet();
+    if (d.v === 'pages') S.sheetDay = 'today';
+    S.sheet = d.v; sheetKey = null; drawSheet();
+    if (d.v === 'pages' && !S.reads) api('GET', '/reads').then((r) => { S.reads = r; }).catch(() => {});
     if (d.v === 'note' && !S.lib) loadLib().then(() => { if (S.sheet === 'note') { sheetKey = null; drawSheet(); } }).catch(showErr);
   },
   shclose: () => closeSheet(),
@@ -1037,14 +1377,17 @@ const A = {
     const p = parseInt($('shp').value, 10);
     if (!(p >= 0)) return toast(t('need_pages'));
     b.disabled = true;
-    const j = await api('POST', '/reads', { day: localDay(), pages: p });
+    const day = S.sheetDay === 'yesterday' ? localDay(-1) : localDay();
+    const j = await api('POST', '/reads', { day, pages: p });
     S.stats = j.stats; if (S.reads) S.reads = await api('GET', '/reads');
-    closeSheet(); if (p > 0) toast(t('read_ok', j.stats.streak)); haptic(); draw();
+    closeSheet(); if (p > 0) toast(t('read_ok', j.stats.streak)); haptic();
+    if (S.chs) await loadCh(); if (S.chOpen) await loadChOpen(); if (S.rank) await loadRank().catch(() => {});
+    draw();
   },
   shpick: (d) => {
     const key = d.key; closeSheet();
     S.tab = 'mine'; S.nq = ''; S.prof = null; S.tagPage = null; S.bookPage = null;
-    if (key[0] === 'b') { S.seg = 'books'; S.open = key; S.form = { ts: 0 }; draw(); }
+    if (key[0] === 'b') { S.seg = 'books'; S.myBook = +key.slice(1); S.cards = false; S.open = key; S.form = { ts: 0 }; draw(); }
     else { S.seg = 'video'; S.temp = null; S.vid = +key.slice(1); S.open = null; draw(); }
     const target = key[0] === 'b' ? $('fx') : $('pshell');
     if (target) { tgTry(() => target.scrollIntoView({ block: 'center' })); if (key[0] === 'b') target.focus(); }
@@ -1066,11 +1409,11 @@ const A = {
     if (S.bookPage && S.bookPage.id === +d.id) { S.bookPage.data = j; draw(); }
   },
   bookback: () => { S.bookPage = null; draw(); },
-  bookmine: (d) => { S.bookPage = null; S.tab = 'mine'; S.seg = 'books'; S.nq = ''; S.prof = null; S.tagPage = null; draw(); const el = document.querySelector(`[data-a=book][data-id="${d.id}"]`); if (el) tgTry(() => el.scrollIntoView({ block: 'center' })); if (!S.lib) loadLib().then(draw); },
-  metoo: async (_, b) => {
+  bookmine: async (d) => { S.bookPage = null; S.tab = 'mine'; S.seg = 'books'; S.nq = ''; S.prof = null; S.tagPage = null; S.myBook = +d.id; if (!S.lib) await loadLib(); draw(); scrollTo(0, 0); },
+  metoo: async (d, b) => {
     const D = S.bookPage && S.bookPage.data; if (!D) return;
     b.disabled = true;
-    const j = await api('POST', '/books', { title: D.book.title, author: D.book.author, cover: D.book.cover || '' });
+    const j = await api('POST', '/books', { title: D.book.title, author: D.book.author, cover: D.book.cover || '', status: d.v === 'want' ? 'want' : 'reading' });
     D.my_book_id = j.id; toast(t('me_too_ok'));
     await Promise.all([loadLib(), refreshStats()]);
     S.bookPage.data = await api('GET', '/book/' + S.bookPage.id); draw();
@@ -1129,10 +1472,9 @@ async function boot() {
   document.documentElement.lang = LANG;
   if (TG) {
     tgTry(() => TG.ready()); tgTry(() => TG.expand());
-    document.documentElement.dataset.theme = TG.colorScheme === 'dark' ? 'dark' : 'light';
-    tgTry(() => TG.onEvent('themeChanged', () => { document.documentElement.dataset.theme = TG.colorScheme === 'dark' ? 'dark' : 'light'; }));
-    tgTry(() => TG.setHeaderColor('#0f4a32')); tgTry(() => TG.setBottomBarColor && TG.setBottomBarColor('#0f4a32'));
+    tgTry(() => TG.onEvent('themeChanged', () => { if (S.themePref === 'tg') applyTheme(); }));
   }
+  applyTheme();
   header();
   if (!TG || !TG.initData) {
     $('nav').innerHTML = '';
@@ -1146,9 +1488,8 @@ async function boot() {
   if (!$('fab')) { const f = document.createElement('button'); f.id = 'fab'; f.dataset.a = 'sheet'; f.dataset.v = 'menu'; document.body.append(f); }
   $('fab').setAttribute('aria-label', t('plus')); $('fab').textContent = '+';
   if (localStorage.getItem('iy_intro') !== '1') { S.intro = 0; drawIntro(); }
-  await enterTab('feed');
-  // Ilmlarim ma'lumotini oldindan yuklab qo'yamiz (video tugmalari uchun)
-  loadLib().catch(() => {});
+  await enterTab('home');
+  if (S.intro == null && S.promo) { showSplash(S.promo); S.promo = null; }
 }
 boot();
 })();

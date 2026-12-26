@@ -14,7 +14,8 @@ CREATE TABLE IF NOT EXISTS users (
   tz_min INTEGER DEFAULT 300,        -- vaqt mintaqasi, UTC dan daqiqa (Toshkent = 300)
   last_remind_day TEXT,              -- oxirgi eslatma yuborilgan kun
   last_nudge_day TEXT,               -- hamrohni oxirgi marta turtgan kun
-  created_at INTEGER NOT NULL
+  created_at INTEGER NOT NULL,
+  goal_pages INTEGER DEFAULT 20      -- kunlik maqsad (bet)
 );
 CREATE TABLE IF NOT EXISTS follows (
   follower INTEGER NOT NULL,
@@ -91,7 +92,12 @@ CREATE TABLE IF NOT EXISTS challenges (
   pages INTEGER NOT NULL,
   start TEXT NOT NULL,               -- YYYY-MM-DD
   prize TEXT DEFAULT '',
-  created_at INTEGER NOT NULL
+  created_at INTEGER NOT NULL,
+  descr TEXT DEFAULT '',             -- qoidalar / qisqa izoh
+  winners INTEGER DEFAULT 3,         -- nechta g'olib sovg'a oladi
+  results_at INTEGER,                -- natijalar kanalga e'lon qilingan vaqt
+  promo INTEGER DEFAULT 0,           -- ilova ochilganda 5 soniyalik reklama posteri
+  hidden INTEGER DEFAULT 0           -- qoralama: faqat admin ko'radi
 );
 CREATE TABLE IF NOT EXISTS challenge_members (
   challenge_id INTEGER NOT NULL,
@@ -129,4 +135,11 @@ CREATE TABLE IF NOT EXISTS share_images (
   user_id INTEGER NOT NULL,
   data TEXT NOT NULL,                -- base64 JPEG
   created_at INTEGER NOT NULL
+);
+-- Bot orqali kunlik maslahat/e'lon (kunlik eslatmaga qo'shiladi). Admin tasdiqlamaguncha yuborilmaydi.
+CREATE TABLE IF NOT EXISTS tips (
+  day TEXT PRIMARY KEY,              -- YYYY-MM-DD
+  text TEXT NOT NULL,
+  approved INTEGER DEFAULT 0,
+  updated_at INTEGER
 );

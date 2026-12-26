@@ -1,0 +1,8 @@
+-- 2026-12-26: kunlik maqsad va chellenj natijalari
+ALTER TABLE users ADD COLUMN goal_pages INTEGER DEFAULT 20;
+ALTER TABLE challenges ADD COLUMN descr TEXT DEFAULT '';
+ALTER TABLE challenges ADD COLUMN winners INTEGER DEFAULT 3;
+ALTER TABLE challenges ADD COLUMN results_at INTEGER;
+ALTER TABLE challenges ADD COLUMN promo INTEGER DEFAULT 0;
+ALTER TABLE challenges ADD COLUMN hidden INTEGER DEFAULT 0;
+CREATE TABLE IF NOT EXISTS tips (day TEXT PRIMARY KEY, text TEXT NOT NULL, approved INTEGER DEFAULT 0, updated_at INTEGER);
