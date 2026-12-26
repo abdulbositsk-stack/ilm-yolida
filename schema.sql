@@ -103,8 +103,26 @@ CREATE TABLE IF NOT EXISTS challenge_members (
   challenge_id INTEGER NOT NULL,
   user_id INTEGER NOT NULL,
   joined_at INTEGER NOT NULL,
+  book_id INTEGER,                   -- ishtirokchi tanlagan kitob (books.id)
   PRIMARY KEY (challenge_id, user_id)
 );
+-- Chellenj kundaligi: qaysi betdan qaysi betgacha, iqtibos, xulosa. Admin ko'rib chiqib kanalga yuborishi mumkin.
+CREATE TABLE IF NOT EXISTS challenge_entries (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  challenge_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  day TEXT NOT NULL,
+  from_page INTEGER NOT NULL,
+  to_page INTEGER NOT NULL,
+  quotes TEXT DEFAULT '',
+  summary TEXT DEFAULT '',
+  status TEXT DEFAULT 'new',         -- new | sent | skip
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  sent_at INTEGER,
+  UNIQUE (challenge_id, user_id, day)
+);
+CREATE INDEX IF NOT EXISTS ce_status ON challenge_entries(status, challenge_id);
 CREATE TABLE IF NOT EXISTS note_tags (
   note_id INTEGER NOT NULL,
   user_id INTEGER NOT NULL,

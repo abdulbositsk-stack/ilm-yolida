@@ -190,3 +190,5 @@ button.big:not(.g){text-align:center}
 @keyframes spbar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 @media(prefers-reduced-motion:reduce){.sp-bar i{animation:none}}
 .tip{padding:10px 0;border-bottom:1px solid var(--ln)}
+.tip blockquote{margin:6px 0;padding:6px 10px;border-left:3px solid var(--ac);background:var(--bg);border-radius:6px;white-space:pre-wrap}
+#queue textarea{font-size:14px}
