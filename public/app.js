@@ -178,6 +178,12 @@ const T = {
   sw_book: ['📚 Kitobni almashtirish', '📚 Change book'], sw_d: ["Kitobingizni tugatdingizmi yoki boshqasini boshlamoqchimisiz? Yangi kitobni tanlang, betlaringiz jamiga qo'shilaveradi.", 'Finished your book or want another? Pick the new one; your pages keep adding up.'],
   po_title: ["📣 Kanal e'lonlari", '📣 Channel posts'], po_d: ["Har kuni 19:00 da o'sha kungi post bot orqali sizga keladi. «Kanalga yuborish»ni bossangizgina kanalga chiqadi.", "Every day at 19:00 the bot sends you that day's post. It goes to the channel only when you press «Kanalga yuborish»."],
   po_load: ["Postlarni ko'rish", 'Show posts'], po_prev: ['Botga hozir yuborish', 'Send to me now'], po_sent: ['Botga yuborildi, Telegramni tekshiring', 'Sent to you in Telegram'],
+  aa_title: ['Adminlar (sheriklar)', 'Admins (partners)'], aa_d: ["Sheriklar siz ko'rgan hamma narsani ko'radi: chellenj rejasi, jadval, kundaliklar, to'lov holati. To'lovni tasdiqlash, kanalga post, to'lov kartasi va adminlar faqat sizda.", 'Partners see everything you see. Confirming payments, channel posts, the payment card and admins stay with you.'],
+  aa_load: ["Ro'yxatni ochish", 'Open list'], aa_rm: ['Olib tashlash', 'Remove'], aa_empty: ["Hozircha sherik admin yo'q.", 'No partner admins yet.'], aa_add: ["Yangi admin qo'shish", 'Add an admin'],
+  aa_q: ['Ism yoki @username', 'Name or @username'], aa_make: ['Admin qilish', 'Make admin'], aa_def: ["Yangi admin huquqlari: {0}. Keyin o'zgartirsa bo'ladi.", 'New admin rights: {0}. You can change them later.'],
+  aa_you: ["Siz adminsiz: hamma narsani ko'rasiz", "You're an admin: you can see everything"], aa_none: ["Hozircha huquq berilmagan", 'No rights yet'], aa_saved: ['Saqlandi', 'Saved'], aa_rm_q: ['Bu odamni adminlikdan olib tashlaysizmi?', 'Remove this admin?'],
+  aa_perm: { entries: ['Kundaliklarni belgilash', 'Mark logs'], entries_send: ["Kundalikni kanalga yuborish", 'Send logs to channel'], excuses: ['Muhim sababni tasdiqlash', 'Approve excuses'],
+    challenges: ["Chellenjni tahrirlash", 'Edit challenges'], tips: ['Maslahatlarni tahrirlash', 'Edit tips'] },
   po_st: { draft: ['qoralama', 'draft'], approved: ['tasdiqlangan, vaqti kutilmoqda', 'approved, scheduled'], sent_admin: ['sizda, tasdiqlash kutilmoqda', 'with you, waiting'], posted: ['kanalga chiqqan', 'posted'], cancelled: ['bekor qilingan', 'cancelled'] }, po_none: ["Post yo'q.", 'No posts.'],
   gal_title: ["🎁 Sovg'a kitoblar", '🎁 Prize books'], el_rule: ["Sovg'aga talabgor bo'lish uchun: har kuni kamida {0} bet o'qing va o'sha kuni soat 23:59 gacha (Toshkent vaqti) kundalikni to'ldirib, dalil kartasini ulashing.", 'To qualify for a prize: read at least {0} pages every day, and by 23:59 Tashkent time fill in the log and share your proof card.'],
   el_ok: ["✓ O'rinlarga talabgorsiz", '✓ You are competing for places'], el_bad: ["O'rinlarga talabgor emassiz: {0} kun qoldirilgan", 'Not competing for places: {0} days missed'], el_none: ['Hali kun yo\'q', 'No days yet'],
@@ -283,7 +289,7 @@ function social(n) {
 }
 
 function adminRow(n) {
-  if (!S.admin || !n.public) return '';
+  if (!S.owner || !n.public) return '';
   const own = S.me && n.user.id === S.me.id;
   let inner;
   if (n.sent) inner = `<span class="tag o">${t('sent_ch')}</span>`;
@@ -601,7 +607,7 @@ function chForm(c) {
   ${c ? `<label class="fl2">${t('ch_group')}<input id="cG${id}" maxlength="200" inputmode="url" value="${v('group_url')}"></label>
   <label class="ck"><input type="checkbox" id="cX${id}" ${c.gated ? 'checked' : ''}> ${t('ch_gated')}</label>
   <div class="row"><label class="fl2 grow">${t('ch_amt')}<input id="cA${id}" inputmode="numeric" value="${esc(String(c.pay_amount ?? 25000))}"></label><label class="fl2 grow">${t('ch_holder')}<input id="cK${id}" maxlength="80" value=""></label></div>
-  <label class="fl2">${t('ch_card')}<input id="cC${id}" inputmode="numeric" autocomplete="off" maxlength="23" value="" placeholder="${S.adm && S.adm.data && S.adm.data.pay_card_tail ? esc(t('ch_card_set', S.adm.data.pay_card_tail)) : '8600 ...'}"></label>` : ''}
+  ${S.owner ? `<label class="fl2">${t('ch_card')}<input id="cC${id}" inputmode="numeric" autocomplete="off" maxlength="23" value="" placeholder="${S.adm && S.adm.data && S.adm.data.pay_card_tail ? esc(t('ch_card_set', S.adm.data.pay_card_tail)) : '8600 ...'}"></label>` : ''}` : ''}
   <label class="ck"><input type="checkbox" id="cO${id}" ${c && c.promo ? 'checked' : ''}> ${t('ch_promo')}</label>
   <label class="ck"><input type="checkbox" id="cH${id}" ${c ? (c.hidden ? 'checked' : '') : ''}> ${t('ch_hidden')}</label>
   <div class="row" style="margin-top:10px"><button data-a="${c ? 'csave' : 'cadd'}" data-id="${id}">${c ? t('save') : t('announce_create')}</button><button class="g" data-a="${c ? 'ceditx' : 'cformx'}">${t('cancel')}</button></div></div>`;
@@ -629,7 +635,7 @@ views.ch = () => {
   };
   const live = list ? list.filter((c) => chState(c, today) !== 'over') : [], over = list ? list.filter((c) => chState(c, today) === 'over') : [];
   return `<h2>${t('challenges')}</h2>
-  ${S.admin ? (S.chForm ? chForm(null) : `<button class="g" style="width:100%;margin-bottom:12px" data-a="cform">➕ ${t('new_ch')}</button>`) : ''}
+  ${canP('challenges') ? (S.chForm ? chForm(null) : `<button class="g" style="width:100%;margin-bottom:12px" data-a="cform">➕ ${t('new_ch')}</button>`) : ''}
   ${!list ? `<div class="card mut">${t('loading')}</div>` : live.length ? live.map(card).join('') : emptyBox(t('no_ch_user'))}
   ${rankCard()}
   ${over.length ? `<div class="sh"><h3>${t('ch_past')}</h3></div>${over.map(card).join('')}` : ''}`;
@@ -668,10 +674,10 @@ function chDetail() {
     <div class="cal">${cal.join('')}</div><div class="mut legend"><i class="ok"></i>${t('cal_ok')} <i class="part"></i>${t('cal_part')} <i class="miss"></i>${t('cal_miss')}</div>
     ${stt !== 'over' ? `<button class="link mut" data-a="cleave" data-id="${c.id}">${t('leave')}</button>` : ''}</div>` : ''}
   <div class="card"><h3>${t('rating')}</h3>${D.board.length ? D.board.map((x, i) => `<div class="lead${S.me && x.id === S.me.id ? ' me' : ''}"><span class="n">${['🥇', '🥈', '🥉'][i] || i + 1}</span>${avatar(x.user)}<button class="link grow" data-a="user" data-id="${x.id}">${esc(x.name)}${x.finished ? ` <span title="${t('ch_finished_book')}">📗</span>` : ''}</button><span class="mut">${x.done}/${c.days}</span><b>${t('pages_n', x.pages)}</b></div>`).join('') : `<p class="mut">${t('ch_noone')}</p>`}</div>
-  ${S.admin ? `<div class="card hi"><h3>${t('admin_panel')}</h3><div class="row" style="margin-top:8px">${c.hidden ? `<button class="s" data-a="cpub" data-id="${c.id}">👁 ${t('ch_publish')}</button>` : ''}<button class="g s" data-a="cedit">✏️ ${t('ch_edit')}</button><button class="g s" data-a="cposter">📸 ${t('ch_poster')}</button><button class="g s" data-a="cann" data-id="${c.id}">📣 ${t('announce')}</button><button class="g s" data-a="cres" data-id="${c.id}">🏁 ${t('ch_results')}</button><button class="g s" data-a="cdel" data-id="${c.id}">${t('del')}</button></div>
+  ${S.admin ? `<div class="card hi"><h3>${t('admin_panel')}</h3>${canP('challenges') ? `<div class="row" style="margin-top:8px">${c.hidden ? `<button class="s" data-a="cpub" data-id="${c.id}">👁 ${t('ch_publish')}</button>` : ''}<button class="g s" data-a="cedit">✏️ ${t('ch_edit')}</button><button class="g s" data-a="cposter">📸 ${t('ch_poster')}</button>${S.owner ? `<button class="g s" data-a="cann" data-id="${c.id}">📣 ${t('announce')}</button>` : ''}<button class="g s" data-a="cdel" data-id="${c.id}">${t('del')}</button></div>` : ''}<div class="row" style="margin-top:8px"><button class="g s" data-a="cres" data-id="${c.id}">🏁 ${t('ch_results')}</button></div>
     ${adminBoard(c)}
     ${queueHtml(c)}
-    ${R && R.id === c.id ? `<div class="pv">${esc(R.text.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'))}</div>${R.ended ? '' : `<p class="mut">${t('ch_res_early')}</p>`}${R.announced ? `<p class="mut">✓ ${t('ch_res_sent')}</p>` : ''}<button data-a="cressend" data-id="${c.id}">${t('ch_res_send')}</button>` : ''}</div>` : ''}`;
+    ${R && R.id === c.id ? `<div class="pv">${esc(R.text.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'))}</div>${R.ended ? '' : `<p class="mut">${t('ch_res_early')}</p>`}${R.announced ? `<p class="mut">✓ ${t('ch_res_sent')}</p>` : ''}${S.owner ? `<button data-a="cressend" data-id="${c.id}">${t('ch_res_send')}</button>` : ''}` : ''}</div>` : ''}`;
 }
 
 function accessHtml(c, A2) {
@@ -745,13 +751,13 @@ function adminBoard(c) {
   const days = []; for (let i = 0; i < c.days; i++) days.push(addDays(c.start, i));
   const exs = A2.excuses || [];
   const gs = `<div class="tip" id="gstats"><b>${t('gst_title')}</b><p class="mut">${t('gst_d')}</p><div class="row sp"><span class="tag ${A2.group_bound ? 'o' : ''}">${A2.group_bound ? t('gst_bound') : t('gst_unbound')}</span><span class="mut">${A2.stats_on ? t('gst_is_on') : t('gst_is_off')}</span></div>
-    ${A2.group_bound ? `<button class="${A2.stats_on ? 'g ' : ''}s" style="margin-top:8px" data-a="gstoggle" data-id="${c.id}" data-v="${A2.stats_on ? 0 : 1}">${A2.stats_on ? t('gst_off') : t('gst_on')}</button>` : ''}
+    ${A2.group_bound && canP('challenges') ? `<button class="${A2.stats_on ? 'g ' : ''}s" style="margin-top:8px" data-a="gstoggle" data-id="${c.id}" data-v="${A2.stats_on ? 0 : 1}">${A2.stats_on ? t('gst_off') : t('gst_on')}</button>` : ''}
     <details style="margin-top:8px"><summary>${t('gst_prev')}</summary><div class="pv">${esc(plain(A2.stats_preview || ''))}</div></details></div>`;
-  const exHtml = `<div class="tip" id="exq"><b>${t('ex_title')} (${exs.length})</b>${exs.length ? exs.map((x) => `<div style="margin-top:8px"><b>${esc(x.name)}</b> · ${esc(fmtDay(x.day))}<p class="txt">${esc(x.reason)}</p><div class="row"><button class="s" data-a="exdec" data-id="${x.id}" data-v="ok">${t('ex_ok')}</button><button class="g s" data-a="exdec" data-id="${x.id}" data-v="no">${t('ex_no')}</button></div></div>`).join('') : `<p class="mut">${t('ex_none')}</p>`}</div>`;
+  const exHtml = `<div class="tip" id="exq"><b>${t('ex_title')} (${exs.length})</b>${exs.length ? exs.map((x) => `<div style="margin-top:8px"><b>${esc(x.name)}</b> · ${esc(fmtDay(x.day))}<p class="txt">${esc(x.reason)}</p>${canP('excuses') ? `<div class="row"><button class="s" data-a="exdec" data-id="${x.id}" data-v="ok">${t('ex_ok')}</button><button class="g s" data-a="exdec" data-id="${x.id}" data-v="no">${t('ex_no')}</button></div>` : ''}</div>`).join('') : `<p class="mut">${t('ex_none')}</p>`}</div>`;
   const pays = A2.payments || [];
   const pq = A2.gated ? `<div class="tip" id="payq"><b>${t('pq_title')} (${pays.length})</b>${pays.length ? pays.map((p) => `<div style="margin-top:8px"><div class="row sp"><b>${esc(p.name)}</b><span class="mut">${p.method === 'cash' ? t('pq_cash') : t('pq_card')} · ${p.refunded_at ? t('pq_refunded') : p.refund_due ? '<b>' + t('pq_due') + '</b>' : t('pq_st_' + p.status)}</span></div>
     ${S.rcpt && S.rcpt.id === p.id && S.rcpt.img ? `<img src="${S.rcpt.img}" alt="" style="max-width:100%;border-radius:10px;margin-top:6px">` : ''}
-    <div class="row" style="margin-top:6px">${p.has_receipt ? `<button class="g s" data-a="rcpt" data-id="${p.id}">${t('pq_view')}</button>` : ''}${p.status !== 'ok' ? `<button class="s" data-a="pdec" data-id="${p.id}" data-v="ok">${t('pq_ok')}</button>` : ''}${p.status === 'new' ? `<button class="g s" data-a="pdec" data-id="${p.id}" data-v="no">${t('pq_no')}</button>` : ''}${p.status === 'ok' && !p.refunded_at ? `<button class="g s" data-a="pdec" data-id="${p.id}" data-v="refund">${t('pq_refund')}</button>` : ''}</div></div>`).join('') : `<p class="mut">${t('pq_none')}</p>`}</div>` : '';
+    <div class="row" style="margin-top:6px">${p.has_receipt ? `<button class="g s" data-a="rcpt" data-id="${p.id}">${t('pq_view')}</button>` : ''}${S.owner && p.status !== 'ok' ? `<button class="s" data-a="pdec" data-id="${p.id}" data-v="ok">${t('pq_ok')}</button>` : ''}${S.owner && p.status === 'new' ? `<button class="g s" data-a="pdec" data-id="${p.id}" data-v="no">${t('pq_no')}</button>` : ''}${S.owner && p.status === 'ok' && !p.refunded_at ? `<button class="g s" data-a="pdec" data-id="${p.id}" data-v="refund">${t('pq_refund')}</button>` : ''}</div></div>`).join('') : `<p class="mut">${t('pq_none')}</p>`}</div>` : '';
   return `<div style="margin-top:14px" id="adm"><b>${t('ad_title')}</b><p class="mut">${t('ad_sum', A2.rows.length, A2.eligible)}</p>${gs}${pq}${exHtml}${A2.rows.length ? A2.rows.map((r) => {
     const by = new Map(r.entries.map((x) => [x.day, x]));
     const open = S.admOpen === r.user.id;
@@ -760,7 +766,7 @@ function adminBoard(c) {
     return `<div class="tip"><button class="link row sp" style="width:100%;text-align:start" data-a="admopen" data-id="${r.user.id}"><b>${r.eligible && !r.stopped ? ['🥇', '🥈', '🥉'][A2.rows.indexOf(r)] || (A2.rows.indexOf(r) + 1) + '.' : ''} ${esc(r.user.name)}</b><span class="tag ${r.eligible ? 'o' : ''}">${r.stopped ? '⛔' : r.eligible ? '✓' : '✕'}</span></button>
     <div class="mut">${r.book ? '📖 ' + esc(r.book.title) + (r.book.total_pages ? ` · ${r.book.cur_page || 0}/${r.book.total_pages}` : '') : t('ad_nobook')} · ${t('pages_n', r.pages)}</div>
     <div class="mut">${t('ad_days', r.days_ok, r.missed.length)}${r.consent ? '' : ' · ' + t('no_consent')}</div>
-    ${A2.gated ? `<div class="row sp"><span class="mut">${tl(T.ad_access[r.access] || T.ad_access[''])} · ${t('ac_prog', r.invites, 10)} · ${t('ac_prog', r.refs, 2)}</span>${r.access ? '' : `<button class="g s" data-a="grant" data-id="${r.user.id}">${t('ad_grant')}</button>`}</div>` : ''}<div class="cal">${cells}</div>
+    ${A2.gated ? `<div class="row sp"><span class="mut">${tl(T.ad_access[r.access] || T.ad_access[''])} · ${t('ac_prog', r.invites, 10)} · ${t('ac_prog', r.refs, 2)}</span>${r.access || !S.owner ? '' : `<button class="g s" data-a="grant" data-id="${r.user.id}">${t('ad_grant')}</button>`}</div>` : ''}<div class="cal">${cells}</div>
     ${open ? r.entries.slice().reverse().map((x) => `<div class="tip"><b>${esc(fmtDay(x.day))} · ${t('ce_pages', x.from_page, x.to_page)}</b> <span class="mut">${x.pages} · ${x.on_time ? t('st_time') : t('st_late')} · ${x.shared ? t('st_sh') : t('st_nosh')}</span>${x.quotes ? `<blockquote>${esc(x.quotes)}</blockquote>` : ''}${x.summary ? `<p class="txt">${esc(x.summary)}</p>` : ''}</div>`).join('') : ''}</div>`;
   }).join('') : `<p class="mut">${t('ad_none')}</p>`}</div>`;
 }
@@ -772,7 +778,7 @@ function queueHtml(c) {
     return `<div class="tip"><div class="row sp"><b>${esc(e.user.name)} · ${e.n}/${e.days}-kun</b><span class="mut">${t('ce_pages', e.from_page, e.to_page)}</span></div>
     <div class="seg" style="margin:8px 0">${e.captions.map((x) => `<button aria-pressed="${x.id === cap.id}" data-a="eqvar" data-id="${e.id}" data-v="${x.id}">${esc(x.name)}</button>`).join('')}</div>
     <textarea id="eqt-${e.id}" data-orig="${esc(plain(cap.text))}" rows="7">${esc(plain(cap.text))}</textarea><p class="mut">${e.consent ? t('eq_edit') : t('eq_nocons')}</p>
-    <div class="row">${e.consent ? `<button class="s" data-a="eqsend" data-id="${e.id}" data-v="${cap.id}">${t('eq_send')}</button>` : ''}<button class="g s" data-a="eqskip" data-id="${e.id}">${t('eq_skip')}</button></div></div>`;
+    <div class="row">${e.consent && canP('entries_send') ? `<button class="s" data-a="eqsend" data-id="${e.id}" data-v="${cap.id}">${t('eq_send')}</button>` : ''}${canP('entries') ? `<button class="g s" data-a="eqskip" data-id="${e.id}">${t('eq_skip')}</button>` : ''}</div></div>`;
   }).join('') : `<p class="mut">${t('eq_none')}</p>`}</div>`;
 }
 
@@ -816,12 +822,13 @@ views.me = () => {
   <div class="card"><h3>${t('members')}</h3><input id="uq" placeholder="${t('search')}" value="${esc(S.q)}">
   ${users ? users.length ? users.map((u) => `<div class="lead"><div class="who grow">${avatar(u)}<div class="grow"><button class="link" data-a="user" data-id="${u.id}">${esc(u.name)}</button><div class="mut">${u.bio ? esc(u.bio) : t('prof_counts', u.public_notes, u.followers, '').replace(/ · [^·]*$/, '')}</div></div></div>
   <button class="${u.following ? 'g ' : ''}s" data-a="follow" data-id="${u.id}">${u.following ? t('following') : t('follow')}</button></div>`).join('') : `<div class="mut" style="margin-top:8px">${t('no_members')}</div>` : `<div class="mut">${t('loading')}</div>`}</div>
-  ${S.admin ? `<div class="card hi"><h3>${t('admin_panel')}</h3>
+  ${S.owner ? `<div class="card hi"><h3>${t('admin_panel')}</h3>
   ${ai ? `<div class="mut">${t('bot_status', esc(ai.bot), ai.users)}</div><div style="margin-top:6px">${ai.webhook_url === ai.expected_url ? t('wh_ok') : t('wh_bad', esc(ai.webhook_url || t('wh_none')))}</div>` : `<div class="mut">${t('loading')}</div>`}
   <p class="mut">${t('setup_warn')}</p><button data-a="setup">${t('setup_bot')}</button></div>
-  <div class="card hi"><h3>${t('weekly')}</h3><p class="mut" style="margin:4px 0 8px">${t('weekly_d')}</p>${weeklyHtml()}</div>
-  <div class="card hi" id="posts"><h3>${t('po_title')}</h3><p class="mut" style="margin:4px 0 8px">${t('po_d')}</p>${postsHtml()}</div>
-  <div class="card hi" id="tips"><h3>${t('tips')}</h3><p class="mut" style="margin:4px 0 8px">${t('tips_d')}</p>${tipsHtml()}</div>` : ''}`;
+  <div class="card hi" id="admins"><h3>🛡 ${t('aa_title')}</h3><p class="mut" style="margin:4px 0 8px">${t('aa_d')}</p>${adminsHtml()}</div>` : S.admin ? `<div class="card hi"><h3>🛡 ${t('aa_you')}</h3><p class="mut">${(S.perms || []).map((k) => tl(T.aa_perm[k] || [k, k])).join(' · ') || t('aa_none')}</p></div>` : ''}
+  ${S.admin ? `<div class="card hi"><h3>${t('weekly')}</h3><p class="mut" style="margin:4px 0 8px">${t('weekly_d')}</p>${weeklyHtml()}</div>
+  <div class="card hi" id="posts"><h3>${t('po_title')}</h3><p class="mut" style="margin:4px 0 8px">${t('po_d')}</p>${postsHtml()}</div>` : ''}
+  ${S.admin ? `<div class="card hi" id="tips"><h3>${t('tips')}</h3><p class="mut" style="margin:4px 0 8px">${t('tips_d')}</p>${tipsHtml()}</div>` : ''}`;
 };
 const optRow = (label, id, cur, opts, act) => `<div class="srow" id="${id}"><span>${label}</span><div class="opts">${opts.map(([k, l]) => `<button data-a="${act}" data-v="${k}" aria-pressed="${cur === k}">${l}</button>`).join('')}</div></div>`;
 views.set = () => {
@@ -843,21 +850,33 @@ views.set = () => {
   <div class="set" style="margin-top:12px"><button class="srow lnk" data-a="how"><span>${t('how')}</span><span>›</span></button></div>
   <p class="mut center" style="margin-top:14px">Telegram ID: ${esc(me.id)}</p>`;
 };
+function adminsHtml() {
+  const D2 = S.admins;
+  if (!D2) return `<button class="s" data-a="aaload">${t('aa_load')}</button>`;
+  const perms = D2.perms;
+  const list = D2.admins.length ? D2.admins.map((a) => `<div class="tip"><div class="row sp"><div class="who">${avatar(a)}<b>${esc(a.name)}</b>${a.username ? `<span class="mut">@${esc(a.username)}</span>` : ''}</div><button class="g s" data-a="aarm" data-id="${a.id}">${t('aa_rm')}</button></div>
+    <div class="chips" style="margin-top:6px">${perms.map((k) => `<label class="ck"><input type="checkbox" data-aap="${a.id}" value="${k}" ${a.perms.includes(k) ? 'checked' : ''}> ${tl(T.aa_perm[k])}</label>`).join('')}</div>
+    <button class="s" style="margin-top:6px" data-a="aasave" data-id="${a.id}">${t('save')}</button></div>`).join('') : `<p class="mut">${t('aa_empty')}</p>`;
+  const found = S.aaFound;
+  return `${list}<div class="tip"><b>${t('aa_add')}</b><div class="row"><input id="aaq" class="grow" placeholder="${t('aa_q')}" value="${esc(S.aaQ || '')}"><button class="g s" style="margin-top:8px" data-a="aafind">${t('search')}</button></div>
+    ${found ? found.length ? found.filter((u) => !D2.admins.some((a) => a.id === u.id)).map((u) => `<div class="lead"><div class="who grow">${avatar(u)}<b>${esc(u.name)}</b>${u.username ? `<span class="mut">@${esc(u.username)}</span>` : ''}</div><button class="s" data-a="aaadd" data-id="${u.id}">${t('aa_make')}</button></div>`).join('') : `<p class="mut">${t('no_members')}</p>` : ''}
+    <p class="mut" style="margin-top:6px">${t('aa_def', D2.defaults.map((k) => tl(T.aa_perm[k])).join(', '))}</p></div>`;
+}
 function postsHtml() {
   const P3 = S.posts;
   if (!P3) return `<button class="s" data-a="poload">${t('po_load')}</button>`;
   if (!P3.posts.length) return `<p class="mut">${t('po_none')}</p>`;
   return P3.posts.map((x) => `<div class="tip"><div class="row sp"><b>${esc(fmtDay(x.day))}</b><span class="tag ${x.status === 'posted' ? 'o' : ''}">${tl(T.po_st[x.status])}</span></div>
     ${x.image ? `<img src="${esc(x.image)}" alt="" style="width:120px;border-radius:8px;margin-top:6px">` : ''}
-    <textarea id="po-${x.day}" maxlength="1000" rows="6" ${x.status === 'posted' ? 'disabled' : ''}>${esc(x.text)}</textarea>
-    ${x.status === 'posted' ? '' : `<div class="row" style="margin-top:6px"><button class="s" data-a="posave" data-v="${x.day}">${t('save')}</button><button class="g s" data-a="poprev" data-v="${x.day}">${t('po_prev')}</button></div>`}</div>`).join('');
+    <textarea id="po-${x.day}" maxlength="1000" rows="6" ${x.status === 'posted' || !S.owner ? 'disabled' : ''}>${esc(x.text)}</textarea>
+    ${x.status === 'posted' || !S.owner ? '' : `<div class="row" style="margin-top:6px"><button class="s" data-a="posave" data-v="${x.day}">${t('save')}</button><button class="g s" data-a="poprev" data-v="${x.day}">${t('po_prev')}</button></div>`}</div>`).join('');
 }
 function tipsHtml() {
   const T2 = S.tips;
   if (!T2) return `<button class="s" data-a="tipsload">${t('tips_load')}</button>`;
   const row = (x) => `<div class="tip"><div class="row sp"><b>${esc(fmtDay(x.day))}</b>${x.approved ? `<span class="tag o">✓ ${t('tips_ok')}</span>` : `<span class="tag" style="background:var(--mut)">${t('ch_draft')}</span>`}</div>
     <textarea id="tip-${x.day}" maxlength="1500">${esc(x.text)}</textarea><label class="ck"><input type="checkbox" id="tipa-${x.day}" ${x.approved ? 'checked' : ''}> ${t('tips_ok')}</label>
-    <button class="s" style="margin-top:6px" data-a="tipsave" data-v="${x.day}">${t('save')}</button></div>`;
+    ${canP('tips') ? `<button class="s" style="margin-top:6px" data-a="tipsave" data-v="${x.day}">${t('save')}</button>` : ''}</div>`;
   return (T2.tips.length ? T2.tips.map(row).join('') : `<p class="mut">${t('tips_none')}</p>`)
     + `<div class="row" style="margin-top:10px"><input type="date" id="tipnew" value="${localDay(1)}" class="grow" style="margin:0"><button class="g s" data-a="tipadd">${t('tips_add')}</button></div>`;
 }
@@ -867,7 +886,7 @@ function weeklyHtml() {
   const plain = W.text.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   const has = W.top_pages.length || W.top_notes.length;
   return `<div class="pv">${esc(plain)}</div>${W.hidden ? `<p class="mut">${t('weekly_hidden', W.hidden)}</p>` : ''}
-  ${has ? `<button data-a="weeklysend">${t('weekly_send')}</button>` : `<p class="mut">${t('weekly_empty')}</p>`}`;
+  ${has && S.owner ? `<button data-a="weeklysend">${t('weekly_send')}</button>` : `<p class="mut">${t('weekly_empty')}</p>`}`;
 }
 function reportYears() {
   const d = new Date(), y = d.getFullYear();
@@ -1038,7 +1057,8 @@ function draw() {
 }
 
 // ---------- Ma'lumot yuklash ----------
-async function loadMe() { const j = await api('GET', '/me'); S.me = j.user; S.admin = j.admin; S.stats = j.stats; S.promo = j.promo; if (j.user.lang && !localStorage.getItem('iy_lang')) LANG = j.user.lang; }
+const canP = (p) => !!(S.owner || (S.admin && (S.perms || []).includes(p)));
+async function loadMe() { const j = await api('GET', '/me'); S.me = j.user; S.admin = j.admin; S.owner = !!j.owner; S.perms = j.perms || []; S.stats = j.stats; S.promo = j.promo; if (j.user.lang && !localStorage.getItem('iy_lang')) LANG = j.user.lang; }
 async function loadFeed(append) {
   const f = S.feed;
   const before = append && f.items.length ? f.items[f.items.length - 1].id : '';
@@ -1051,7 +1071,7 @@ async function loadBuddy() { S.buddy = await api('GET', '/buddy'); }
 async function loadTags() { S.tags = await api('GET', '/tags'); }
 async function loadCh() { S.chs = await api('GET', '/challenges'); }
 async function loadUsers() { S.users = await api('GET', '/users?q=' + encodeURIComponent(S.q)); }
-async function loadAdmin() { if (S.admin) S.adminInfo = await api('GET', '/admin/status'); }
+async function loadAdmin() { if (S.owner) S.adminInfo = await api('GET', '/admin/status'); }
 async function refreshStats() { const j = await api('GET', '/me'); S.me = j.user; S.stats = j.stats; }
 async function loadRank() { const p = (S.rank && S.rank.p) || 'w'; const j = await api('GET', '/rank?p=' + p); S.rank = { p, data: j }; }
 async function loadHome() {
@@ -1588,6 +1608,11 @@ const A = {
     S.stats = j.stats; toast(j.goal_ok ? t('ce_saved', j.pages) : t('ce_low', S.chOpen.data.challenge.pages)); haptic();
     await loadChOpen(); draw();
   },
+  aaload: async (d, b) => { b.disabled = true; S.admins = await api('GET', '/admin/admins'); draw(); },
+  aafind: async (d, b) => { S.aaQ = ($('aaq') || {}).value || ''; if (!S.aaQ.trim()) return; b.disabled = true; S.aaFound = (await api('GET', '/users?q=' + encodeURIComponent(S.aaQ.trim().replace(/^@/, '')))).users.slice(0, 10); draw(); },
+  aaadd: async (d, b) => { b.disabled = true; await api('POST', '/admin/admins', { user_id: +d.id }); S.admins = await api('GET', '/admin/admins'); S.aaFound = null; S.aaQ = ''; draw(); toast(t('aa_saved')); },
+  aasave: async (d, b) => { const perms = [...document.querySelectorAll(`[data-aap="${d.id}"]`)].filter((x) => x.checked).map((x) => x.value); b.disabled = true; await api('POST', '/admin/admins', { user_id: +d.id, perms }); S.admins = await api('GET', '/admin/admins'); draw(); toast(t('aa_saved')); },
+  aarm: async (d, b) => { if (!(await confirmBox(t('aa_rm_q')))) return; b.disabled = true; await api('DELETE', '/admin/admins/' + d.id); S.admins = await api('GET', '/admin/admins'); draw(); },
   eqload: async (d, b) => { b.disabled = true; S.queue = { ch: +d.id, data: await api('GET', '/admin/entries?ch=' + d.id) }; draw(); },
   eqvar: (d) => { S.eqVar = S.eqVar || {}; S.eqVar[d.id] = d.v; draw(); },
   eqsend: async (d, b) => {

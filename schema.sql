@@ -236,3 +236,11 @@ CREATE TABLE IF NOT EXISTS tips (
   approved INTEGER DEFAULT 0,
   updated_at INTEGER
 );
+
+-- Admin sheriklari (egasi ADMIN_ID, bu yerda emas)
+CREATE TABLE IF NOT EXISTS admins (
+  user_id INTEGER PRIMARY KEY,
+  perms TEXT NOT NULL DEFAULT '[]',  -- JSON: entries, entries_send, excuses, challenges, tips
+  added_by INTEGER,
+  added_at INTEGER
+);

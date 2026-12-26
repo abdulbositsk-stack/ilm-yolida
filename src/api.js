@@ -43,11 +43,31 @@ function streaks(daySet, today) {
 }
 
 // ---------- Kirish (auth) ----------
+// Adminlar: egasi (ADMIN_ID) hamma narsani qiladi; sheriklar faqat berilgan huquqlar bilan.
+// Huquqlarni o'zgartirish oson bo'lishi uchun ro'yxat shu yerda.
+// Har bir admin hamma narsani ko'radi. To'lovni tasdiqlash, kanalga post, karta va adminlar faqat egasida.
+const PERMS = ['entries', 'entries_send', 'excuses', 'challenges', 'tips'];
+const DEFAULT_PERMS = ['entries', 'excuses'];
+const parsePerms = (x) => { try { const a = JSON.parse(x || '[]'); return Array.isArray(a) ? a.filter((k) => PERMS.includes(k)) : []; } catch { return []; } };
+const can = (c, perm) => c.isOwner || (c.isAdmin && c.perms.includes(perm));
+const deny = () => err('forbidden', 403);
+async function adminIds(env, perm) {
+  const ids = env.ADMIN_ID ? [String(env.ADMIN_ID).trim()] : [];
+  if (perm === 'owner') return ids;
+  const r = await env.DB.prepare('SELECT user_id, perms FROM admins').all().catch(() => ({ results: [] }));
+  for (const a of r.results) if (!perm || parsePerms(a.perms).includes(perm)) ids.push(String(a.user_id));
+  return [...new Set(ids)];
+}
+async function notifyAdmins(env, perm, msg) {
+  for (const id of await adminIds(env, perm)) await tg(env, 'sendMessage', { chat_id: id, ...msg }).catch(() => null);
+}
 async function auth(request, env) {
   const h = request.headers.get('authorization') || '';
   const tu = await verifyInitData(h.startsWith('tma ') ? h.slice(4) : '', env.BOT_TOKEN);
   if (!tu) return { res: err('auth', 401) };
-  const isAdmin = !!env.ADMIN_ID && String(tu.id) === String(env.ADMIN_ID).trim();
+  const isOwner = !!env.ADMIN_ID && String(tu.id) === String(env.ADMIN_ID).trim();
+  const co = isOwner ? null : await env.DB.prepare('SELECT perms FROM admins WHERE user_id=?').bind(tu.id).first().catch(() => null);
+  const isAdmin = isOwner || !!co, perms = isOwner ? PERMS.slice() : co ? parsePerms(co.perms) : [];
   const name = str([tu.first_name, tu.last_name].filter(Boolean).join(' ') || tu.username || "A'zo", 80);
   const username = tu.username || null, photo = tu.photo_url || null;
   const t = now();
@@ -64,7 +84,7 @@ async function auth(request, env) {
       .bind(name, username, photo, stale ? t : u.member_ok_at, tu.id).run();
     Object.assign(u, { name, username, photo_url: photo });
   }
-  return { user: u, isAdmin };
+  return { user: u, isAdmin, isOwner, perms };
 }
 
 // ---------- Umumiy so'rovlar ----------
@@ -161,7 +181,7 @@ on('GET', '/me', async (c) => {
       remind_on: u.remind_on !== 0, remind_at: u.remind_at || '21:00', recall_on: u.recall_on !== 0, tz_min: u.tz_min ?? 300,
       goal_pages: u.goal_pages || 20,
     },
-    admin: c.isAdmin, stats: st, today: c.today, channel: channelId(c.env), bot: botUsername(c.env), promo: promo || null,
+    admin: c.isAdmin, owner: !!c.isOwner, perms: c.perms, stats: st, today: c.today, channel: channelId(c.env), bot: botUsername(c.env), promo: promo || null,
   });
 });
 
@@ -447,7 +467,7 @@ const fmtTs = (s) => { s = s || 0; const h = Math.floor(s / 3600), m = Math.floo
 
 // Admin: ochiq yozuvni muallif nomi bilan kanalga uzatish
 on('POST', '/notes/:id/send', async (c) => {
-  if (!c.isAdmin) return err('forbidden', 403);
+  if (!c.isOwner) return deny();
   const n = await loadNote(c.env, c.user.id, c.p.id);
   if (!n || !n.public) return err('not_found', 404);
   const ownNote = String(n.user_id) === String(c.env.ADMIN_ID);
@@ -597,7 +617,7 @@ on('GET', '/challenges/:id', async (c) => {
   return json({ challenge: chOut(ch, { done: mine ? mine.done : 0, my_pages: mine ? mine.pages : 0, today_pages: mine ? mine.today_pages : 0 }), board, mine, finishers, my_rank: myRank, today: c.today });
 });
 on('PATCH', '/challenges/:id', async (c) => {
-  if (!c.isAdmin) return err('forbidden', 403);
+  if (!can(c, 'challenges')) return deny();
   const ch = await c.env.DB.prepare('SELECT * FROM challenges WHERE id=?').bind(c.p.id).first();
   if (!ch) return err('not_found', 404);
   const b = c.body;
@@ -609,7 +629,7 @@ on('PATCH', '/challenges/:id', async (c) => {
   const promo = 'promo' in b ? (b.promo ? 1 : 0) : (ch.promo || 0), hidden = 'hidden' in b ? (b.hidden ? 1 : 0) : (ch.hidden || 0);
   if ('gated' in b || 'pay_amount' in b || 'pay_card' in b || 'pay_holder' in b) {
     const amt = 'pay_amount' in b ? Math.max(0, Math.min(10_000_000, int(b.pay_amount) || 0)) : (ch.pay_amount ?? 25000);
-    const card = 'pay_card' in b ? String(b.pay_card || '').replace(/[^\d ]/g, '').trim().slice(0, 23) : (ch.pay_card || '');
+    const card = 'pay_card' in b && c.isOwner ? String(b.pay_card || '').replace(/[^\d ]/g, '').trim().slice(0, 23) : (ch.pay_card || '');
     await c.env.DB.prepare('UPDATE challenges SET gated=?, pay_amount=?, pay_card=?, pay_holder=? WHERE id=?')
       .bind('gated' in b ? (b.gated ? 1 : 0) : (ch.gated || 0), amt, card, 'pay_holder' in b ? str(b.pay_holder, 80) : (ch.pay_holder || ''), ch.id).run();
   }
@@ -650,13 +670,13 @@ async function chResults(c) {
   return { ch, board, finishers: finishers.length, winners, text: L.join('\n') };
 }
 on('GET', '/challenges/:id/results', async (c) => {
-  if (!c.isAdmin) return err('forbidden', 403);
+  if (!c.isAdmin) return deny();
   const r = await chResults(c);
   if (!r) return err('not_found', 404);
   return json({ finishers: r.finishers, winners: r.winners, text: r.text, ended: c.today > r.ch.end_day, announced: !!r.ch.results_at });
 });
 on('POST', '/challenges/:id/results', async (c) => {
-  if (!c.isAdmin) return err('forbidden', 403);
+  if (!c.isOwner) return deny();
   const r = await chResults(c);
   if (!r) return err('not_found', 404);
   const j = await tg(c.env, 'sendMessage', {
@@ -668,7 +688,7 @@ on('POST', '/challenges/:id/results', async (c) => {
   return json({ ok: true });
 });
 on('POST', '/challenges', async (c) => {
-  if (!c.isAdmin) return err('forbidden', 403);
+  if (!can(c, 'challenges')) return deny();
   const b = c.body, title = str(b.title, 120), days = int(b.days), pages = int(b.pages);
   const start = DAY_RE.test(b.start || '') ? b.start : c.today;
   if (!title || !(days > 0 && days <= 366) || !(pages > 0 && pages <= 1000)) return err('fields');
@@ -678,7 +698,7 @@ on('POST', '/challenges', async (c) => {
   return json({ id: r.meta.last_row_id });
 });
 on('DELETE', '/challenges/:id', async (c) => {
-  if (!c.isAdmin) return err('forbidden', 403);
+  if (!can(c, 'challenges')) return deny();
   await c.env.DB.batch([
     c.env.DB.prepare('DELETE FROM challenge_members WHERE challenge_id=?').bind(c.p.id),
     c.env.DB.prepare('DELETE FROM challenge_entries WHERE challenge_id=?').bind(c.p.id),
@@ -780,7 +800,7 @@ const ENTRY_SELECT = `SELECT e.*, u.name, u.username, u.consent, c.title, c.days
   FROM challenge_entries e JOIN users u ON u.id=e.user_id JOIN challenges c ON c.id=e.challenge_id
   LEFT JOIN challenge_members m ON m.challenge_id=e.challenge_id AND m.user_id=e.user_id LEFT JOIN books b ON b.id=m.book_id`;
 on('GET', '/admin/entries', async (c) => {
-  if (!c.isAdmin) return err('forbidden', 403);
+  if (!c.isAdmin) return deny();
   const st = ['new', 'sent', 'skip'].includes(c.url.searchParams.get('status')) ? c.url.searchParams.get('status') : 'new';
   const chId = int(c.url.searchParams.get('ch'));
   const r = await c.env.DB.prepare(ENTRY_SELECT + ' WHERE e.status=?' + (chId ? ' AND e.challenge_id=?' : '') + ' ORDER BY e.updated_at DESC LIMIT 50')
@@ -797,7 +817,7 @@ on('GET', '/admin/entries', async (c) => {
   });
 });
 on('POST', '/admin/entries/:id', async (c) => {
-  if (!c.isAdmin) return err('forbidden', 403);
+  if (!can(c, 'entries')) return deny();
   const e = await c.env.DB.prepare(ENTRY_SELECT + ' WHERE e.id=?').bind(c.p.id).first();
   if (!e) return err('not_found', 404);
   if (c.body.action === 'skip' || c.body.action === 'new') {
@@ -805,6 +825,7 @@ on('POST', '/admin/entries/:id', async (c) => {
     return json({ ok: true });
   }
   if (c.body.action !== 'send') return err('action');
+  if (!can(c, 'entries_send')) return deny();
   if (!e.consent && String(e.user_id) !== String(c.env.ADMIN_ID)) return err('no_consent', 409);
   if (e.status === 'sent' && !c.body.again) return err('already_sent', 409);
   const caps = entryCaptions(e, channelId(c.env));
@@ -834,12 +855,12 @@ async function sendPostPreview(env, origin, post) {
   return j;
 }
 on('GET', '/admin/posts', async (c) => {
-  if (!c.isAdmin) return err('forbidden', 403);
+  if (!c.isAdmin) return deny();
   const r = await c.env.DB.prepare('SELECT day, text, image, status, posted_at FROM channel_posts WHERE day>=? ORDER BY day LIMIT 30').bind(addDays(c.today, -2)).all();
   return json({ posts: r.results, today: c.today });
 });
 on('POST', '/admin/posts', async (c) => {
-  if (!c.isAdmin) return err('forbidden', 403);
+  if (!c.isOwner) return deny();
   const db = c.env.DB, day = DAY_RE.test(c.body.day || '') ? c.body.day : null;
   if (!day) return err('day');
   const p = await db.prepare('SELECT * FROM channel_posts WHERE day=?').bind(day).first();
@@ -927,18 +948,18 @@ on('POST', '/challenges/:id/pay', async (c) => {
   await db.prepare('INSERT INTO challenge_payments (challenge_id,user_id,method,receipt,status,created_at) VALUES (?,?,?,?,?,?) ON CONFLICT(challenge_id,user_id) DO UPDATE SET method=excluded.method, receipt=excluded.receipt, status=\'new\', created_at=excluded.created_at, decided_at=NULL')
     .bind(ch.id, c.user.id, method, receipt, 'new', now()).run();
   const u = await db.prepare('SELECT name, username FROM users WHERE id=?').bind(c.user.id).first();
-  if (c.env.ADMIN_ID) await tg(c.env, 'sendMessage', { chat_id: c.env.ADMIN_ID, parse_mode: 'HTML',
+  await notifyAdmins(c.env, 'owner', { parse_mode: 'HTML',
     text: `💳 <b>Depozit</b> · ${escHtml(ch.title)}\n${escHtml(u.name)}${u.username ? ' (@' + escHtml(u.username) + ')' : ''} · ${method === 'cash' ? 'naqd to\'laydi' : 'karta orqali, chek yuklandi'}\n\nIlovada chellenj sahifasidan tasdiqlang.` }).catch(() => null);
   return json({ ok: true });
 });
 on('GET', '/admin/payments/:id', async (c) => {
-  if (!c.isAdmin) return err('forbidden', 403);
+  if (!c.isAdmin) return deny();
   const p = await c.env.DB.prepare('SELECT receipt FROM challenge_payments WHERE id=?').bind(c.p.id).first();
   if (!p) return err('not_found', 404);
   return json({ receipt: p.receipt ? 'data:image/jpeg;base64,' + p.receipt : '' });
 });
 on('POST', '/admin/payments/:id', async (c) => {
-  if (!c.isAdmin) return err('forbidden', 403);
+  if (!c.isOwner) return deny();
   const db = c.env.DB;
   const p = await db.prepare('SELECT * FROM challenge_payments WHERE id=?').bind(c.p.id).first();
   if (!p) return err('not_found', 404);
@@ -954,7 +975,7 @@ on('POST', '/admin/payments/:id', async (c) => {
   return json({ ok: true });
 });
 on('POST', '/challenges/:id/grant', async (c) => {
-  if (!c.isAdmin) return err('forbidden', 403);
+  if (!c.isOwner) return deny();
   const uid = int(c.body.user_id), on_ = c.body.on !== false;
   await c.env.DB.prepare('UPDATE challenge_members SET access=?, access_at=? WHERE challenge_id=? AND user_id=?').bind(on_ ? 'admin' : '', now(), c.p.id, uid).run();
   return json({ ok: true });
@@ -998,7 +1019,7 @@ on('POST', '/challenges/:id/shared', async (c) => {
 });
 // Admin: barcha ishtirokchilar — kitob, kunlik betlar, jami, bajarilgan va qoldirilgan kunlar, talabgorlik
 on('GET', '/challenges/:id/admin', async (c) => {
-  if (!c.isAdmin) return err('forbidden', 403);
+  if (!c.isAdmin) return deny();
   const db = c.env.DB;
   const ch = await db.prepare(CH_SELECT + ' WHERE c.id=?2').bind(c.user.id, c.p.id).first();
   if (!ch) return err('not_found', 404);
@@ -1045,14 +1066,14 @@ on('POST', '/challenges/:id/excuse', async (c) => {
     .bind(ch.id, uid, day, reason, 'new', now()).run();
   // Adminga bot orqali xabar
   const u = await db.prepare('SELECT name, username FROM users WHERE id=?').bind(uid).first();
-  if (c.env.ADMIN_ID) await tg(c.env, 'sendMessage', {
-    chat_id: c.env.ADMIN_ID, parse_mode: 'HTML',
+  await notifyAdmins(c.env, 'excuses', {
+    parse_mode: 'HTML',
     text: `🟡 <b>Muhim sabab</b> · ${escHtml(ch.title)}\n${escHtml(u.name)}${u.username ? ' (@' + escHtml(u.username) + ')' : ''} · ${day}\n\n${escHtml(reason)}\n\nIlovada chellenj sahifasidan tasdiqlang yoki rad eting.`,
   }).catch(() => null);
   return json({ ok: true });
 });
 on('POST', '/admin/excuses/:id', async (c) => {
-  if (!c.isAdmin) return err('forbidden', 403);
+  if (!can(c, 'excuses')) return deny();
   const st = c.body.action === 'ok' ? 'ok' : c.body.action === 'no' ? 'no' : null;
   if (!st) return err('action');
   const x = await c.env.DB.prepare('SELECT * FROM challenge_excuses WHERE id=?').bind(c.p.id).first();
@@ -1063,7 +1084,7 @@ on('POST', '/admin/excuses/:id', async (c) => {
   return json({ ok: true });
 });
 on('PATCH', '/challenges/:id/stats', async (c) => {
-  if (!c.isAdmin) return err('forbidden', 403);
+  if (!can(c, 'challenges')) return deny();
   await c.env.DB.prepare('UPDATE challenges SET stats_on=? WHERE id=?').bind(c.body.on ? 1 : 0, c.p.id).run();
   return json({ ok: true });
 });
@@ -1102,7 +1123,7 @@ export async function groupStatsText(db, ch, day) {
   return L.join('\n').slice(0, 4000);
 }
 on('POST', '/challenges/:id/announce', async (c) => {
-  if (!c.isAdmin) return err('forbidden', 403);
+  if (!c.isOwner) return deny();
   const ch = await c.env.DB.prepare(`SELECT *, date(start, '+'||(days-1)||' days') AS end_day FROM challenges WHERE id=?`).bind(c.p.id).first();
   if (!ch) return err('not_found', 404);
   const lines = [`📚 <b>Yangi o'qish chellenji: ${escHtml(ch.title)}</b>`];
@@ -1469,7 +1490,7 @@ async function runGroupStats(env, nowSec) {
 
 // --- Admin: bot sozlamalari ---
 on('GET', '/admin/status', async (c) => {
-  if (!c.isAdmin) return err('forbidden', 403);
+  if (!c.isOwner) return deny();
   const [wh, me, users] = await Promise.all([
     tg(c.env, 'getWebhookInfo'), tg(c.env, 'getMe'),
     c.env.DB.prepare('SELECT COUNT(*) AS k FROM users').first(),
@@ -1507,12 +1528,12 @@ function weeklyText(w, bot) {
   return L.join('\n');
 }
 on('GET', '/admin/weekly', async (c) => {
-  if (!c.isAdmin) return err('forbidden', 403);
+  if (!c.isAdmin) return deny();
   const w = await weekly(c);
   return json({ ...w, text: weeklyText(w, botUsername(c.env)) });
 });
 on('POST', '/admin/weekly/send', async (c) => {
-  if (!c.isAdmin) return err('forbidden', 403);
+  if (!c.isOwner) return deny();
   const w = await weekly(c);
   if (!w.top_pages.length && !w.top_notes.length) return err('empty');
   const j = await tg(c.env, 'sendMessage', {
@@ -1524,12 +1545,12 @@ on('POST', '/admin/weekly/send', async (c) => {
 });
 // Admin: bot orqali kunlik maslahatlar (eslatmaga qo'shiladi). Tasdiqlanmagani yuborilmaydi.
 on('GET', '/admin/tips', async (c) => {
-  if (!c.isAdmin) return err('forbidden', 403);
+  if (!c.isAdmin) return deny();
   const r = await c.env.DB.prepare('SELECT day, text, approved FROM tips WHERE day>=? ORDER BY day LIMIT 60').bind(addDays(c.today, -3)).all();
   return json({ tips: r.results.map((x) => ({ ...x, approved: !!x.approved })), today: c.today });
 });
 on('POST', '/admin/tips', async (c) => {
-  if (!c.isAdmin) return err('forbidden', 403);
+  if (!can(c, 'tips')) return deny();
   const day = DAY_RE.test(c.body.day || '') ? c.body.day : null, text = str(c.body.text, 1500);
   if (!day) return err('day');
   if (!text) { await c.env.DB.prepare('DELETE FROM tips WHERE day=?').bind(day).run(); return json({ ok: true, deleted: true }); }
@@ -1537,8 +1558,33 @@ on('POST', '/admin/tips', async (c) => {
     .bind(day, text, c.body.approved ? 1 : 0, now()).run();
   return json({ ok: true });
 });
+// Sheriklarni boshqarish (faqat egasi)
+on('GET', '/admin/admins', async (c) => {
+  if (!c.isOwner) return deny();
+  const r = await c.env.DB.prepare('SELECT a.user_id, a.perms, a.added_at, u.name, u.username, u.photo_url FROM admins a LEFT JOIN users u ON u.id=a.user_id ORDER BY a.added_at').all();
+  return json({ admins: r.results.map((a) => ({ id: a.user_id, name: a.name || String(a.user_id), username: a.username, photo: a.photo_url, perms: parsePerms(a.perms), added_at: a.added_at })), perms: PERMS, defaults: DEFAULT_PERMS });
+});
+on('POST', '/admin/admins', async (c) => {
+  if (!c.isOwner) return deny();
+  const uid = int(c.body.user_id);
+  if (!uid || String(uid) === String(c.env.ADMIN_ID).trim()) return err('fields');
+  const u = await c.env.DB.prepare('SELECT id, name FROM users WHERE id=?').bind(uid).first();
+  if (!u) return err('not_found', 404);
+  const perms = Array.isArray(c.body.perms) ? c.body.perms.filter((k) => PERMS.includes(k)) : DEFAULT_PERMS;
+  const old = await c.env.DB.prepare('SELECT user_id FROM admins WHERE user_id=?').bind(uid).first();
+  await c.env.DB.prepare('INSERT INTO admins (user_id,perms,added_by,added_at) VALUES (?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET perms=excluded.perms')
+    .bind(uid, JSON.stringify([...new Set(perms)]), c.user.id, now()).run();
+  if (!old) await tg(c.env, 'sendMessage', { chat_id: uid, text: "🛡 Siz «Ilm yo'lida» ilovasida admin qilib qo'shildingiz. Ilovani qayta oching: Profil bo'limida admin kartalari chiqadi." }).catch(() => null);
+  return json({ ok: true });
+});
+on('DELETE', '/admin/admins/:id', async (c) => {
+  if (!c.isOwner) return deny();
+  await c.env.DB.prepare('DELETE FROM admins WHERE user_id=?').bind(c.p.id).run();
+  return json({ ok: true });
+});
+
 on('POST', '/admin/setup', async (c) => {
-  if (!c.isAdmin) return err('forbidden', 403);
+  if (!c.isOwner) return deny();
   const origin = c.url.origin;
   const a = await tg(c.env, 'setWebhook', { url: origin + '/api/bot', secret_token: await webhookSecret(c.env), allowed_updates: ['message', 'chat_member', 'callback_query'] });
   const b = await tg(c.env, 'setChatMenuButton', { menu_button: { type: 'web_app', text: 'Ilova', web_app: { url: origin + '/' } } });
@@ -1649,7 +1695,7 @@ export async function handle(request, env) {
     try { body = (await request.json()) || {}; } catch { body = {}; }
   }
   try {
-    return await route.fn({ env, request, url, p, body, user: a.user, isAdmin: a.isAdmin, today: clientDay(request) });
+    return await route.fn({ env, request, url, p, body, user: a.user, isAdmin: a.isAdmin, isOwner: a.isOwner, perms: a.perms, today: clientDay(request) });
   } catch (e) {
     console.error(e);
     return err('server', 500);
