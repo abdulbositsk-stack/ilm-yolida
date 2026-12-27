@@ -713,8 +713,7 @@ on('POST', '/challenges/:id/results', async (c) => {
   const r = await chResults(c);
   if (!r) return err('not_found', 404);
   const j = await tg(c.env, 'sendMessage', {
-    chat_id: channelId(c.env), text: r.text, parse_mode: 'HTML',
-    reply_markup: { inline_keyboard: [[{ text: '📲 Ilovani ochish', url: `https://t.me/${botUsername(c.env)}?start=app` }]] },
+    chat_id: channelId(c.env), text: withAppLink(r.text, botUsername(c.env), 4096), parse_mode: 'HTML', link_preview_options: { is_disabled: true },
   });
   if (!j.ok) return json({ error: 'telegram', detail: j.description || '' }, 502);
   await c.env.DB.prepare('UPDATE challenges SET results_at=? WHERE id=?').bind(now(), r.ch.id).run();
@@ -871,7 +870,13 @@ on('POST', '/admin/entries/:id', async (c) => {
   return json({ ok: true });
 });
 // ---------- Kanal e'lonlari (admin tasdig'i bilan) ----------
-const POST_KB = (origin, bot) => ({ inline_keyboard: [[{ text: '📲 Ilovani ochish', url: `https://t.me/${bot}?start=app` }]] });
+// Kanal postlari tugmasiz chiqadi (izohlar ochiq qolsin), ilova havolasi matn oxirida bo'ladi
+function withAppLink(text, bot, max) {
+  const link = `https://t.me/${bot}?start=app`;
+  if (text.includes(`t.me/${bot}`) || text.includes('@' + bot)) return text.slice(0, max);
+  const tail = `\n\n📲 Ilovani ochish: ${link}`;
+  return text.length + tail.length <= max ? text + tail : text.slice(0, max);
+}
 // Toshkent vaqti bilan HH:MM ning eng yaqin kelgusi lahzasi (o'tib ketgan bo'lsa ertaga)
 function nextTashkent(hhmm, nowSec = now()) {
   const h = +hhmm.slice(0, 2), m = +hhmm.slice(2, 4);
@@ -891,8 +896,8 @@ async function sendPostPreview(env, origin, post) {
     POST_TIMES.map((x) => ({ text: '⏰ ' + x.slice(0, 2) + ':' + x.slice(2), callback_data: `cp:at:${post.day}:${x}` })),
     [{ text: '✏️ Ilovada tahrirlash', web_app: { url: origin + '/#posts' } }, { text: '❌ Bekor qilish', callback_data: 'cp:no:' + post.day }],
   ] };
-  const extra = post.day.length > 10;
-  const caption = `🗓 ${extra ? 'Qo\'shimcha kanal posti' : post.day + ' uchun kanal posti'} (qoralama)${future ? ' · tasdiqlasangiz ' + tashkentLabel(post.post_at) + ' da chiqadi' : ''}\n\n${post.text}`.slice(0, 1024);
+  const extra = post.day.length > 10, pod = /-9$/.test(post.day);
+  const caption = `🗓 ${pod ? 'Podkast posti' : extra ? 'Qo\'shimcha kanal posti' : post.day + ' uchun kanal posti'} (qoralama)${future ? ' · tasdiqlasangiz ' + tashkentLabel(post.post_at) + ' da chiqadi' : ''}\n\n${post.text}`.slice(0, 1024);
   const photo = post.photo_id || (post.image ? origin + post.image : '');
   const j = photo ? await tg(env, 'sendPhoto', { chat_id: env.ADMIN_ID, photo, caption, reply_markup: kb })
     : await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, text: caption, reply_markup: kb });
@@ -1224,8 +1229,7 @@ on('POST', '/challenges/:id/announce', async (c) => {
   lines.push('', `Shart: har kim o'zi tanlagan kitobni o'qiydi, har kuni kamida ${ch.pages} bet. Ilovada qaysi betdan qaysi betgacha o'qiganingizni, iqtibos va xulosangizni yozib, 23:59 gacha dalil kartasini ishtirokchilar guruhiga ulashasiz. Har kuni bajarganlar orasidan eng ko'p bet o'qigan ${ch.winners ?? 3} kishi 1-, 2-, 3-o'rinlarni oladi va sovg'a kitoblardan o'zi yoqtirganini tanlaydi.`);
   lines.push('', "Qo'shilish uchun ilovani oching 👇");
   const j = await tg(c.env, 'sendMessage', {
-    chat_id: channelId(c.env), text: lines.join('\n'), parse_mode: 'HTML',
-    reply_markup: { inline_keyboard: [[{ text: '📲 Ilovani ochish', url: `https://t.me/${botUsername(c.env)}?start=app` }]] },
+    chat_id: channelId(c.env), text: withAppLink(lines.join('\n'), botUsername(c.env), 4096), parse_mode: 'HTML', link_preview_options: { is_disabled: true },
   });
   if (!j.ok) return json({ error: 'telegram', detail: j.description || '' }, 502);
   return json({ ok: true });
@@ -1486,6 +1490,8 @@ const POST_FIXES = [
 const EXTRA_POSTS = [
   { day: '2026-12-27-2', image: '/posts/09-menyu.jpg', text: "✨ «Ilm yo'lida» ilovasi yangilandi!\n\nEndi hammasi o'z joyida:\n\n🏠 Asosiy: bugungi maqsadingiz, Lenta va Shaxsiy sahifam. Shaxsiy sahifamda ochiq yozuvlaringiz blog kabi tartib bilan turadi.\n👤 Profil va sozlamalar: yuqori burchakdagi rasmingizda.\n✍️ O'rganganlarim: iqtibos, xulosa va qaydlaringiz muallifi va manbasi bilan rangli kartalarda.\n🔎 Mavzu bo'yicha qidiruv: «sabr», «vaqt» yoki «oila» deb yozing, o'sha mavzudagi yozuvlar chiqadi.\n📚 Kitoblarim: javoningiz va qaysi betda qolganingiz.\n🎬 Videolarim: YouTube'dagi podkast va ma'ruzalarni ilova ichida ko'rib, daqiqasi bilan yozib olasiz.\n\n📖 2-yanvarda ilovada 20 kunlik kitob chellenji boshlanadi.\n\n👇 Pastdagi tugma orqali oching yoki @ilmm_yolidabot ga yozing." },
 ];
+// Podkastdan kunlik postlar (kalit oxiri -9): har kuni 09:00 da, oldingi kuni 20:00 da botga tasdiqlash uchun keladi
+const PODCAST_POSTS = [{"day": "2026-12-27-9", "image": "/posts/pod-01.jpg", "text": "🎧 Podkastdan · 1/10\n\nDo'stlikni talab qilmang, avval o'zingiz do'st bo'ling\n\nSuhbatda bir fikr yangradi: yaxshi do'st topishdan ko'ra, o'sha do'stga munosib bo'lib qolish qiyinroq. Nafs «u senga qilmayapti-ku» deb vasvasa qiladi, holbuki biz ham unga shunday bo'layotgan bo'lishimiz mumkin.\n\nSuhbatdoshlardan biri institutda hech kimdan do'stlik talab qilmay, hammaga beminnat yaxshilik qilib yurganini aytdi. Uylanayotganda guruhga umumiy taklifnoma yozgan edi, to'yiga 80 kishi kelibdi.\n\n💬 «Do'stdan do'stlikni talab qilishdan ko'ra, do'stga do'stlik qilish orqali do'stlik quriladi.»\n\n🎬 «Alohida mavzu» podkasti: «Do'stlik talab qilmang, avval haqiqiy do'st bo'ling!» Suhbatda: Ikrom Sharif va Jahongir Nasriddinov.\n▶️ 53:30 dan tinglang: https://youtu.be/YCWzIAeXyyo?t=3210\n\n📲 «Ilm yo'lida» ilovasi bilan fikrlaringizni bir joyda jamlang: https://t.me/ilmm_yolidabot?start=app\n\n#dostlik #podkast\n@ilmm_yolida", "post_at": null, "preview_at": 1}, {"day": "2026-12-28-9", "image": "/posts/pod-02.jpg", "text": "🎧 Podkastdan · 2/10\n\nDo'stlikning uch turi: maqsad, zavq va fazilat\n\n🎯 Maqsadli do'stlik: birga ilm olish, tijorat yoki bir maqsadga yetish uchun. Maqsad tugasa, ko'pincha do'stlik ham tugaydi.\n🎉 Zavq uchun do'stlik: birga vaqt o'tkazish, ulfatchilik. Topish oson, samarasi ham shu zavq bilan cheklanadi.\n💎 Fazilat uchun do'stlik: yaxshi fazilati uchun do'st tutinish. Yoshga qaramaydi, tez bog'lanadi va deyarli uzilmaydi.\n\nSuhbatda aytilishicha, ko'pchilik ulfatchilikni do'stlik deb o'ylab qoladi.\n\n💬 «Fazilat tugamaydi, fazilatning samaralari ham tugamaydi.»\n\n🎬 «Alohida mavzu» podkasti: «Do'stlik talab qilmang, avval haqiqiy do'st bo'ling!» Suhbatda: Ikrom Sharif va Jahongir Nasriddinov.\n▶️ 13:27 dan tinglang: https://youtu.be/YCWzIAeXyyo?t=807\n\n📲 «Ilm yo'lida» ilovasi bilan fikrlaringizni bir joyda jamlang: https://t.me/ilmm_yolidabot?start=app\n\n#dostlik #podkast\n@ilmm_yolida", "post_at": 1798430400, "preview_at": 1798383600}, {"day": "2026-12-29-9", "image": "/posts/pod-03.jpg", "text": "🎧 Podkastdan · 3/10\n\nDo'stingiz sizni kechagidan yaxshiroq qilyaptimi?\n\nSuhbatda do'stlikni tekshirishning oddiy mezoni aytildi: bu odam meni kechagidan yaxshiroq qilyaptimi yoki yomonroqmi?\n\nU bilan ko'rishib qaytgach o'zingizga qarang: g'ayratingiz oshdimi, yaxshi ishga undov kuchaydimi? Yoki g'iybat, adovat, tushkunlik kuchaydimi? Chunki do'stdan yuqqan kayfiyat oilangizga ham, ishingizga ham o'tadi.\n\n💬 «Bu odam seni kechagidan ko'ra yaxshiroq qilyaptimi yo'qmi? O'sha asosiy mezon bo'la oladi.»\n\n🎬 «Alohida mavzu» podkasti: «Do'stlik talab qilmang, avval haqiqiy do'st bo'ling!» Suhbatda: Ikrom Sharif va Jahongir Nasriddinov.\n▶️ 42:46 dan tinglang: https://youtu.be/YCWzIAeXyyo?t=2566\n\n📲 «Ilm yo'lida» ilovasi bilan fikrlaringizni bir joyda jamlang: https://t.me/ilmm_yolidabot?start=app\n\n#dostlik #podkast\n@ilmm_yolida", "post_at": 1798516800, "preview_at": 1798470000}, {"day": "2026-12-30-9", "image": "/posts/pod-04.jpg", "text": "🎧 Podkastdan · 4/10\n\nChin do'st yoqimli emas, foydali gapiradi\n\nSuhbatda yaxshi do'st dori bilan qiyoslandi: dori achchiq, lekin foydali. Shakar yoqimli, lekin me'yoridan ortig'i zarar.\n\nBoshqalar ko'nglingizga qarab jim turganda, do'st kelib «sen bilasan-ku, bu senga yarashmaydi» deydi. Yoshingiz va lavozimingiz oshgan sari bunday nasihat qiladigan odam kamayadi, shuning uchun ham bunday do'stning qadri baland.\n\n💬 «Solih do'st sizni yomonlikdan qaytara oladi va yomon ko'rinsa ham, siz uchun xato bo'lgan narsani kelib aytadi.»\n\n🎬 «Alohida mavzu» podkasti: «Do'stlik talab qilmang, avval haqiqiy do'st bo'ling!» Suhbatda: Ikrom Sharif va Jahongir Nasriddinov.\n▶️ 48:07 dan tinglang: https://youtu.be/YCWzIAeXyyo?t=2887\n\n📲 «Ilm yo'lida» ilovasi bilan fikrlaringizni bir joyda jamlang: https://t.me/ilmm_yolidabot?start=app\n\n#dostlik #podkast\n@ilmm_yolida", "post_at": 1798603200, "preview_at": 1798556400}, {"day": "2026-12-31-9", "image": "/posts/pod-05.jpg", "text": "🎧 Podkastdan · 5/10\n\nDo'st do'stga ko'zgu\n\nSuhbatda ko'zguning xususiyatlari eslatildi. Ko'zgu sizni boricha ko'rsatadi: oshirmaydi ham, yashirmaydi ham. Eng muhimi, aybingizni faqat sizning o'zingizga ko'rsatadi. Siz ketgach, unga qaragan boshqa odam sizni ko'rmaydi.\n\nChin do'st ham shunday: kamchiligingizni boshqalarga emas, yolg'iz o'zingizga aytadi va siz bilan muhokama qiladi.\n\n💬 «Aybingizni boricha, oshirmasdan, yashirmasdan o'zingizga aytadi.»\n\n🎬 «Alohida mavzu» podkasti: «Do'stlik talab qilmang, avval haqiqiy do'st bo'ling!» Suhbatda: Ikrom Sharif va Jahongir Nasriddinov.\n▶️ 49:34 dan tinglang: https://youtu.be/YCWzIAeXyyo?t=2974\n\n📲 «Ilm yo'lida» ilovasi bilan fikrlaringizni bir joyda jamlang: https://t.me/ilmm_yolidabot?start=app\n\n#dostlik #podkast\n@ilmm_yolida", "post_at": 1798689600, "preview_at": 1798642800}, {"day": "2027-01-01-9", "image": "/posts/pod-06.jpg", "text": "🎧 Podkastdan · 6/10\n\nGul bog'dan izlanadi\n\n«Yaxshi muhit izlayapman, topa olmayapman» degan savolga suhbatda shunday javob berildi: solih do'st izlayotgan odam uchun eng oson yo'l, solih ustoz topish. Uning atrofida yaxshi odamlar ko'p bo'ladi.\n\nYana bir gap: yaxshi davralar ham yaxshi do'st qidiradi. Ularga qo'shilish uchun o'zingiz ham munosib bo'lishingiz kerak. Gulni tog'dan yoki axlatxonadan emas, bog'dan izlaysiz.\n\n💬 «Gul bog'dan izlanadi.»\n\n🎬 «Alohida mavzu» podkasti: «Do'stlik talab qilmang, avval haqiqiy do'st bo'ling!» Suhbatda: Ikrom Sharif va Jahongir Nasriddinov.\n▶️ 45:17 dan tinglang: https://youtu.be/YCWzIAeXyyo?t=2717\n\n📲 «Ilm yo'lida» ilovasi bilan fikrlaringizni bir joyda jamlang: https://t.me/ilmm_yolidabot?start=app\n\n#dostlik #podkast\n@ilmm_yolida", "post_at": 1798776000, "preview_at": 1798729200}, {"day": "2027-01-02-9", "image": "/posts/pod-07.jpg", "text": "🎧 Podkastdan · 7/10\n\n«Yo'q» deya olish ham do'stlik\n\nSuhbatda aytilishicha, 12 yoshdan keyin bola do'stiga sir aytishni, ishonishni boshlaydi. Do'sti yomon ishga boshlaganda esa «yo'q desam, do'stligimiz buziladi» deb qo'rqadi.\n\nShuning uchun bolaga yoshligidan o'rgatish kerak: «yo'q» deyish yomon emas. Do'stingni yomon ishdan qaytarish ham yaxshi do'stlik. Bitta ota o'g'liga shunday degan ekan: «Urushmay yaxshi qilibsan, lekin ularga urushmanglar deb aytdingmi?»\n\n💬 «Nafaqat to'g'ri do'st tanla, balki to'g'rilikka chaqir, o'zing ham to'g'ri do'st bo'l.»\n\n🎬 «Alohida mavzu» podkasti: «Do'stlik talab qilmang, avval haqiqiy do'st bo'ling!» Suhbatda: Ikrom Sharif va Jahongir Nasriddinov.\n▶️ 34:05 dan tinglang: https://youtu.be/YCWzIAeXyyo?t=2045\n\n📲 «Ilm yo'lida» ilovasi bilan fikrlaringizni bir joyda jamlang: https://t.me/ilmm_yolidabot?start=app\n\n#dostlik #podkast\n@ilmm_yolida", "post_at": 1798862400, "preview_at": 1798815600}, {"day": "2027-01-03-9", "image": "/posts/pod-08.jpg", "text": "🎧 Podkastdan · 8/10\n\nObunalaringiz ham sizga ta'sir qiladi\n\nSuhbatda virtual do'stlik haqida ham gapirildi. Tarmoq sizga birinchi navbatda do'stlaringiz va obunalaringiz ulashganini ko'rsatadi. Ular ko'tarayotgan mavzular, saviyasi va muhokamalari kayfiyatingizga, hatto qarorlaringizga ta'sir qiladi.\n\nSuhbatdoshlardan biri ruhiyatiga salbiy ta'sir qilgan bir necha obunani o'chirib tashlaganini, yangi do'stlik so'rovini esa profilini ko'rib, saralab qabul qilishini aytdi.\n\n💬 «Kim bilan do'st bo'layotganingizni qarang.»\n\n🎬 «Alohida mavzu» podkasti: «Do'stlik talab qilmang, avval haqiqiy do'st bo'ling!» Suhbatda: Ikrom Sharif va Jahongir Nasriddinov.\n▶️ 59:16 dan tinglang: https://youtu.be/YCWzIAeXyyo?t=3556\n\n📲 «Ilm yo'lida» ilovasi bilan fikrlaringizni bir joyda jamlang: https://t.me/ilmm_yolidabot?start=app\n\n#dostlik #podkast\n@ilmm_yolida", "post_at": 1798948800, "preview_at": 1798902000}, {"day": "2027-01-04-9", "image": "/posts/pod-09.jpg", "text": "🎧 Podkastdan · 9/10\n\nYaxshi hislati ko'p bo'lsa, yetadi\n\nSuhbatda Imom Shofi'iy haqidagi rivoyat keltirildi: shogirdi bilan bir masalada tortishib qoladi, shogird darsga kelmay qo'yadi. Keyin imomning o'zi uning eshigini taqillatib: «Bizni nechta masala birlashtirgan? Shuncha masalada hamfikr bo'la turib, bittasida kelishmasak, ajralamizmi?» deydi.\n\nSuhbatdagi xulosa: munosabat davom etishi uchun odamning yaxshi hislatlari yomonidan ko'proq bo'lsa yetadi. Shubha tug'ilganda esa birodaringiz uchun uzr qidiring.\n\n💬 «Hislatlari yarmidan ko'p bo'lsa, bo'ldi.»\n\n🎬 «Alohida mavzu» podkasti: «Do'stlik talab qilmang, avval haqiqiy do'st bo'ling!» Suhbatda: Ikrom Sharif va Jahongir Nasriddinov.\n▶️ 1:25:03 dan tinglang: https://youtu.be/YCWzIAeXyyo?t=5103\n\n📲 «Ilm yo'lida» ilovasi bilan fikrlaringizni bir joyda jamlang: https://t.me/ilmm_yolidabot?start=app\n\n#dostlik #podkast\n@ilmm_yolida", "post_at": 1799035200, "preview_at": 1798988400}, {"day": "2027-01-05-9", "image": "/posts/pod-10.jpg", "text": "🎧 Podkastdan · 10/10\n\nKelishmovchilikda ochiq gaplashing\n\nSuhbatda aytilishicha, do'stlik qanchalik mustahkam bo'lsa, orani buzishga urinish ham shunchalik kuchli bo'ladi. Shunday paytda orqadagi gumonlarga emas, ochiq muloqotga suyaning: tafsilotini do'stingizning o'zidan so'rang.\n\nMuso va Xizr alayhimassalom qissasidan olingan saboq: maqsadlar boshidan aniq bo'lsin, kelishmovchilikda bir-biringizga imkoniyat bering. Ajralishga to'g'ri kelsa ham, sababini tushuntiring, ko'ngilda yomon gumon qolmasin.\n\n💬 «Boshida maqsadlar aniq bo'lsin, kelishmovchilikda imkoniyat berilsin.»\n\n🎬 «Alohida mavzu» podkasti: «Do'stlik talab qilmang, avval haqiqiy do'st bo'ling!» Suhbatda: Ikrom Sharif va Jahongir Nasriddinov.\n▶️ 1:27:38 dan tinglang: https://youtu.be/YCWzIAeXyyo?t=5258\n\n📲 «Ilm yo'lida» ilovasi bilan fikrlaringizni bir joyda jamlang: https://t.me/ilmm_yolidabot?start=app\n\n#dostlik #podkast\n@ilmm_yolida", "post_at": 1799121600, "preview_at": 1799074800}];
 async function applyPostFixes(env, nowSec) {
   const db = env.DB;
   for (const f of POST_FIXES) {
@@ -1500,6 +1506,7 @@ async function applyPostFixes(env, nowSec) {
   }
   // Qo'shimcha post: adminga darhol tasdiqlash uchun boradi, tasdiqlagach kanalga chiqadi
   for (const x of EXTRA_POSTS) await db.prepare("INSERT OR IGNORE INTO channel_posts (day,text,image,status,updated_at,preview_at) VALUES (?,?,?,'draft',?,?)").bind(x.day, x.text, x.image, nowSec, nowSec).run();
+  for (const x of PODCAST_POSTS) await db.prepare("INSERT OR IGNORE INTO channel_posts (day,text,image,status,updated_at,preview_at,post_at) VALUES (?,?,?,'draft',?,?,?)").bind(x.day, x.text, x.image, nowSec, x.preview_at, x.post_at).run();
 }
 // Eski marafondan qolgan bot buyruqlari va menyuni tozalash: hamma joyda faqat «Ilova» tugmasi qoladi
 const CMD_SCOPES = ['default', 'all_private_chats', 'all_group_chats', 'all_chat_administrators'];
@@ -1648,9 +1655,10 @@ async function runPostPreviews(env, origin, nowSec) {
 async function publishPost(env, origin, p) {
   const lock = await env.DB.prepare("UPDATE channel_posts SET status='posted', posted_at=? WHERE day=? AND status<>'posted'").bind(now(), p.day).run();
   if (!lock.meta.changes) return { ok: false, description: 'already' };
-  const kb = POST_KB(origin, botUsername(env));
-  const j = p.image || p.photo_id ? await tg(env, 'sendPhoto', { chat_id: channelId(env), photo: p.photo_id || origin + p.image, caption: p.text.slice(0, 1024), reply_markup: kb })
-    : await tg(env, 'sendMessage', { chat_id: channelId(env), text: p.text, reply_markup: kb });
+  // Tugma qo'ymaymiz: kanal postida inline tugma bo'lsa izohlar (comment) tugmasi ko'rinmay qoladi. Ilova havolasi matnda.
+  const text = withAppLink(p.text, botUsername(env), p.image || p.photo_id ? 1024 : 4096);
+  const j = p.image || p.photo_id ? await tg(env, 'sendPhoto', { chat_id: channelId(env), photo: p.photo_id || origin + p.image, caption: text })
+    : await tg(env, 'sendMessage', { chat_id: channelId(env), text, link_preview_options: { is_disabled: true } });
   if (!j.ok) {
     // Qayta-qayta urinmaslik uchun 'failed' holatiga o'tkazamiz va adminga sababini aytamiz
     await env.DB.prepare("UPDATE channel_posts SET status='failed', posted_at=NULL WHERE day=?").bind(p.day).run();
@@ -1658,6 +1666,10 @@ async function publishPost(env, origin, p) {
       : /chat not found/i.test(d) ? 'Kanal topilmadi: bot kanalga qo\'shilmagan.' : 'Telegram xatosi: ' + d.slice(0, 200);
     if (env.ADMIN_ID) await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, text: `⚠️ ${p.day} posti kanalga chiqmadi.\n${why}`, reply_markup: { inline_keyboard: [[{ text: '🔁 Qayta urinish', callback_data: 'cp:now:' + p.day }]] } }).catch(() => null);
   } else if (env.ADMIN_ID) await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, text: `✅ ${p.day} posti kanalga chiqdi.` }).catch(() => null);
+  if (j.ok && env.ADMIN_ID && /-9$/.test(p.day)) {
+    const left = await env.DB.prepare("SELECT COUNT(*) AS k FROM channel_posts WHERE day LIKE '%-9' AND status IN ('draft','sent_admin','approved')").first();
+    if (left && !left.k) await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, text: "🎧 Podkastdan tayyorlangan postlar tugadi. Ertangi 09:00 posti uchun keyingi podkast yoki video havolasini Claude'ga yuboring." }).catch(() => null);
+  }
   return j;
 }
 // Har kuni Toshkent vaqti bilan 00:00 dan keyin kechagi kun statistikasi guruhga (faqat admin yoqqan bo'lsa)
@@ -1724,8 +1736,7 @@ on('POST', '/admin/weekly/send', async (c) => {
   const w = await weekly(c);
   if (!w.top_pages.length && !w.top_notes.length) return err('empty');
   const j = await tg(c.env, 'sendMessage', {
-    chat_id: channelId(c.env), text: weeklyText(w, botUsername(c.env)), parse_mode: 'HTML',
-    reply_markup: { inline_keyboard: [[{ text: '📲 Ilovani ochish', url: `https://t.me/${botUsername(c.env)}?start=app` }]] },
+    chat_id: channelId(c.env), text: withAppLink(weeklyText(w, botUsername(c.env)), botUsername(c.env), 4096), parse_mode: 'HTML', link_preview_options: { is_disabled: true },
   });
   if (!j.ok) return json({ error: 'telegram', detail: j.description || '' }, 502);
   return json({ ok: true });
