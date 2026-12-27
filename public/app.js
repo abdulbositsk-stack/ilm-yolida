@@ -947,7 +947,7 @@ function postsHtml() {
   const P3 = S.posts;
   if (!P3) return `<button class="s" data-a="poload">${t('po_load')}</button>`;
   if (!P3.posts.length) return `<p class="mut">${t('po_none')}</p>`;
-  return P3.posts.map((x) => `<div class="tip"><div class="row sp"><b>${esc(fmtDay(x.day))}</b><span class="tag ${x.status === 'posted' ? 'o' : ''}">${tl(T.po_st[x.status])}</span></div>
+  return P3.posts.map((x) => `<div class="tip"><div class="row sp"><b>${esc(fmtDay(x.day))}</b><span class="tag ${x.status === 'posted' ? 'o' : ''}">${tl(T.po_st[x.status] || [x.status, x.status])}${x.status === 'approved' && x.post_at ? ' · ' + new Date(x.post_at * 1000).toLocaleString(LANG === 'en' ? 'en-GB' : 'uz-UZ', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tashkent' }) : ''}</span></div>
     ${x.image ? `<img src="${esc(x.image)}" alt="" style="width:120px;border-radius:8px;margin-top:6px">` : ''}
     <textarea id="po-${x.day}" maxlength="1000" rows="6" ${x.status === 'posted' || !S.owner ? 'disabled' : ''}>${esc(x.text)}</textarea>
     ${x.status === 'posted' || !S.owner ? '' : `<div class="row" style="margin-top:6px"><button class="s" data-a="posave" data-v="${x.day}">${t('save')}</button><button class="g s" data-a="poprev" data-v="${x.day}">${t('po_prev')}</button></div>`}</div>`).join('');

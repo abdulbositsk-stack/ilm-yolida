@@ -867,16 +867,32 @@ on('POST', '/admin/entries/:id', async (c) => {
 });
 // ---------- Kanal e'lonlari (admin tasdig'i bilan) ----------
 const POST_KB = (origin, bot) => ({ inline_keyboard: [[{ text: '📲 Ilovani ochish', url: `https://t.me/${bot}?start=app` }]] });
+// Toshkent vaqti bilan HH:MM ning eng yaqin kelgusi lahzasi (o'tib ketgan bo'lsa ertaga)
+function nextTashkent(hhmm, nowSec = now()) {
+  const h = +hhmm.slice(0, 2), m = +hhmm.slice(2, 4);
+  if (!(h < 24 && m < 60)) return null;
+  const local = new Date((nowSec + 300 * 60) * 1000);
+  let t = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), h, m) / 1000 - 300 * 60;
+  if (t <= nowSec + 60) t += 86400;
+  return t;
+}
+const tashkentLabel = (sec) => { const d = new Date((sec + 300 * 60) * 1000); return `${d.getUTCDate()}-${['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'][d.getUTCMonth()]} ${d.toISOString().slice(11, 16)}`; };
+const POST_TIMES = ['1200', '1800', '2000', '2100'];
 async function sendPostPreview(env, origin, post) {
+  const future = post.post_at && post.post_at > now();
   const kb = { inline_keyboard: [
-    [{ text: '✅ Kanalga yuborish', callback_data: 'cp:ok:' + post.day }],
+    future ? [{ text: `✅ Tasdiqlash · ${tashkentLabel(post.post_at)}`, callback_data: 'cp:ok:' + post.day }, { text: '🚀 Hozir', callback_data: 'cp:now:' + post.day }]
+      : [{ text: '✅ Hozir kanalga yuborish', callback_data: 'cp:now:' + post.day }],
+    POST_TIMES.map((x) => ({ text: '⏰ ' + x.slice(0, 2) + ':' + x.slice(2), callback_data: `cp:at:${post.day}:${x}` })),
     [{ text: '✏️ Ilovada tahrirlash', web_app: { url: origin + '/#posts' } }, { text: '❌ Bekor qilish', callback_data: 'cp:no:' + post.day }],
   ] };
-  const when = post.post_at ? new Date((post.post_at + 300 * 60) * 1000).toISOString().slice(11, 16) : '';
   const extra = post.day.length > 10;
-  const caption = `🗓 ${extra ? 'Qo\'shimcha kanal posti' : post.day + ' uchun kanal posti'} (qoralama)${when ? ' · tasdiqlasangiz soat ' + when + ' da chiqadi' : extra ? ' · tasdiqlasangiz darhol chiqadi' : ''}\n\n${post.text}`.slice(0, 1024);
-  const j = post.image ? await tg(env, 'sendPhoto', { chat_id: env.ADMIN_ID, photo: origin + post.image, caption, reply_markup: kb })
+  const caption = `🗓 ${extra ? 'Qo\'shimcha kanal posti' : post.day + ' uchun kanal posti'} (qoralama)${future ? ' · tasdiqlasangiz ' + tashkentLabel(post.post_at) + ' da chiqadi' : ''}\n\n${post.text}`.slice(0, 1024);
+  const photo = post.photo_id || (post.image ? origin + post.image : '');
+  const j = photo ? await tg(env, 'sendPhoto', { chat_id: env.ADMIN_ID, photo, caption, reply_markup: kb })
     : await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, text: caption, reply_markup: kb });
+  if (j.ok) await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, reply_to_message_id: j.result.message_id,
+    text: "✏️ Tahrirlash: shu postga javob (reply) qilib yangi matnni yuboring. Rasmni almashtirish uchun yangi rasmni izoh bilan yuboring. Boshqa vaqt kerak bo'lsa, javobga 14:30 kabi vaqtni yozing." }).catch(() => null);
   if (j.ok) {
     const ph = j.result.photo ? j.result.photo[j.result.photo.length - 1].file_id : null;
     await env.DB.prepare("UPDATE channel_posts SET status='sent_admin', admin_msg=?, photo_id=COALESCE(?, photo_id) WHERE day=?").bind(j.result.message_id ?? null, ph, post.day).run();
@@ -885,7 +901,7 @@ async function sendPostPreview(env, origin, post) {
 }
 on('GET', '/admin/posts', async (c) => {
   if (!c.isAdmin) return deny();
-  const r = await c.env.DB.prepare('SELECT day, text, image, status, posted_at FROM channel_posts WHERE day>=? ORDER BY day LIMIT 30').bind(addDays(c.today, -2)).all();
+  const r = await c.env.DB.prepare('SELECT day, text, image, status, posted_at, post_at FROM channel_posts WHERE day>=? ORDER BY day LIMIT 30').bind(addDays(c.today, -2)).all();
   return json({ posts: r.results, today: c.today });
 });
 on('POST', '/admin/posts', async (c) => {
@@ -1431,6 +1447,12 @@ async function applyPostFixes(env, nowSec) {
     if (f.text) await db.prepare("UPDATE channel_posts SET text=?, photo_id=NULL, updated_at=? WHERE day=? AND status='draft' AND text LIKE ?").bind(f.text, nowSec, f.day, f.when).run();
     if (f.image) await db.prepare("UPDATE channel_posts SET image=?, photo_id=NULL, updated_at=? WHERE day=? AND status='draft' AND image=?").bind(f.image, nowSec, f.day, f.onlyImage).run();
   }
+  // Vaqt tugmalari qo'shilgach (2026-12-27), botda kutib turgan qoralamalarni yangi tugmalar bilan bir marta qayta yuboramiz
+  const stale = await db.prepare("SELECT day, admin_msg FROM channel_posts WHERE day IN ('2026-12-27','2026-12-27-2') AND status='sent_admin' AND preview_at IS NOT NULL AND preview_at < 1798348548").all();
+  for (const r of stale.results) {
+    if (r.admin_msg && env.ADMIN_ID) await tg(env, 'editMessageReplyMarkup', { chat_id: env.ADMIN_ID, message_id: r.admin_msg, reply_markup: { inline_keyboard: [[{ text: '🔄 Yangilangan qoralama pastda', callback_data: 'cp:x' }]] } }).catch(() => null);
+    await db.prepare("UPDATE channel_posts SET status='draft', preview_at=? WHERE day=? AND status='sent_admin'").bind(nowSec, r.day).run();
+  }
   // Qo'shimcha post: adminga darhol tasdiqlash uchun boradi, tasdiqlagach kanalga chiqadi
   for (const x of EXTRA_POSTS) await db.prepare("INSERT OR IGNORE INTO channel_posts (day,text,image,status,updated_at,preview_at) VALUES (?,?,?,'draft',?,?)").bind(x.day, x.text, x.image, nowSec, nowSec).run();
 }
@@ -1656,7 +1678,7 @@ async function botWebhook(request, env) {
   let up;
   try { up = await request.json(); } catch { return new Response('ok'); }
   if (up.callback_query) {
-    const q = up.callback_query, mm = /^cp:(ok|no):(\d{4}-\d{2}-\d{2}(?:-\d{1,2})?)$/.exec(q.data || '');
+    const q = up.callback_query, mm = /^cp:(ok|no|now|at):(\d{4}-\d{2}-\d{2}(?:-\d{1,2})?)(?::(\d{4}))?$/.exec(q.data || '');
     const ans = (text) => tg(env, 'answerCallbackQuery', { callback_query_id: q.id, text });
     if (!mm || String(q.from && q.from.id) !== String(env.ADMIN_ID)) { await ans(''); return new Response('ok'); }
     const p = await env.DB.prepare('SELECT * FROM channel_posts WHERE day=?').bind(mm[2]).first();
@@ -1665,7 +1687,14 @@ async function botWebhook(request, env) {
     const done = (label) => tg(env, 'editMessageReplyMarkup', { chat_id: q.message.chat.id, message_id: q.message.message_id, reply_markup: { inline_keyboard: [[{ text: label, callback_data: 'cp:x' }]] } });
     if (p.status === 'posted') { await ans('Bu post allaqachon kanalga chiqqan'); await done('✅ Kanalga chiqqan'); return new Response('ok'); }
     if (mm[1] === 'no') { await env.DB.prepare("UPDATE channel_posts SET status='cancelled' WHERE day=?").bind(p.day).run(); await ans('Bekor qilindi'); await done('❌ Bekor qilindi'); return new Response('ok'); }
-    if (p.post_at && p.post_at > now()) {
+    if (mm[1] === 'at') {
+      const at = nextTashkent(mm[3] || '');
+      if (!at) { await ans('Vaqt noto\'g\'ri'); return new Response('ok'); }
+      await env.DB.prepare("UPDATE channel_posts SET status='approved', post_at=? WHERE day=? AND status<>'posted'").bind(at, p.day).run();
+      await ans('Tasdiqlandi: ' + tashkentLabel(at) + ' da chiqadi'); await done('⏰ ' + tashkentLabel(at) + ' da chiqadi');
+      return new Response('ok');
+    }
+    if (mm[1] === 'ok' && p.post_at && p.post_at > now()) {
       await env.DB.prepare("UPDATE channel_posts SET status='approved' WHERE day=? AND status<>'posted'").bind(p.day).run();
       const hh = new Date((p.post_at + 300 * 60) * 1000).toISOString().slice(11, 16);
       await ans('Tasdiqlandi, soat ' + hh + ' da chiqadi'); await done('⏰ Tasdiqlandi, ' + hh + ' da chiqadi');
@@ -1706,6 +1735,31 @@ async function botWebhook(request, env) {
       reply_markup: { inline_keyboard: [[{ text: en ? '📚 Open the app' : '📚 Ilovani ochish', web_app: { url } }]] },
     });
     return new Response('ok');
+  }
+  // Admin bot ichida postni tahrirlaydi: qoralama xabariga javob qilib yangi matn, rasm yoki vaqt yuboradi
+  if (m && m.chat && m.chat.type === 'private' && m.reply_to_message && String(m.from && m.from.id) === String(env.ADMIN_ID)) {
+    const rid = m.reply_to_message.message_id;
+    const p = await env.DB.prepare("SELECT * FROM channel_posts WHERE admin_msg=? AND status<>'posted' ORDER BY updated_at DESC LIMIT 1").bind(rid).first()
+      || await env.DB.prepare("SELECT * FROM channel_posts WHERE admin_msg=? AND status<>'posted' ORDER BY updated_at DESC LIMIT 1").bind(rid - 1).first();
+    if (p) {
+      const origin = new URL(request.url).origin, txt = typeof m.text === 'string' ? m.text.trim() : '';
+      const tm = /^(\d{1,2})[:.](\d{2})$/.exec(txt);
+      if (tm) {
+        const at = nextTashkent(tm[1].padStart(2, '0') + tm[2]);
+        if (!at) { await tg(env, 'sendMessage', { chat_id: m.chat.id, text: "Vaqt noto'g'ri. Masalan: 14:30" }); return new Response('ok'); }
+        await env.DB.prepare("UPDATE channel_posts SET status='approved', post_at=? WHERE day=?").bind(at, p.day).run();
+        await tg(env, 'sendMessage', { chat_id: m.chat.id, text: `⏰ Tasdiqlandi: ${tashkentLabel(at)} da kanalga chiqadi.` });
+        return new Response('ok');
+      }
+      const ph = m.photo && m.photo.length ? m.photo[m.photo.length - 1].file_id : null;
+      const newText = ph ? (typeof m.caption === 'string' && m.caption.trim() ? m.caption.trim() : p.text) : txt;
+      if (!newText) return new Response('ok');
+      await env.DB.prepare("UPDATE channel_posts SET text=?, photo_id=COALESCE(?, photo_id), status='draft', updated_at=? WHERE day=?").bind(newText.slice(0, 1000), ph, now(), p.day).run();
+      if (p.admin_msg) await tg(env, 'editMessageReplyMarkup', { chat_id: m.chat.id, message_id: p.admin_msg, reply_markup: { inline_keyboard: [[{ text: '✏️ Tahrirlandi, yangisi pastda', callback_data: 'cp:x' }]] } }).catch(() => null);
+      const np = await env.DB.prepare('SELECT * FROM channel_posts WHERE day=?').bind(p.day).first();
+      await sendPostPreview(env, origin, np);
+      return new Response('ok');
+    }
   }
   if (m && m.chat && (m.chat.type === 'group' || m.chat.type === 'supergroup') && typeof m.text === 'string' && /^\/ulash(@\w+)?\b/.test(m.text)) {
     if (String(m.from && m.from.id) !== String(env.ADMIN_ID)) return new Response('ok');
