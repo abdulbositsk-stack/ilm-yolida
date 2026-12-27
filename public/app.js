@@ -171,11 +171,13 @@ const T = {
   gst_title: ['📣 Guruhga kunlik statistika', '📣 Daily stats to the group'], gst_d: ["Har kuni 23:59 dan keyin bot kechagi natijalarni guruhga yozadi. Avval botni guruhga admin qilib qo'shing va guruhda /ulash deb yozing.", 'After 23:59 each day the bot posts the results to the group. First add the bot to the group as an admin and send /ulash in the group.'],
   gst_bound: ['✓ Guruh ulangan', '✓ Group connected'], gst_unbound: ["Guruh hali ulanmagan", 'Group not connected yet'], gst_on: ['Statistikani yoqish', 'Turn stats on'], gst_off: ["Statistikani o'chirish", 'Turn stats off'], gst_is_on: ['Yoqilgan', 'On'], gst_is_off: ["O'chiq", 'Off'], gst_prev: ["Namuna (kechagi kun)", 'Preview (yesterday)'], gst_confirm: ["Har kuni 23:59 dan keyin bot guruhga ishtirokchilar ismi va natijalarini yozadi. Yoqaymi?", "Every day after 23:59 the bot will post participants' names and results to the group. Turn on?"],
   pc_stopped: ["Chellenj siz uchun to'xtatilgan, guruhga karta yuborib bo'lmaydi", "The challenge stopped for you, so you can't share to the group"],
-  ac_title: ['🔑 Qatnashish shartlari', '🔑 How to get access'], ac_d: ["Chellenjda qatnashish uchun quyidagi 3 yo'ldan bittasini bajarsangiz yetadi:", 'Complete any one of these 3 to take part:'],
+  ac_title: ['🔑 Qatnashish shartlari', '🔑 How to get access'], ac_d: ["Chellenjda qatnashish uchun quyidagi 3 yo'ldan bittasini bajaring. Bajarilgach «Bajarildi» tugmasi yonadi: bosing, admin tasdiqlagach Mutolaa Marafoni guruhiga kirish yo'li ochiladi.", 'Complete any one of these 3. When done, the «Done» button lights up: press it, and after the admin approves, the group link opens.'],
   ac_inv: ["Kanalga {0} ta do'stingizni shaxsiy havolangiz orqali taklif qiling. Ular 2-yanvarda ham kanalda bo'lishi kerak.", 'Invite {0} friends to the channel with your personal link. They must still be in the channel on January 2.'],
   ac_pay: ["{0} so'm depozit to'lang: karta orqali yoki naqd. Chellenj shartlarini to'liq bajarsangiz, pul 22–25-yanvar kunlari qaytariladi.", 'Pay a {0} so‘m deposit by card or in cash. If you meet all the challenge conditions, it is returned on January 22–25.'],
-  ac_ref: ["Chellenjga {0} ta do'stingizni taklif qiling: ular sizning havolangiz orqali qo'shilib, kirish olishsa, sizga ham kirish ochiladi.", 'Invite {0} friends to the challenge: once they join through your link and get access, you get access too.'],
-  ac_ok: ['✓ Kirish ochilgan', '✓ Access granted'], ac_by: { invite: ["do'stlar kanalga taklif qilindi", 'invited friends'], pay: ["depozit to'langan", 'deposit paid'], ref: ["do'stlar chellenjga taklif qilindi", 'referred friends'], admin: ['admin ochgan', 'granted by admin'] },
+  ac_ref: ["Chellenjga {0} ta do'stingizni taklif qiling: ular sizning havolangiz orqali qo'shilib, kirish olishsa, shart bajariladi.", 'Invite {0} friends to the challenge: once they join through your link and get access, this is done.'],
+  ac_ok: ['✓ Kirish ochilgan', '✓ Access granted'], ac_done: ['✅ Bajarildi', '✅ Done'], ac_rv: ["⏳ So'rovingiz admin tasdig'ini kutyapti. Tasdiqlangach shu yerda guruhga kirish tugmasi ochiladi va bot sizga xabar beradi.", '⏳ Waiting for admin approval.'],
+  ac_group_d: ["Tugmani bosing va guruhga qo'shilish so'rovini yuboring: bot sizni avtomatik qabul qiladi.", 'Press it and send a join request: the bot will accept you.'], ac_sent: ["So'rov adminga yuborildi", 'Sent to the admin'],
+  ad_rv: ["Kirish so'rovlari", 'Access requests'], ad_ok: ['Tasdiqlash', 'Approve'], ad_no: ['Rad etish', 'Decline'], ac_by: { invite: ["do'stlar kanalga taklif qilindi", 'invited friends'], pay: ["depozit to'langan", 'deposit paid'], ref: ["do'stlar chellenjga taklif qilindi", 'referred friends'], admin: ['admin ochgan', 'granted by admin'] },
   ac_need: ["Kundalik yozish uchun avval kirish shartlaridan birini bajaring.", 'Complete one of the access conditions before logging.'],
   ac_link: ['Havolani olish', 'Get my link'], ac_copy: ['Nusxalash', 'Copy'], ac_share: ['Ulashish', 'Share'], ac_prog: ['{0} / {1}', '{0} / {1}'],
   ac_card: ["Karta orqali to'lash", 'Pay by card'], ac_cash: ["Naqd to'layman", "I'll pay in cash"], ac_card_d: ["{0} so'mni shu kartaga o'tkazing va chek rasmini yuklang:", 'Transfer {0} so‘m to this card and upload the receipt:'],
@@ -183,7 +185,7 @@ const T = {
   ac_refunded: ["✓ Depozit qaytarildi", '✓ Deposit returned'], ac_friends: ["Qo'shilganlar: {0}", 'Joined: {0}'], ac_share_t: ["«Ilm yo'lida» kitob chellenjiga qo'shiling!", "Join the Ilm yo'lida book challenge!"],
   ch_gated: ["Kirish shartlari (3 yo'ldan biri)", 'Access conditions (any one of 3)'], ch_amt: ["Depozit (so'm)", 'Deposit (so‘m)'], ch_card: ["To'lov kartasi (faqat to'lovchilarga ko'rinadi)", 'Payment card (shown only to people paying)'], ch_card_set: ['Kiritilgan: •••• {0}. O\'zgartirish uchun yangisini yozing.', 'Saved: •••• {0}. Type a new one to change it.'], ch_holder: ['Karta egasi', 'Card holder'],
   pq_title: ["💳 To'lovlar", '💳 Payments'], pq_none: ["To'lov yo'q.", 'No payments.'], pq_cash: ['naqd', 'cash'], pq_card: ['karta', 'card'], pq_view: ["Chekni ko'rish", 'View receipt'], pq_ok: ['Tasdiqlash', 'Approve'], pq_no: ['Rad etish', 'Decline'], pq_refund: ['Qaytarildi deb belgilash', 'Mark as returned'], pq_due: ['qaytarish kerak', 'to return'], pq_st_new: ['kutilmoqda', 'pending'], pq_st_ok: ['tasdiqlangan', 'approved'], pq_st_no: ['rad etilgan', 'declined'], pq_refunded: ['qaytarilgan', 'returned'],
-  ad_grant: ['Kirish berish', 'Grant access'], ad_access: { '': ['⏳ kirish yo\'q', '⏳ no access'], invite: ['✓ taklif', '✓ invites'], pay: ["✓ to'lov", '✓ paid'], ref: ["✓ do'stlar", '✓ referrals'], admin: ['✓ admin', '✓ admin'], open: ['', ''] },
+  ad_grant: ['Kirish berish', 'Grant access'], ad_access: { '': ['⏳ kirish yo\'q', '⏳ no access'], 'rv:invite': ['🔔 tasdiq kutmoqda (taklif)', '🔔 waiting (invites)'], 'rv:ref': ["🔔 tasdiq kutmoqda (do'stlar)", '🔔 waiting (referrals)'], invite: ['✓ taklif', '✓ invites'], pay: ["✓ to'lov", '✓ paid'], ref: ["✓ do'stlar", '✓ referrals'], admin: ['✓ admin', '✓ admin'], open: ['', ''] },
   jc_until: ["Qo'shilish {0} kuni 23:59 gacha ochiq.", 'Joining is open until 23:59 on {0}.'], jc_closed: ["Qo'shilish yopilgan.", 'Joining is closed.'],
   sw_book: ['📚 Kitobni almashtirish', '📚 Change book'], sw_d: ["Kitobingizni tugatdingizmi yoki boshqasini boshlamoqchimisiz? Yangi kitobni tanlang, betlaringiz jamiga qo'shilaveradi.", 'Finished your book or want another? Pick the new one; your pages keep adding up.'],
   po_title: ["📣 Kanal e'lonlari", '📣 Channel posts'], po_d: ["Har kuni 19:00 da o'sha kungi post bot orqali sizga keladi. «Kanalga yuborish»ni bossangizgina kanalga chiqadi.", "Every day at 19:00 the bot sends you that day's post. It goes to the channel only when you press «Kanalga yuborish»."],
@@ -197,7 +199,7 @@ const T = {
   po_st: { draft: ['qoralama', 'draft'], approved: ['tasdiqlangan, vaqti kutilmoqda', 'approved, scheduled'], failed: ['kanalga chiqmadi, sababi botda', 'failed, see the bot'], sent_admin: ['sizda, tasdiqlash kutilmoqda', 'with you, waiting'], posted: ['kanalga chiqqan', 'posted'], cancelled: ['bekor qilingan', 'cancelled'] }, po_none: ["Post yo'q.", 'No posts.'],
   gal_title: ["🎁 Sovg'a kitoblar", '🎁 Prize books'], el_rule: ["Sovg'aga talabgor bo'lish uchun: har kuni kamida {0} bet o'qing va o'sha kuni soat 23:59 gacha (Toshkent vaqti) kundalikni to'ldirib, dalil kartasini ulashing.", 'To qualify for a prize: read at least {0} pages every day, and by 23:59 Tashkent time fill in the log and share your proof card.'],
   el_ok: ["✓ O'rinlarga talabgorsiz", '✓ You are competing for places'], el_bad: ["O'rinlarga talabgor emassiz: {0} kun qoldirilgan", 'Not competing for places: {0} days missed'], el_none: ['Hali kun yo\'q', 'No days yet'],
-  group_join: ["👥 Ishtirokchilar guruhiga qo'shilish", '👥 Join the participants group'], ch_group: ['Ishtirokchilar guruhi havolasi (https://t.me/...)', 'Participants group link (https://t.me/...)'],
+  group_join: ['🤝 Mutolaa Marafoni guruhiga kirish', '🤝 Join the Mutolaa Marafoni group'], ch_group: ['Ishtirokchilar guruhi havolasi (https://t.me/...)', 'Participants group link (https://t.me/...)'],
   pc_share: ['📤 Dalil kartasini ulashish', '📤 Share proof card'], pc_title: ['DALIL KARTASI', 'PROOF CARD'], pc_dm: ["Karta botga yuborildi. Uni guruhga uzating (forward).", 'The card was sent to the bot. Forward it to the group.'], pc_done: ['Ulashildi ✓', 'Shared ✓'], pc_need: ['Avval kundalikni saqlang', 'Save the log first'],
   st_ok: ["me'yor", 'goal'], st_time: ["o'z vaqtida", 'on time'], st_late: ['kechikdi', 'late'], st_sh: ['ulashildi', 'shared'], st_nosh: ['ulashilmagan', 'not shared'],
   ad_title: ['📊 Ishtirokchilar', '📊 Participants'], ad_load: ["Ko'rish", 'Show'], ad_sum: ["{0} ishtirokchi · {1} kishi sovg'aga talabgor", "{0} participants · {1} qualify"], ad_none: ["Hali ishtirokchi yo'q.", 'No participants yet.'], ad_nobook: ['Kitob tanlanmagan', 'No book chosen'], ad_days: ['{0} kun bajarildi · {1} kun qoldirildi', '{0} days done · {1} missed'],
@@ -742,7 +744,7 @@ function chDetail() {
   ${c.gallery && c.gallery.length ? `<div class="card"><h3>${t('gal_title')}</h3>${galleryHtml(c.gallery)}</div>` : ''}
   <div class="card"><h3>${t('ch_rules')}</h3><p class="txt" style="margin-top:4px">${t('ch_rule', c.pages, c.days, c.winners)}</p><p class="txt"><b>${t('el_rule', c.pages)}</b> ${t('el_rule2', 2)}</p>
   ${c.gated ? `<h3 style="margin-top:12px">${t('ac_title')}</h3><p class="mut">${t('ac_d')}</p><ol class="acl"><li>${t('ac_inv', c.invite_goal || 10)}</li><li>${t('ac_pay', fmtSum(c.pay_amount ?? 25000))}</li><li>${t('ac_ref', c.ref_goal || 2)}</li></ol>` : ''}${c.descr ? `<p class="txt">${esc(c.descr)}</p>` : ''}
-  ${c.joined && c.group_url ? `<button class="g" style="margin-top:10px;width:100%" data-a="opengroup" data-v="${esc(c.group_url)}">${t('group_join')}</button>` : ''}
+  ${c.joined && c.group_url && !c.gated ? `<button class="g" style="margin-top:10px;width:100%" data-a="opengroup" data-v="${esc(c.group_url)}">${t('group_join')}</button>` : ''}
   ${c.join_close ? `<p class="mut">${today > c.join_close ? t('jc_closed') : t('jc_until', esc(fmtDay(c.join_close)))}</p>` : ''}
   ${!c.joined && stt !== 'over' && !(c.join_close && today > c.join_close) ? (S.chJoin ? '' : `<button style="margin-top:10px;width:100%" data-a="cjoin" data-id="${c.id}">${t('join')}</button>`) + `<p class="mut">${t('ch_join_note')}</p>` : ''}</div>
   ${!c.joined && stt !== 'over' && S.chJoin && !(c.join_close && today > c.join_close) ? joinForm(c) : ''}
@@ -762,7 +764,10 @@ function chDetail() {
 }
 
 function accessHtml(c, A2) {
-  if (A2.granted) return `<div class="card"><div class="elig y">${t('ac_ok')} · ${tl(T.ac_by[A2.access])}</div>${A2.pay.refunded ? `<p class="mut">${t('ac_refunded')}</p>` : ''}</div>`;
+  if (A2.granted) return `<div class="card"><div class="elig y">${t('ac_ok')} · ${tl(T.ac_by[A2.access] || ['', ''])}</div>${A2.pay.refunded ? `<p class="mut">${t('ac_refunded')}</p>` : ''}
+    ${c.group_url ? `<button style="margin-top:10px;width:100%" data-a="opengroup" data-v="${esc(c.group_url)}">${t('group_join')}</button><p class="mut" style="margin-top:6px">${t('ac_group_d')}</p>` : ''}</div>`;
+  if (A2.review) return `<div class="card hi" id="acc"><h3>${t('ac_title')}</h3><div class="elig n" style="background:var(--bg);color:var(--ink)">${t('ac_rv')}</div></div>`;
+  const doneBtn = (path) => A2.ready && A2.ready[path] ? `<button style="margin-top:8px;width:100%" data-a="acdone" data-id="${c.id}" data-v="${path}">${t('ac_done')}</button>` : `<button class="g" style="margin-top:8px;width:100%" disabled>${t('ac_done')}</button>`;
   const P2 = A2.pay, step = S.payStep;
   const payBox = P2.status === 'new' ? `<div class="elig n" style="background:var(--bg);color:var(--ink)">${t('ac_wait')} · ${P2.method === 'cash' ? t('pq_cash') : t('pq_card')}</div>`
     : step === 'card' ? (P2.card ? `<p class="mut">${t('ac_card_d', fmtSum(P2.amount))}</p><div class="cardno"><b id="paycard">${esc(P2.card)}</b>${P2.holder ? `<span>${esc(P2.holder)}</span>` : ''}<button class="g s" data-a="copycard">${t('ac_copy')}</button></div>
@@ -771,11 +776,11 @@ function accessHtml(c, A2) {
   const bar = (n, g) => `<div class="bar"><i style="width:${Math.min(100, (n / g) * 100)}%"></i></div><div class="mut">${t('ac_prog', n, g)}</div>`;
   return `<div class="card hi" id="acc"><h3>${t('ac_title')}</h3><p class="mut">${t('ac_d')}</p>
   <div class="tip"><b>1. ${t('ac_inv', A2.invites.goal)}</b>${bar(A2.invites.count, A2.invites.goal)}
-    ${A2.invites.link ? `<div class="row" style="margin-top:6px"><code class="grow">${esc(A2.invites.link)}</code><button class="g s" data-a="acshare" data-v="${esc(A2.invites.link)}">${t('ac_share')}</button></div>` : `<button class="g s" style="margin-top:6px" data-a="invlink" data-id="${c.id}">${t('ac_link')}</button>`}</div>
+    ${A2.invites.link ? `<div class="row" style="margin-top:6px"><code class="grow">${esc(A2.invites.link)}</code><button class="g s" data-a="acshare" data-v="${esc(A2.invites.link)}">${t('ac_share')}</button></div>` : `<button class="g s" style="margin-top:6px" data-a="invlink" data-id="${c.id}">${t('ac_link')}</button>`}${doneBtn('invite')}</div>
   <div class="tip"><b>2. ${t('ac_pay', fmtSum(P2.amount))}</b><div style="margin-top:6px">${payBox}</div></div>
   <div class="tip"><b>3. ${t('ac_ref', A2.refs.goal)}</b>${bar(A2.refs.count, A2.refs.goal)}
     ${A2.refs.names.length ? `<div class="mut">${t('ac_friends', A2.refs.names.map((x) => esc(x.name) + (x.ok ? ' ✓' : ' ⏳')).join(', '))}</div>` : ''}
-    <div class="row" style="margin-top:6px"><code class="grow">${esc(A2.refs.link)}</code><button class="g s" data-a="acshare" data-v="${esc(A2.refs.link)}">${t('ac_share')}</button></div></div></div>`;
+    <div class="row" style="margin-top:6px"><code class="grow">${esc(A2.refs.link)}</code><button class="g s" data-a="acshare" data-v="${esc(A2.refs.link)}">${t('ac_share')}</button></div>${doneBtn('ref')}</div></div>`;
 }
 function joinForm(c, pickOnly) {
   const L = S.lib, books = L ? L.books.filter((b) => b.status !== 'done') : [];
@@ -847,7 +852,7 @@ function adminBoard(c) {
     return `<div class="tip"><button class="link row sp" style="width:100%;text-align:start" data-a="admopen" data-id="${r.user.id}"><b>${r.eligible && !r.stopped ? ['🥇', '🥈', '🥉'][A2.rows.indexOf(r)] || (A2.rows.indexOf(r) + 1) + '.' : ''} ${esc(r.user.name)}</b><span class="tag ${r.eligible ? 'o' : ''}">${r.stopped ? '⛔' : r.eligible ? '✓' : '✕'}</span></button>
     <div class="mut">${r.book ? '📖 ' + esc(r.book.title) + (r.book.total_pages ? ` · ${r.book.cur_page || 0}/${r.book.total_pages}` : '') : t('ad_nobook')} · ${t('pages_n', r.pages)}</div>
     <div class="mut">${t('ad_days', r.days_ok, r.missed.length)}${r.consent ? '' : ' · ' + t('no_consent')}</div>
-    ${A2.gated ? `<div class="row sp"><span class="mut">${tl(T.ad_access[r.access] || T.ad_access[''])} · ${t('ac_prog', r.invites, 10)} · ${t('ac_prog', r.refs, 2)}</span>${r.access || !S.owner ? '' : `<button class="g s" data-a="grant" data-id="${r.user.id}">${t('ad_grant')}</button>`}</div>` : ''}<div class="cal">${cells}</div>
+    ${A2.gated ? `<div class="row sp"><span class="mut">${tl(T.ad_access[r.access] || T.ad_access[''])} · ${t('ac_prog', r.invites, 10)} · ${t('ac_prog', r.refs, 2)}</span>${!S.owner ? '' : String(r.access).startsWith('rv:') ? `<span class="row"><button class="s" data-a="grant" data-id="${r.user.id}">${t('ad_ok')}</button><button class="g s" data-a="grant" data-id="${r.user.id}" data-v="no">${t('ad_no')}</button></span>` : r.access ? '' : `<button class="g s" data-a="grant" data-id="${r.user.id}">${t('ad_grant')}</button>`}</div>` : ''}<div class="cal">${cells}</div>
     ${open ? r.entries.slice().reverse().map((x) => `<div class="tip"><b>${esc(fmtDay(x.day))} · ${t('ce_pages', x.from_page, x.to_page)}</b> <span class="mut">${x.pages} · ${x.on_time ? t('st_time') : t('st_late')} · ${x.shared ? t('st_sh') : t('st_nosh')}</span>${x.quotes ? `<blockquote>${esc(x.quotes)}</blockquote>` : ''}${x.summary ? `<p class="txt">${esc(x.summary)}</p>` : ''}</div>`).join('') : ''}</div>`;
   }).join('') : `<p class="mut">${t('ad_none')}</p>`}</div>`;
 }
@@ -1709,7 +1714,8 @@ const A = {
   },
   rcpt: async (d, b) => { b.disabled = true; const j = await api('GET', '/admin/payments/' + d.id); S.rcpt = { id: +d.id, img: j.receipt }; draw(); },
   pdec: async (d, b) => { b.disabled = true; await api('POST', '/admin/payments/' + d.id, { action: d.v }); S.adm.data = await api('GET', `/challenges/${S.adm.ch}/admin`); draw(); },
-  grant: async (d, b) => { if (!(await confirmBox(t('ad_grant') + '?'))) return; b.disabled = true; await api('POST', `/challenges/${S.adm.ch}/grant`, { user_id: +d.id }); S.adm.data = await api('GET', `/challenges/${S.adm.ch}/admin`); draw(); },
+  grant: async (d, b) => { const off = d.v === 'no'; if (!(await confirmBox((off ? t('ad_no') : t('ad_ok')) + '?'))) return; b.disabled = true; await api('POST', `/challenges/${S.adm.ch}/grant`, { user_id: +d.id, on: !off }); S.adm.data = await api('GET', `/challenges/${S.adm.ch}/admin`); draw(); },
+  acdone: async (d, b) => { b.disabled = true; try { await api('POST', `/challenges/${d.id}/done`, { path: d.v }); toast(t('ac_sent')); } catch (e) { showErr(e); } await loadChOpen(); draw(); },
   admopen: (d) => { S.admOpen = S.admOpen === +d.id ? null : +d.id; draw(); },
   cesave: async (d, b) => {
     const from = parseInt($('ceF').value, 10), to = parseInt($('ceT').value, 10);
