@@ -1531,8 +1531,25 @@ async function resetUserMenus(env, origin, limit = 60) {
 async function ensureWebhook(env, origin) {
   const wh = await tg(env, 'getWebhookInfo');
   if (!wh.ok || !wh.result) return 'noinfo';
-  const want = origin + '/api/bot', au = wh.result.allowed_updates;
-  if (wh.result.url !== want) return 'other';
+  const want = origin + '/api/bot', au = wh.result.allowed_updates, cur = wh.result.url || '';
+  if (cur !== want) {
+    // Bot boshqa xizmatga (masalan eski marafon botiga) ulangan: uni o'zimizga qaytaramiz va egasiga bir marta aytamiz
+    const db = env.DB;
+    await db.prepare('CREATE TABLE IF NOT EXISTS app_meta (k TEXT PRIMARY KEY, v TEXT)').run();
+    const r = await tg(env, 'setWebhook', { url: want, secret_token: await webhookSecret(env), allowed_updates: ['message', 'chat_member', 'callback_query', 'chat_join_request'], drop_pending_updates: false });
+    if (!r.ok) return 'fail';
+    const ours = /(^|\.)ilm-yolida-app\.pages\.dev$/.test((() => { try { return new URL(cur).host; } catch { return ''; } })());
+    const k = await db.prepare("SELECT v FROM app_meta WHERE k='wh_taken'").first();
+    const times = (k ? +k.v : 0) + (ours ? 0 : 1);
+    if (!ours) await db.prepare("INSERT INTO app_meta (k,v) VALUES ('wh_taken',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(String(times)).run();
+    if (env.ADMIN_ID && !ours && (times === 1 || times === 3 || times % 50 === 0)) {
+      const host = (() => { try { return new URL(cur).host; } catch { return cur || "bo'sh"; } })();
+      await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, text: times === 1
+        ? `🔧 Bot boshqa xizmatga ulangan ekan (${host}). Shu sabab /start'ga eski marafon javob berayotgan edi va tugmalar ishlamayotgan edi. Botni yana ilovaga uladim: endi javoblar va tugmalar shu ilovadan.`
+        : `⚠️ Eski xizmat (${host}) botni yana o'ziga ulab olyapti (${times}-marta). Uni to'xtatish kerak: Cloudflare'da eski marafon Worker'ining cron'ini o'chiring yoki uni o'chirib tashlang.` }).catch(() => null);
+    }
+    return ours ? 'fixed' : 'taken';
+  }
   if (Array.isArray(au) && ['callback_query', 'chat_member', 'chat_join_request'].every((k) => au.includes(k))) return 'ok';
   const r = await tg(env, 'setWebhook', { url: want, secret_token: await webhookSecret(env), allowed_updates: ['message', 'chat_member', 'callback_query', 'chat_join_request'] });
   if (r.ok && env.ADMIN_ID) await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, text: "🔧 Bot tugmalari yoqildi. Endi qoralama ostidagi «Kanalga yuborish» va vaqt tugmalari ishlaydi, yana bir marta bosing." }).catch(() => null);
@@ -1910,13 +1927,17 @@ async function botWebhook(request, env) {
   if (sr && m.from && +sr[2] !== m.from.id) {
     await env.DB.prepare('INSERT OR IGNORE INTO challenge_refs (user_id,challenge_id,inviter,created_at) VALUES (?,?,?,?)').bind(m.from.id, +sr[1], +sr[2], now()).run();
   }
-  if (m && m.chat && m.chat.type === 'private' && typeof m.text === 'string' && /^\/(start|app)\b/.test(m.text)) {
+  // Eski marafon botining pastki tugmalari bosilsa ham shu yerga keladi
+  const oldBtn = m && m.chat && m.chat.type === 'private' && typeof m.text === 'string' && /Holatim|Guruhga kirish|Do.stlarga ulashish|^Menyu|^Menu/i.test(m.text);
+  if (m && m.chat && m.chat.type === 'private' && typeof m.text === 'string' && (/^\/(start|app)\b/.test(m.text) || oldBtn)) {
     const url = new URL(request.url).origin + '/';
     const en = (m.from?.language_code || '').startsWith('en');
+    // Eski pastki tugmalar panelini olib tashlaymiz
+    await tg(env, 'sendMessage', { chat_id: m.chat.id, text: en ? "Welcome to Ilm yo'lida!" : "Ilm yo'lida ilovasiga xush kelibsiz!", reply_markup: { remove_keyboard: true } }).catch(() => null);
     await tg(env, 'sendMessage', {
       chat_id: m.chat.id,
-      text: en ? "Welcome to Ilm yo'lida! Read, listen, take notes and share them. Tap the button below to open the app."
-        : "Ilm yo'lida ilovasiga xush kelibsiz! O'qing, tinglang, yozib boring va ulashing. Ilovani ochish uchun pastdagi tugmani bosing.",
+      text: en ? 'Read, listen, take notes and share them. The challenge, your books and videos are all in the app: tap the button below.'
+        : "O'qing, tinglang, yozib boring va ulashing. Chellenj, kitoblaringiz va videolaringiz hammasi ilovada: pastdagi tugmani bosing.",
       reply_markup: { inline_keyboard: [[{ text: en ? '📚 Open the app' : '📚 Ilovani ochish', web_app: { url } }]] },
     });
   }
