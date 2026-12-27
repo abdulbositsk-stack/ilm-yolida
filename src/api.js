@@ -11,6 +11,7 @@ const err = (code, status = 400) => json({ error: code }, status);
 const isoDay = (d) => d.toISOString().slice(0, 10);
 const addDays = (day, n) => { const d = new Date(day + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return isoDay(d); };
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const POST_KEY_RE = /^\d{4}-\d{2}-\d{2}(-\d{1,2})?$/;   // kuniga bir nechta post: 2026-12-27-2
 const str = (v, max) => String(v ?? '').trim().slice(0, max);
 const int = (v) => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : null; };
 const KINDS = ['q', 's', 'n'];
@@ -872,7 +873,8 @@ async function sendPostPreview(env, origin, post) {
     [{ text: '✏️ Ilovada tahrirlash', web_app: { url: origin + '/#posts' } }, { text: '❌ Bekor qilish', callback_data: 'cp:no:' + post.day }],
   ] };
   const when = post.post_at ? new Date((post.post_at + 300 * 60) * 1000).toISOString().slice(11, 16) : '';
-  const caption = `🗓 ${post.day} uchun kanal posti (qoralama)${when ? ' · tasdiqlasangiz soat ' + when + ' da chiqadi' : ''}\n\n${post.text}`.slice(0, 1024);
+  const extra = post.day.length > 10;
+  const caption = `🗓 ${extra ? 'Qo\'shimcha kanal posti' : post.day + ' uchun kanal posti'} (qoralama)${when ? ' · tasdiqlasangiz soat ' + when + ' da chiqadi' : extra ? ' · tasdiqlasangiz darhol chiqadi' : ''}\n\n${post.text}`.slice(0, 1024);
   const j = post.image ? await tg(env, 'sendPhoto', { chat_id: env.ADMIN_ID, photo: origin + post.image, caption, reply_markup: kb })
     : await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, text: caption, reply_markup: kb });
   if (j.ok) {
@@ -888,7 +890,7 @@ on('GET', '/admin/posts', async (c) => {
 });
 on('POST', '/admin/posts', async (c) => {
   if (!c.isOwner) return deny();
-  const db = c.env.DB, day = DAY_RE.test(c.body.day || '') ? c.body.day : null;
+  const db = c.env.DB, day = POST_KEY_RE.test(c.body.day || '') ? c.body.day : null;
   if (!day) return err('day');
   const p = await db.prepare('SELECT * FROM channel_posts WHERE day=?').bind(day).first();
   if (c.body.action === 'save') {
@@ -1413,8 +1415,28 @@ async function shareImage(env, key) {
 
 // --- Kunlik eslatma va takrorlash (Cloudflare cron har 5 daqiqada chaqiradi) ---
 const CRON_BATCH = 40;
+// Navbatdagi postlarga admin so'ragan tuzatishlar (2026-12-27): kanal postlarida qo'shilish shartlari va pul haqida gap yo'q.
+// Faqat hali qoralama turgan postlarga tegadi va bir marta ishlaydi (eski matn qolgan bo'lsagina).
+const POST_FIXES = [
+  { day: '2026-12-28', when: '%depozit%', text: "🏁 2-yanvardan 20 kunlik kitob chellenji!\n\nQanday o'tadi:\n• o'zingiz tanlagan kitobni o'qiysiz (xohlasangiz, tugatib yangisini boshlaysiz)\n• har kuni kamida 10 bet\n• ilovada qaysi betdan qaysi betgacha o'qiganingizni, iqtibos va xulosangizni yozasiz\n\n📅 2-yanvar – 21-yanvar · qo'shilish 1-yanvar 23:59 gacha\n🎁 Kitob sovg'alari (ertaga ko'rsatamiz)\n\nBatafsil ma'lumot ilovadagi «Chellenj» bo'limida.\n👇 @ilmm_yolidabot" },
+  { day: '2027-01-01', when: '%3 ta shartdan%', text: "⏳ Ertaga boshlanadi!\n\n20 kun · kuniga 10+ bet · kitob sovg'alari 🎁\n\nQo'shilish bugun soat 23:59 da yopiladi. Ilovaga kiring, «Chellenj» bo'limida «Qo'shilish»ni bosing va kitobingizni tanlang.\n\n👇 @ilmm_yolidabot" },
+  { day: '2026-12-31', when: '%', image: '/posts/08-yangiliklar-v2.jpg', onlyImage: '/posts/08-yangiliklar.jpg' },
+];
+const EXTRA_POSTS = [
+  { day: '2026-12-27-2', image: '/posts/09-menyu.jpg', text: "✨ «Ilm yo'lida» ilovasi yangilandi!\n\nEndi hammasi o'z joyida:\n\n🏠 Asosiy: bugungi maqsadingiz, Lenta va Shaxsiy sahifam. Shaxsiy sahifamda ochiq yozuvlaringiz blog kabi tartib bilan turadi.\n👤 Profil va sozlamalar: yuqori burchakdagi rasmingizda.\n✍️ O'rganganlarim: iqtibos, xulosa va qaydlaringiz muallifi va manbasi bilan rangli kartalarda.\n🔎 Mavzu bo'yicha qidiruv: «sabr», «vaqt» yoki «oila» deb yozing, o'sha mavzudagi yozuvlar chiqadi.\n📚 Kitoblarim: javoningiz va qaysi betda qolganingiz.\n🎬 Videolarim: YouTube'dagi podkast va ma'ruzalarni ilova ichida ko'rib, daqiqasi bilan yozib olasiz.\n\n📖 2-yanvarda ilovada 20 kunlik kitob chellenji boshlanadi.\n\n👇 Pastdagi tugma orqali oching yoki @ilmm_yolidabot ga yozing." },
+];
+async function applyPostFixes(env, nowSec) {
+  const db = env.DB;
+  for (const f of POST_FIXES) {
+    if (f.text) await db.prepare("UPDATE channel_posts SET text=?, photo_id=NULL, updated_at=? WHERE day=? AND status='draft' AND text LIKE ?").bind(f.text, nowSec, f.day, f.when).run();
+    if (f.image) await db.prepare("UPDATE channel_posts SET image=?, photo_id=NULL, updated_at=? WHERE day=? AND status='draft' AND image=?").bind(f.image, nowSec, f.day, f.onlyImage).run();
+  }
+  // Qo'shimcha post: adminga darhol tasdiqlash uchun boradi, tasdiqlagach kanalga chiqadi
+  for (const x of EXTRA_POSTS) await db.prepare("INSERT OR IGNORE INTO channel_posts (day,text,image,status,updated_at,preview_at) VALUES (?,?,?,'draft',?,?)").bind(x.day, x.text, x.image, nowSec, nowSec).run();
+}
 export async function runCron(env, origin, nowSec = now()) {
   const db = env.DB;
+  await applyPostFixes(env, nowSec).catch((e) => console.error('postfix', e));
   const stats = await runGroupStats(env, nowSec).catch(() => 0);
   const previews = await runPostPreviews(env, origin, nowSec).catch(() => 0);
   const all = await db.prepare('SELECT id,name,lang,remind_at,tz_min,recall_on,last_remind_day,goal_pages FROM users WHERE remind_on=1').all();
@@ -1634,7 +1656,7 @@ async function botWebhook(request, env) {
   let up;
   try { up = await request.json(); } catch { return new Response('ok'); }
   if (up.callback_query) {
-    const q = up.callback_query, mm = /^cp:(ok|no):(\d{4}-\d{2}-\d{2})$/.exec(q.data || '');
+    const q = up.callback_query, mm = /^cp:(ok|no):(\d{4}-\d{2}-\d{2}(?:-\d{1,2})?)$/.exec(q.data || '');
     const ans = (text) => tg(env, 'answerCallbackQuery', { callback_query_id: q.id, text });
     if (!mm || String(q.from && q.from.id) !== String(env.ADMIN_ID)) { await ans(''); return new Response('ok'); }
     const p = await env.DB.prepare('SELECT * FROM channel_posts WHERE day=?').bind(mm[2]).first();

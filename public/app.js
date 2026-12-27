@@ -9,7 +9,7 @@ const localDay = (o = 0) => { const d = new Date(); d.setDate(d.getDate() + o); 
 const addDays = (day, n) => { const d = new Date(day + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const MONTH_UZ = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
 const MONTH_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const fmtDay = (d) => { const m = +d.slice(5, 7) - 1, dd = +d.slice(8, 10); return LANG === 'en' ? `${MONTH_EN[m]} ${dd}` : `${dd}-${MONTH_UZ[m]}`; };
+const fmtDay = (d) => { const m = +d.slice(5, 7) - 1, dd = +d.slice(8, 10), x = d.length > 10 ? ' · ' + (LANG === 'en' ? 'extra' : "qo'shimcha") : ''; return (LANG === 'en' ? `${MONTH_EN[m]} ${dd}` : `${dd}-${MONTH_UZ[m]}`) + x; };
 const fmtTs = (s) => { s = Math.floor(s || 0); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ':' + pad(m) : m) + ':' + pad(x); };
 const CHANNEL_URL = 'https://t.me/ilmm_yolida';
 const BOT_URL = 'https://t.me/ilmm_yolidabot';
