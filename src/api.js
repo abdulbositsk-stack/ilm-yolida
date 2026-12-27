@@ -1456,8 +1456,20 @@ async function applyPostFixes(env, nowSec) {
   // Qo'shimcha post: adminga darhol tasdiqlash uchun boradi, tasdiqlagach kanalga chiqadi
   for (const x of EXTRA_POSTS) await db.prepare("INSERT OR IGNORE INTO channel_posts (day,text,image,status,updated_at,preview_at) VALUES (?,?,?,'draft',?,?)").bind(x.day, x.text, x.image, nowSec, nowSec).run();
 }
+// Bizning webhook o'rnatilgan, lekin tugma bosishlari (callback_query) yoqilmagan bo'lsa, bir marta to'g'rilaymiz
+async function ensureWebhook(env, origin) {
+  const wh = await tg(env, 'getWebhookInfo');
+  if (!wh.ok || !wh.result) return 'noinfo';
+  const want = origin + '/api/bot', au = wh.result.allowed_updates;
+  if (wh.result.url !== want) return 'other';
+  if (Array.isArray(au) && au.includes('callback_query') && au.includes('chat_member')) return 'ok';
+  const r = await tg(env, 'setWebhook', { url: want, secret_token: await webhookSecret(env), allowed_updates: ['message', 'chat_member', 'callback_query'] });
+  if (r.ok && env.ADMIN_ID) await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, text: "🔧 Bot tugmalari yoqildi. Endi qoralama ostidagi «Kanalga yuborish» va vaqt tugmalari ishlaydi, yana bir marta bosing." }).catch(() => null);
+  return r.ok ? 'fixed' : 'fail';
+}
 export async function runCron(env, origin, nowSec = now()) {
   const db = env.DB;
+  await ensureWebhook(env, origin).catch(() => null);
   await applyPostFixes(env, nowSec).catch((e) => console.error('postfix', e));
   const stats = await runGroupStats(env, nowSec).catch(() => 0);
   const previews = await runPostPreviews(env, origin, nowSec).catch(() => 0);
@@ -1550,8 +1562,13 @@ async function publishPost(env, origin, p) {
   const kb = POST_KB(origin, botUsername(env));
   const j = p.image || p.photo_id ? await tg(env, 'sendPhoto', { chat_id: channelId(env), photo: p.photo_id || origin + p.image, caption: p.text.slice(0, 1024), reply_markup: kb })
     : await tg(env, 'sendMessage', { chat_id: channelId(env), text: p.text, reply_markup: kb });
-  if (!j.ok) await env.DB.prepare("UPDATE channel_posts SET status='approved', posted_at=NULL WHERE day=?").bind(p.day).run();
-  else if (env.ADMIN_ID) await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, text: `✅ ${p.day} posti kanalga chiqdi.` }).catch(() => null);
+  if (!j.ok) {
+    // Qayta-qayta urinmaslik uchun 'failed' holatiga o'tkazamiz va adminga sababini aytamiz
+    await env.DB.prepare("UPDATE channel_posts SET status='failed', posted_at=NULL WHERE day=?").bind(p.day).run();
+    const d = String(j.description || ''), why = /not enough rights|need administrator|CHAT_ADMIN_REQUIRED|have no rights/i.test(d) ? "Botda kanalga post yozish huquqi yo'q: kanal sozlamalarida @" + botUsername(env) + " ni admin qilib, «Xabar joylash» huquqini yoqing."
+      : /chat not found/i.test(d) ? 'Kanal topilmadi: bot kanalga qo\'shilmagan.' : 'Telegram xatosi: ' + d.slice(0, 200);
+    if (env.ADMIN_ID) await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, text: `⚠️ ${p.day} posti kanalga chiqmadi.\n${why}`, reply_markup: { inline_keyboard: [[{ text: '🔁 Qayta urinish', callback_data: 'cp:now:' + p.day }]] } }).catch(() => null);
+  } else if (env.ADMIN_ID) await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, text: `✅ ${p.day} posti kanalga chiqdi.` }).catch(() => null);
   return j;
 }
 // Har kuni Toshkent vaqti bilan 00:00 dan keyin kechagi kun statistikasi guruhga (faqat admin yoqqan bo'lsa)
@@ -1701,7 +1718,7 @@ async function botWebhook(request, env) {
       return new Response('ok');
     }
     const j = await publishPost(env, origin, p);
-    if (!j.ok) { await ans(j.description === 'already' ? 'Allaqachon yuborilgan' : 'Xato: ' + (j.description || '').slice(0, 150)); return new Response('ok'); }
+    if (!j.ok) { await ans(j.description === 'already' ? 'Allaqachon yuborilgan' : 'Kanalga chiqmadi, sababi botda yozildi'); return new Response('ok'); }
     await ans('Kanalga yuborildi'); await done('✅ Kanalga yuborildi');
     return new Response('ok');
   }
