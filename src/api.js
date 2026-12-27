@@ -1011,7 +1011,10 @@ on('POST', '/challenges/:id/invite-link', async (c) => {
   const old = await db.prepare('SELECT link FROM channel_invites WHERE user_id=?').bind(c.user.id).first();
   if (old) return json({ link: old.link });
   const j = await tg(c.env, 'createChatInviteLink', { chat_id: channelId(c.env), name: ('ilm_u' + c.user.id).slice(0, 32) });
-  if (!j.ok) return json({ error: 'invite_link', detail: j.description || '' }, 502);
+  if (!j.ok) {
+    await notifyAdmins(c.env, 'owner', { text: `⚠️ Bot kanalda shaxsiy taklif havolasini yarata olmadi: ${String(j.description || '').slice(0, 200)}\nKanal sozlamalarida @${botUsername(c.env)} admin bo'lib, «Taklif havolalari orqali qo'shish» huquqi yoqilganini tekshiring.` }).catch(() => null);
+    return json({ error: 'invite_link', detail: j.description || '' }, 502);
+  }
   await db.prepare('INSERT OR IGNORE INTO channel_invites (user_id,link,created_at) VALUES (?,?,?)').bind(c.user.id, j.result.invite_link, now()).run();
   return json({ link: j.result.invite_link });
 });
@@ -1792,12 +1795,32 @@ async function botWebhook(request, env) {
     return new Response('ok');
   }
   if (up.chat_member) {
-    const cm = up.chat_member, st = cm.new_chat_member && cm.new_chat_member.status, uid = cm.new_chat_member && cm.new_chat_member.user && cm.new_chat_member.user.id;
+    const cm = up.chat_member, st = cm.new_chat_member && cm.new_chat_member.status, nu = cm.new_chat_member && cm.new_chat_member.user, uid = nu && nu.id;
+    // Faqat kanalimizdagi o'zgarishlar (guruhdan chiqish kanal hisobiga ta'sir qilmasin)
+    const chan = String(channelId(env)), chat = cm.chat || {};
+    const isChannel = chan.startsWith('@') ? ('@' + (chat.username || '')).toLowerCase() === chan.toLowerCase() : String(chat.id) === chan;
+    if (!isChannel || !uid) return new Response('ok');
     const nm = cm.invite_link && /^ilm_u(\d+)$/.exec(cm.invite_link.name || '');
-    if (uid && (st === 'member' || st === 'restricted') && nm && +nm[1] !== uid) {
-      await env.DB.prepare('INSERT INTO channel_joins (user_id,inviter,joined_at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET left_at=NULL').bind(uid, +nm[1], now()).run();
-    } else if (uid && (st === 'left' || st === 'kicked')) {
+    const goalRow = await env.DB.prepare('SELECT invite_goal FROM challenges WHERE gated=1 ORDER BY id DESC LIMIT 1').first().catch(() => null);
+    const goal = (goalRow && goalRow.invite_goal) || 10;
+    const who = escHtml([nu.first_name, nu.last_name].filter(Boolean).join(' ') || (nu.username ? '@' + nu.username : "Do'stingiz"));
+    const tell = async (inviter, head) => {
+      const k = await env.DB.prepare('SELECT COUNT(*) AS k FROM channel_joins WHERE inviter=? AND left_at IS NULL').bind(inviter).first();
+      const n = k ? k.k : 0, left = Math.max(0, goal - n);
+      const tail = left ? `Yana <b>${left}</b> ta do'st qoldi.` : `✅ Shart bajarildi! Ilovada chellenj sahifasida «Bajarildi» tugmasini bosing.`;
+      await tg(env, 'sendMessage', { chat_id: inviter, parse_mode: 'HTML', text: `${head}\nTaklif qilganlaringiz: <b>${n} / ${goal}</b>. ${tail}`,
+        reply_markup: { inline_keyboard: [[{ text: '📲 Ilovani ochish', web_app: { url: new URL(request.url).origin + '/' } }]] } }).catch(() => null);
+    };
+    if ((st === 'member' || st === 'restricted') && nm && +nm[1] !== uid) {
+      const inviter = +nm[1];
+      const old = await env.DB.prepare('SELECT inviter, left_at FROM channel_joins WHERE user_id=?').bind(uid).first();
+      await env.DB.prepare('INSERT INTO channel_joins (user_id,inviter,joined_at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET left_at=NULL').bind(uid, inviter, now()).run();
+      const cnt = old ? old.inviter : inviter;   // birinchi taklif qilgan hisoblanadi
+      if (!old || old.left_at) await tell(cnt, `🎉 ${who} sizning havolangiz orqali kanalga qo'shildi.`);
+    } else if (st === 'left' || st === 'kicked') {
+      const old = await env.DB.prepare('SELECT inviter FROM channel_joins WHERE user_id=? AND left_at IS NULL').bind(uid).first();
       await env.DB.prepare('UPDATE channel_joins SET left_at=? WHERE user_id=?').bind(now(), uid).run();
+      if (old) await tell(old.inviter, `😕 ${who} kanaldan chiqib ketdi, u hisobdan olindi.`);
     }
     return new Response('ok');
   }

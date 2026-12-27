@@ -175,7 +175,7 @@ const T = {
   ac_inv: ["Kanalga {0} ta do'stingizni shaxsiy havolangiz orqali taklif qiling. Ular 2-yanvarda ham kanalda bo'lishi kerak.", 'Invite {0} friends to the channel with your personal link. They must still be in the channel on January 2.'],
   ac_pay: ["{0} so'm depozit to'lang: karta orqali yoki naqd. Chellenj shartlarini to'liq bajarsangiz, pul 22–25-yanvar kunlari qaytariladi.", 'Pay a {0} so‘m deposit by card or in cash. If you meet all the challenge conditions, it is returned on January 22–25.'],
   ac_ref: ["Chellenjga {0} ta do'stingizni taklif qiling: ular sizning havolangiz orqali qo'shilib, kirish olishsa, shart bajariladi.", 'Invite {0} friends to the challenge: once they join through your link and get access, this is done.'],
-  ac_ok: ['✓ Kirish ochilgan', '✓ Access granted'], ac_done: ['✅ Bajarildi', '✅ Done'], ac_rv: ["⏳ So'rovingiz admin tasdig'ini kutyapti. Tasdiqlangach shu yerda guruhga kirish tugmasi ochiladi va bot sizga xabar beradi.", '⏳ Waiting for admin approval.'],
+  ac_ok: ['✓ Kirish ochilgan', '✓ Access granted'], ac_done: ['✅ Bajarildi', '✅ Done'], ac_link_fail: ["Havola hozir yaratilmadi. Admin bilan bog'laning.", "Couldn't create the link right now. Please contact the admin."], ac_inv_note: ["Har bir do'stingiz qo'shilganda bot sizga nechta qolganini yozadi.", 'The bot tells you how many are left each time a friend joins.'], ac_rv: ["⏳ So'rovingiz admin tasdig'ini kutyapti. Tasdiqlangach shu yerda guruhga kirish tugmasi ochiladi va bot sizga xabar beradi.", '⏳ Waiting for admin approval.'],
   ac_group_d: ["Tugmani bosing va guruhga qo'shilish so'rovini yuboring: bot sizni avtomatik qabul qiladi.", 'Press it and send a join request: the bot will accept you.'], ac_sent: ["So'rov adminga yuborildi", 'Sent to the admin'],
   ad_rv: ["Kirish so'rovlari", 'Access requests'], ad_ok: ['Tasdiqlash', 'Approve'], ad_no: ['Rad etish', 'Decline'], ac_by: { invite: ["do'stlar kanalga taklif qilindi", 'invited friends'], pay: ["depozit to'langan", 'deposit paid'], ref: ["do'stlar chellenjga taklif qilindi", 'referred friends'], admin: ['admin ochgan', 'granted by admin'] },
   ac_need: ["Kundalik yozish uchun avval kirish shartlaridan birini bajaring.", 'Complete one of the access conditions before logging.'],
@@ -775,7 +775,7 @@ function accessHtml(c, A2) {
     : `${P2.status === 'no' ? `<p class="mut">${t('ac_no')}</p>` : ''}<div class="row"><button class="s" data-a="paystep" data-id="${c.id}" data-v="card">${t('ac_card')}</button><button class="g s" data-a="paysend" data-id="${c.id}" data-v="cash">${t('ac_cash')}</button></div>`;
   const bar = (n, g) => `<div class="bar"><i style="width:${Math.min(100, (n / g) * 100)}%"></i></div><div class="mut">${t('ac_prog', n, g)}</div>`;
   return `<div class="card hi" id="acc"><h3>${t('ac_title')}</h3><p class="mut">${t('ac_d')}</p>
-  <div class="tip"><b>1. ${t('ac_inv', A2.invites.goal)}</b>${bar(A2.invites.count, A2.invites.goal)}
+  <div class="tip"><b>1. ${t('ac_inv', A2.invites.goal)}</b>${bar(A2.invites.count, A2.invites.goal)}<div class="mut">${t('ac_inv_note')}</div>
     ${A2.invites.link ? `<div class="row" style="margin-top:6px"><code class="grow">${esc(A2.invites.link)}</code><button class="g s" data-a="acshare" data-v="${esc(A2.invites.link)}">${t('ac_share')}</button></div>` : `<button class="g s" style="margin-top:6px" data-a="invlink" data-id="${c.id}">${t('ac_link')}</button>`}${doneBtn('invite')}</div>
   <div class="tip"><b>2. ${t('ac_pay', fmtSum(P2.amount))}</b><div style="margin-top:6px">${payBox}</div></div>
   <div class="tip"><b>3. ${t('ac_ref', A2.refs.goal)}</b>${bar(A2.refs.count, A2.refs.goal)}
@@ -1702,7 +1702,7 @@ const A = {
     if (d.v === '1' && !(await confirmBox(t('gst_confirm')))) return;
     b.disabled = true; await api('PATCH', `/challenges/${d.id}/stats`, { on: d.v === '1' }); S.adm.data = await api('GET', `/challenges/${d.id}/admin`); draw();
   },
-  invlink: async (d, b) => { b.disabled = true; try { await api('POST', `/challenges/${d.id}/invite-link`); } catch (e) { b.disabled = false; throw e; } await loadChOpen(); draw(); },
+  invlink: async (d, b) => { b.disabled = true; try { await api('POST', `/challenges/${d.id}/invite-link`); } catch (e) { b.disabled = false; if (e.code === 'invite_link') return toast(t('ac_link_fail')); throw e; } await loadChOpen(); draw(); },
   acshare: (d) => openTg('https://t.me/share/url?url=' + encodeURIComponent(d.v) + '&text=' + encodeURIComponent(t('ac_share_t'))),
   copycard: () => navigator.clipboard.writeText(($('paycard') || {}).textContent || '').then(() => toast(t('copied')), () => toast(t('copy_fail'))),
   paystep: async (d) => { S.payStep = d.v || ''; await loadChOpen(); draw(); },
