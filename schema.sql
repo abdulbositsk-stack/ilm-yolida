@@ -248,3 +248,6 @@ CREATE TABLE IF NOT EXISTS admins (
   added_by INTEGER,
   added_at INTEGER
 );
+
+-- Bir martalik ishlar belgisi
+CREATE TABLE IF NOT EXISTS app_meta (k TEXT PRIMARY KEY, v TEXT);

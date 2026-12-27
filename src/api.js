@@ -1501,6 +1501,32 @@ async function applyPostFixes(env, nowSec) {
   // Qo'shimcha post: adminga darhol tasdiqlash uchun boradi, tasdiqlagach kanalga chiqadi
   for (const x of EXTRA_POSTS) await db.prepare("INSERT OR IGNORE INTO channel_posts (day,text,image,status,updated_at,preview_at) VALUES (?,?,?,'draft',?,?)").bind(x.day, x.text, x.image, nowSec, nowSec).run();
 }
+// Eski marafondan qolgan bot buyruqlari va menyuni tozalash: hamma joyda faqat «Ilova» tugmasi qoladi
+const CMD_SCOPES = ['default', 'all_private_chats', 'all_group_chats', 'all_chat_administrators'];
+async function resetBotMenu(env, origin) {
+  let n = 0;
+  for (const type of CMD_SCOPES) for (const lc of ['', 'uz', 'ru', 'en']) {
+    const r = await tg(env, 'deleteMyCommands', { scope: { type }, ...(lc ? { language_code: lc } : {}) }).catch(() => null);
+    if (r && r.ok) n++;
+  }
+  await tg(env, 'setMyCommands', { commands: [{ command: 'start', description: 'Ilovani ochish' }] }).catch(() => null);
+  await tg(env, 'setChatMenuButton', { menu_button: { type: 'web_app', text: 'Ilova', web_app: { url: origin + '/' } } }).catch(() => null);
+  return n;
+}
+// Har bir foydalanuvchida eski bot o'rnatgan shaxsiy menyu tugmasi bo'lishi mumkin: bir marta umumiy «Ilova»ga qaytaramiz
+async function resetUserMenus(env, origin, limit = 60) {
+  const db = env.DB;
+  await db.prepare('CREATE TABLE IF NOT EXISTS app_meta (k TEXT PRIMARY KEY, v TEXT)').run();
+  const st = await db.prepare("SELECT v FROM app_meta WHERE k='menu_reset_v1'").first();
+  const last = st ? +st.v : 0;
+  if (last < 0) return 0;
+  const r = await db.prepare('SELECT id FROM users WHERE id>? ORDER BY id LIMIT ?').bind(last, limit).all();
+  for (const u of r.results) await tg(env, 'setChatMenuButton', { chat_id: u.id, menu_button: { type: 'default' } }).catch(() => null);
+  const next = r.results.length < limit ? -1 : r.results[r.results.length - 1].id;
+  await db.prepare("INSERT INTO app_meta (k,v) VALUES ('menu_reset_v1',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(String(next)).run();
+  if (next === -1) await resetBotMenu(env, origin).catch(() => null);
+  return r.results.length;
+}
 // Bizning webhook o'rnatilgan, lekin tugma bosishlari (callback_query) yoqilmagan bo'lsa, bir marta to'g'rilaymiz
 async function ensureWebhook(env, origin) {
   const wh = await tg(env, 'getWebhookInfo');
@@ -1515,6 +1541,7 @@ async function ensureWebhook(env, origin) {
 export async function runCron(env, origin, nowSec = now()) {
   const db = env.DB;
   await ensureWebhook(env, origin).catch(() => null);
+  await resetUserMenus(env, origin).catch((e) => console.error('menu', e));
   await applyPostFixes(env, nowSec).catch((e) => console.error('postfix', e));
   const stats = await runGroupStats(env, nowSec).catch(() => 0);
   const previews = await runPostPreviews(env, origin, nowSec).catch(() => 0);
@@ -1730,6 +1757,8 @@ on('POST', '/admin/setup', async (c) => {
   if (!c.isOwner) return deny();
   const origin = c.url.origin;
   const a = await tg(c.env, 'setWebhook', { url: origin + '/api/bot', secret_token: await webhookSecret(c.env), allowed_updates: ['message', 'chat_member', 'callback_query', 'chat_join_request'] });
+  await resetBotMenu(c.env, origin).catch(() => null);
+  await tg(c.env, 'setChatMenuButton', { chat_id: c.user.id, menu_button: { type: 'default' } }).catch(() => null);
   const b = await tg(c.env, 'setChatMenuButton', { menu_button: { type: 'web_app', text: 'Ilova', web_app: { url: origin + '/' } } });
   return json({ webhook: a.ok, menu: b.ok, detail: [a.description, b.description].filter(Boolean).join('; ') });
 });
