@@ -175,13 +175,13 @@ const T = {
   js1: ["Chellenjga yoziling va kitobingizni tanlang", 'Sign up and pick your book'], js1_h: ["Chellenj davomida o'qiydigan kitobingiz", 'The book you will read during the challenge'],
   js2: ["Kirish shartlaridan birini bajaring", 'Complete one access condition'], js2_h: ["3 yo'ldan bittasi yetarli", 'Any one of the 3 is enough'],
   js3: ["Admin tasdig'ini kuting", 'Wait for admin approval'], js3_h: ["Tasdiqlangach bot sizga xabar beradi", 'The bot tells you once approved'],
-  js4: ["Mutolaa Marafoni guruhiga qo'shiling", 'Join the reading group'], js4_h: ["Har kuni dalil kartasini shu guruhga ulashasiz", 'You share your daily proof card there'],
+  js4: ["Chellenj guruhiga qo'shiling", 'Join the challenge group'], js4_h: ["Har kuni dalil kartasini shu guruhga ulashasiz", 'You share your daily proof card there'],
   js1_ok: ["✅ 1-qadam bajarildi. Endi 2-qadam: kirish shartlaridan birini tanlang.", '✅ Step 1 done. Now step 2: pick one access condition.'],
   js_next: ['{0}-qadam: {1}', 'Step {0}: {1}'], js_go: ['Davom etish', 'Continue'], js_choose: ["Qaysi yo'l sizga qulay? Bittasini tanlang:", 'Which way suits you? Pick one:'],
   js_other: ["◀ Boshqa yo'lni tanlash", '◀ Pick another way'], js_inv: ["Kanalga {0} ta do'st", '{0} friends to the channel'], js_pay: ["{0} so'm depozit", '{0} so‘m deposit'], js_ref: ["Chellenjga {0} ta do'st", '{0} friends to the challenge'],
   js_ready: ["✅ Siz ro'yxatdasiz", "✅ You're in"], js_ready_d: ['Chellenj {0} kuni boshlanadi. Shu kuni ilovada birinchi kundaligingizni yozasiz.', 'The challenge starts on {0}. That day you write your first log in the app.'],
   js_rules: ["📋 Qoidalar va sovg'alar", '📋 Rules and prizes'], js_book_ok: ['Kitob: {0}', 'Book: {0}'],
-  ac_title: ['🔑 Qatnashish shartlari', '🔑 How to get access'], ac_d: ["Chellenjda qatnashish uchun quyidagi 3 yo'ldan bittasini bajaring. Bajarilgach «Bajarildi» tugmasi yonadi: bosing, admin tasdiqlagach Mutolaa Marafoni guruhiga kirish yo'li ochiladi.", 'Complete any one of these 3. When done, the «Done» button lights up: press it, and after the admin approves, the group link opens.'],
+  ac_title: ['🔑 Qatnashish shartlari', '🔑 How to get access'], ac_d: ["Chellenjda qatnashish uchun quyidagi 3 yo'ldan bittasini bajaring. Bajarilgach «Bajarildi» tugmasi yonadi: bosing, admin tasdiqlagach chellenj guruhiga kirish yo'li ochiladi.", 'Complete any one of these 3. When done, the «Done» button lights up: press it, and after the admin approves, the group link opens.'],
   ac_inv: ["Kanalga {0} ta do'stingizni shaxsiy havolangiz orqali taklif qiling. Ular 2-yanvarda ham kanalda bo'lishi kerak.", 'Invite {0} friends to the channel with your personal link. They must still be in the channel on January 2.'],
   ac_pay: ["{0} so'm depozit to'lang: karta orqali yoki naqd. Chellenj shartlarini to'liq bajarsangiz, pul 22–25-yanvar kunlari qaytariladi.", 'Pay a {0} so‘m deposit by card or in cash. If you meet all the challenge conditions, it is returned on January 22–25.'],
   ac_ref: ["Chellenjga {0} ta do'stingizni taklif qiling: ular sizning havolangiz orqali qo'shilib, kirish olishsa, shart bajariladi.", 'Invite {0} friends to the challenge: once they join through your link and get access, this is done.'],
@@ -209,7 +209,7 @@ const T = {
   po_st: { draft: ['qoralama', 'draft'], approved: ['tasdiqlangan, vaqti kutilmoqda', 'approved, scheduled'], failed: ['kanalga chiqmadi, sababi botda', 'failed, see the bot'], sent_admin: ['sizda, tasdiqlash kutilmoqda', 'with you, waiting'], posted: ['kanalga chiqqan', 'posted'], cancelled: ['bekor qilingan', 'cancelled'] }, po_none: ["Post yo'q.", 'No posts.'],
   gal_title: ["🎁 Sovg'a kitoblar", '🎁 Prize books'], el_rule: ["Sovg'aga talabgor bo'lish uchun: har kuni kamida {0} bet o'qing va o'sha kuni soat 23:59 gacha (Toshkent vaqti) kundalikni to'ldirib, dalil kartasini ulashing.", 'To qualify for a prize: read at least {0} pages every day, and by 23:59 Tashkent time fill in the log and share your proof card.'],
   el_ok: ["✓ O'rinlarga talabgorsiz", '✓ You are competing for places'], el_bad: ["O'rinlarga talabgor emassiz: {0} kun qoldirilgan", 'Not competing for places: {0} days missed'], el_none: ['Hali kun yo\'q', 'No days yet'],
-  group_join: ['🤝 Mutolaa Marafoni guruhiga kirish', '🤝 Join the Mutolaa Marafoni group'], ch_group: ['Ishtirokchilar guruhi havolasi (https://t.me/...)', 'Participants group link (https://t.me/...)'],
+  group_join: ['🤝 «{0}» guruhiga kirish', '🤝 Join the «{0}» group'], ch_group: ['Ishtirokchilar guruhi havolasi (https://t.me/...)', 'Participants group link (https://t.me/...)'],
   pc_share: ['📤 Dalil kartasini ulashish', '📤 Share proof card'], pc_title: ['DALIL KARTASI', 'PROOF CARD'], pc_dm: ["Karta botga yuborildi. Uni guruhga uzating (forward).", 'The card was sent to the bot. Forward it to the group.'], pc_done: ['Ulashildi ✓', 'Shared ✓'], pc_need: ['Avval kundalikni saqlang', 'Save the log first'],
   st_ok: ["me'yor", 'goal'], st_time: ["o'z vaqtida", 'on time'], st_late: ['kechikdi', 'late'], st_sh: ['ulashildi', 'shared'], st_nosh: ['ulashilmagan', 'not shared'],
   ad_title: ['📊 Ishtirokchilar', '📊 Participants'], ad_load: ["Ko'rish", 'Show'], ad_sum: ["{0} ishtirokchi · {1} kishi sovg'aga talabgor", "{0} participants · {1} qualify"], ad_none: ["Hali ishtirokchi yo'q.", 'No participants yet.'], ad_nobook: ['Kitob tanlanmagan', 'No book chosen'], ad_days: ['{0} kun bajarildi · {1} kun qoldirildi', '{0} days done · {1} missed'],
@@ -760,7 +760,7 @@ function chDetail() {
   ${c.descr ? `<p class="txt">${esc(c.descr)}</p>` : ''}${c.gallery && c.gallery.length ? `<h3 style="margin-top:10px">${t('gal_title')}</h3>${galleryHtml(c.gallery)}` : ''}<p class="mut">${t('ch_join_note')}</p></details>` : `  ${c.gallery && c.gallery.length ? `<div class="card"><h3>${t('gal_title')}</h3>${galleryHtml(c.gallery)}</div>` : ''}
   <div class="card"><h3>${t('ch_rules')}</h3><p class="txt" style="margin-top:4px">${t('ch_rule', c.pages, c.days, c.winners)}</p><p class="txt"><b>${t('el_rule', c.pages)}</b> ${t('el_rule2', 2)}</p>
   ${c.gated ? `<h3 style="margin-top:12px">${t('ac_title')}</h3><p class="mut">${t('ac_d')}</p><ol class="acl"><li>${t('ac_inv', c.invite_goal || 10)}</li><li>${t('ac_pay', fmtSum(c.pay_amount ?? 25000))}</li><li>${t('ac_ref', c.ref_goal || 2)}</li></ol>` : ''}${c.descr ? `<p class="txt">${esc(c.descr)}</p>` : ''}
-  ${c.joined && c.group_url && !c.gated ? `<button class="g" style="margin-top:10px;width:100%" data-a="opengroup" data-v="${esc(c.group_url)}">${t('group_join')}</button>` : ''}
+  ${c.joined && c.group_url && !c.gated ? `<button class="g" style="margin-top:10px;width:100%" data-a="opengroup" data-v="${esc(c.group_url)}">${t('group_join', esc(c.title))}</button>` : ''}
   ${c.join_close ? `<p class="mut">${today > c.join_close ? t('jc_closed') : t('jc_until', esc(fmtDay(c.join_close)))}</p>` : ''}
   ${!c.joined && stt !== 'over' && !(c.join_close && today > c.join_close) ? (S.chJoin ? '' : `<button style="margin-top:10px;width:100%" data-a="cjoin" data-id="${c.id}">${t('join')}</button>`) + `<p class="mut">${t('ch_join_note')}</p>` : ''}</div>
   ${!c.joined && stt !== 'over' && S.chJoin && !(c.join_close && today > c.join_close) ? joinForm(c) : ''}
@@ -836,7 +836,7 @@ function accChoose(c, A2) {
 }
 function accessHtml(c, A2) {
   if (A2.granted) return `<div class="card"><div class="elig y">${t('ac_ok')} · ${tl(T.ac_by[A2.access] || ['', ''])}</div>${A2.pay.refunded ? `<p class="mut">${t('ac_refunded')}</p>` : ''}
-    ${c.group_url ? `<button style="margin-top:10px;width:100%" data-a="opengroup" data-v="${esc(c.group_url)}">${t('group_join')}</button><p class="mut" style="margin-top:6px">${t('ac_group_d')}</p>` : ''}</div>`;
+    ${c.group_url ? `<button style="margin-top:10px;width:100%" data-a="opengroup" data-v="${esc(c.group_url)}">${t('group_join', esc(c.title))}</button><p class="mut" style="margin-top:6px">${t('ac_group_d')}</p>` : ''}</div>`;
   if (A2.review) return `<div class="card hi" id="acc"><h3>${t('ac_title')}</h3><div class="elig n" style="background:var(--bg);color:var(--ink)">${t('ac_rv')}</div></div>`;
   return `<div class="card hi" id="acc"><h3>${t('ac_title')}</h3><p class="mut">${t('ac_d')}</p>${accTip(c, A2, 'invite')}${accTip(c, A2, 'pay')}${accTip(c, A2, 'ref')}</div>`;
 }

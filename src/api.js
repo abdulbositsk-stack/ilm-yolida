@@ -1017,6 +1017,14 @@ async function submitDone(env, ch, uid, path) {
     reply_markup: { inline_keyboard: [[{ text: '✅ Tasdiqlash', callback_data: `ga:ok:${ch.id}:${uid}` }, { text: '❌ Rad etish', callback_data: `ga:no:${ch.id}:${uid}` }]] } });
   return { ok: true };
 }
+// Kirish ochilgani haqida xabar: guruhga kirish tugmasi shu xabarning o'zida
+const groupLink = (ch) => (/^https:\/\/t\.me\/[\w+/-]+$/.test((ch && ch.group_url) || '') ? ch.group_url : '');
+function accessOkMsg(origin, ch, why) {
+  const g = groupLink(ch);
+  const kb = [...(g ? [[{ text: '🤝 Guruhga kirish', url: g }]] : []), [{ text: '📲 Ilovani ochish', web_app: { url: origin + '/' } }]];
+  const text = `✅ «${ch.title}»: ${why}, kirishingiz ochildi!\n\n` + (g ? "Pastdagi «🤝 Guruhga kirish» tugmasini bosing va «Qo'shilish so'rovini yuborish»ni bosing: bot sizni darhol qabul qiladi." : "Guruh havolasini admin tez orada yuboradi.");
+  return { text, reply_markup: { inline_keyboard: kb } };
+}
 // Kirishni ochish yoki yopish (egasi): ilova yoki bot tugmasidan
 async function decideAccess(env, origin, chId, uid, ok) {
   const db = env.DB;
@@ -1028,9 +1036,8 @@ async function decideAccess(env, origin, chId, uid, ok) {
   await db.prepare('UPDATE challenge_members SET access=?, access_at=? WHERE challenge_id=? AND user_id=?').bind(next, now(), chId, uid).run();
   if (ok && ch.group_chat) await tg(env, 'approveChatJoinRequest', { chat_id: ch.group_chat, user_id: uid }).catch(() => null);
   const app = { inline_keyboard: [[{ text: '📲 Ilovani ochish', web_app: { url: origin + '/' } }]] };
-  await tg(env, 'sendMessage', { chat_id: uid, reply_markup: app, text: ok
-    ? `✅ «${ch.title}» chellenjiga kirishingiz tasdiqlandi! Ilovada chellenj sahifasida «Mutolaa Marafoni guruhiga kirish» tugmasi ochildi: bosing va guruhga qo'shilish so'rovini yuboring, bot sizni qabul qiladi.`
-    : `«${ch.title}»: kirish so'rovingiz hozircha tasdiqlanmadi. Shartni tekshirib, ilovada qayta «Bajarildi»ni bosishingiz mumkin.` }).catch(() => null);
+  await tg(env, 'sendMessage', ok ? { chat_id: uid, ...accessOkMsg(origin, ch, "so'rovingiz tasdiqlandi") }
+    : { chat_id: uid, reply_markup: app, text: `«${ch.title}»: kirish so'rovingiz hozircha tasdiqlanmadi. Shartni tekshirib, ilovada yoki botda /chellenj orqali qayta «Bajarildi»ni bosishingiz mumkin.` }).catch(() => null);
   return { ok: true, access: next };
 }
 on('GET', '/challenges/:id/access', async (c) => {
@@ -1097,7 +1104,7 @@ on('POST', '/admin/payments/:id', async (c) => {
   const db = c.env.DB;
   const p = await db.prepare('SELECT * FROM challenge_payments WHERE id=?').bind(c.p.id).first();
   if (!p) return err('not_found', 404);
-  const ch = await db.prepare('SELECT title, group_chat FROM challenges WHERE id=?').bind(p.challenge_id).first();
+  const ch = await db.prepare('SELECT title, group_chat, group_url FROM challenges WHERE id=?').bind(p.challenge_id).first();
   const a = c.body.action;
   if (a === 'ok' || a === 'no') {
     await db.prepare('UPDATE challenge_payments SET status=?, decided_at=? WHERE id=?').bind(a, now(), p.id).run();
@@ -1105,7 +1112,7 @@ on('POST', '/admin/payments/:id', async (c) => {
       await db.prepare("UPDATE challenge_members SET access='pay', access_at=? WHERE challenge_id=? AND user_id=? AND (IFNULL(access,'')='' OR access LIKE 'rv:%')").bind(now(), p.challenge_id, p.user_id).run();
       if (ch.group_chat) await tg(c.env, 'approveChatJoinRequest', { chat_id: ch.group_chat, user_id: p.user_id }).catch(() => null);
     }
-    await tg(c.env, 'sendMessage', { chat_id: p.user_id, text: a === 'ok' ? `✅ «${ch.title}»: to'lovingiz tasdiqlandi, chellenjga kirish ochildi. Ilovada chellenj sahifasida «Mutolaa Marafoni guruhiga kirish» tugmasini bosing va guruhga so'rov yuboring.` : `«${ch.title}»: to'lovingiz tasdiqlanmadi. Savol bo'lsa adminga yozing.` }).catch(() => null);
+    await tg(c.env, 'sendMessage', a === 'ok' ? { chat_id: p.user_id, ...accessOkMsg(c.url.origin, ch, "to'lovingiz tasdiqlandi") } : { chat_id: p.user_id, text: `«${ch.title}»: to'lovingiz tasdiqlanmadi. Savol bo'lsa adminga yozing.` }).catch(() => null);
   } else if (a === 'refund') {
     await db.prepare('UPDATE challenge_payments SET refunded_at=? WHERE id=?').bind(now(), p.id).run();
   } else return err('action');
@@ -1627,6 +1634,7 @@ export async function runCron(env, origin, nowSec = now()) {
   const stats = await runGroupStats(env, nowSec).catch(() => 0);
   const previews = await runPostPreviews(env, origin, nowSec).catch(() => 0);
   await runBroadcasts(env, origin, nowSec).catch((e) => console.error('bc', e));
+  await resendGroupLink(env, origin, nowSec).catch((e) => console.error('regroup', e));
   const all = await db.prepare('SELECT id,name,lang,remind_at,tz_min,recall_on,last_remind_day,goal_pages FROM users WHERE remind_on=1').all();
   const due = [];
   for (const u of all.results) {
@@ -1872,7 +1880,7 @@ const channelUrl = (env) => { const ch = String(channelId(env)); return ch.start
 function botSteps(ch, a, hasBook) {
   const granted = a.granted, review = a.review || (a.pay && a.pay.status === 'new' && !granted);
   const cur = !a.joined ? 1 : !granted ? (review ? 3 : 2) : 4;
-  const items = ch.gated ? [[1, "Chellenjga yozilish"], [2, "Kirish shartlaridan birini bajarish"], [3, "Admin tasdig'i"], [4, "Mutolaa Marafoni guruhiga qo'shilish"]] : [[1, 'Chellenjga yozilish'], [4, "Guruhga qo'shilish"]];
+  const items = ch.gated ? [[1, "Chellenjga yozilish"], [2, "Kirish shartlaridan birini bajarish"], [3, "Admin tasdig'i"], [4, "Chellenj guruhiga qo'shilish"]] : [[1, 'Chellenjga yozilish'], [4, "Guruhga qo'shilish"]];
   return ["<b>Qo'shilish yo'li:</b>", ...items.map(([k, l], i) => `${k < cur ? '✅' : k === cur ? '▶️' : '▫️'} ${i + 1}. ${l}${k === 1 && a.joined && !hasBook ? " (kitobni ilovada tanlang)" : ''}`)].join('\n');
 }
 async function chMenu(env, origin, ch, uid) {
@@ -1894,7 +1902,7 @@ async function chMenu(env, origin, ch, uid) {
   }
   if (a.granted) {
     return { text: [...head, '', `✅ Kirishingiz ochilgan. Guruhga qo'shilish so'rovini yuboring: bot sizni avtomatik qabul qiladi.`].join('\n'),
-      kb: [...(ch.group_url ? [[{ text: '🤝 Mutolaa Marafoni guruhiga kirish', url: ch.group_url }]] : []), [app]] };
+      kb: [...(groupLink(ch) ? [[{ text: '🤝 Guruhga kirish', url: groupLink(ch) }]] : []), [app]] };
   }
   if (a.review) {
     return { text: [...head, '', "⏳ So'rovingiz admin tasdig'ini kutyapti. Tasdiqlangach bot sizga xabar beradi va guruhga kirish yo'li ochiladi."].join('\n'),
@@ -2029,6 +2037,29 @@ async function sendBcPreview(env, origin, b) {
   }
   return j;
 }
+// Bir martalik: 29-dekabr kechqurun depozit bilan tasdiqlangan Zarinaga guruh tugmali xabarni qayta yuborish (egasining iltimosi)
+async function resendGroupLink(env, origin, nowSec) {
+  const db = env.DB;
+  await db.prepare('CREATE TABLE IF NOT EXISTS app_meta (k TEXT PRIMARY KEY, v TEXT)').run();
+  if (await db.prepare("SELECT v FROM app_meta WHERE k='regroup_zarina_v1'").first()) return 0;
+  await db.prepare("INSERT INTO app_meta (k,v) VALUES ('regroup_zarina_v1',?)").bind(String(nowSec)).run();
+  const rows = (await db.prepare("SELECT m.challenge_id, m.user_id, m.access, u.name FROM challenge_members m JOIN users u ON u.id=m.user_id WHERE u.name LIKE '%Zarina%' AND IFNULL(m.access_at,0) >= ?").bind(nowSec - 2 * 86400).all()).results.filter((r) => isGranted(r.access));
+  const out = [];
+  for (const r of rows) {
+    const ch = await db.prepare('SELECT * FROM challenges WHERE id=?').bind(r.challenge_id).first();
+    if (!ch) continue;
+    let st = '';
+    if (ch.group_chat) { const j = await tg(env, 'getChatMember', { chat_id: ch.group_chat, user_id: r.user_id }).catch(() => null); st = (j && j.ok && j.result && j.result.status) || ''; }
+    const inGroup = ['member', 'administrator', 'creator'].includes(st) || (st === 'restricted');
+    if (inGroup) { out.push(`${r.name}: guruhda bor, xabar yuborilmadi.`); continue; }
+    if (!groupLink(ch)) { out.push(`${r.name}: chellenjda guruh havolasi yo'q, xabar yuborilmadi.`); continue; }
+    if (ch.group_chat) await tg(env, 'approveChatJoinRequest', { chat_id: ch.group_chat, user_id: r.user_id }).catch(() => null);
+    const j = await tg(env, 'sendMessage', { chat_id: r.user_id, ...accessOkMsg(origin, ch, "to'lovingiz tasdiqlandi") }).catch(() => null);
+    out.push(`${r.name}: ${st ? 'guruhda yo\'q' : 'guruhdaligini tekshirib bo\'lmadi'}, ${j && j.ok ? 'tugmali xabar qayta yuborildi' : 'xabar yetmadi'}.`);
+  }
+  if (env.ADMIN_ID) await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, text: '🤝 Guruhga kirish tugmasi tekshiruvi:\n' + (out.length ? out.join('\n') : "Kecha-bugun tasdiqlangan «Zarina» ismli ishtirokchi topilmadi.") }).catch(() => null);
+  return out.length;
+}
 async function runBroadcasts(env, origin, nowSec) {
   if (!env.ADMIN_ID) return 0;
   const db = env.DB;
@@ -2159,7 +2190,7 @@ async function botWebhook(request, env) {
     const dm = jr.user_chat_id || uid;
     if (staff || (m && (!ch.gated || isGranted(m.access)))) {
       await tg(env, 'approveChatJoinRequest', { chat_id: chatId, user_id: uid });
-      await tg(env, 'sendMessage', { chat_id: dm, text: `🤝 Mutolaa Marafoni guruhiga xush kelibsiz! Har kuni kundaligingizni ilovada yozib, dalil kartasini shu guruhga ulashasiz.` }).catch(() => null);
+      await tg(env, 'sendMessage', { chat_id: dm, text: `🤝 «${ch.title}» guruhiga xush kelibsiz! Har kuni kundaligingizni ilovada yozib, dalil kartasini shu guruhga ulashasiz.` }).catch(() => null);
     } else {
       await tg(env, 'declineChatJoinRequest', { chat_id: chatId, user_id: uid });
       const why = !m ? "Avval ilovada chellenjga qo'shiling" : String(m.access || '').startsWith('rv:') ? "So'rovingiz admin tasdig'ini kutyapti, tasdiqlangach shu havola orqali qayta so'rov yuboring" : "Avval ilovada 3 shartdan birini bajarib, «Bajarildi»ni bosing";
