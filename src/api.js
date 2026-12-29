@@ -1615,6 +1615,7 @@ export async function runCron(env, origin, nowSec = now()) {
   await applyPostFixes(env, nowSec).catch((e) => console.error('postfix', e));
   const stats = await runGroupStats(env, nowSec).catch(() => 0);
   const previews = await runPostPreviews(env, origin, nowSec).catch(() => 0);
+  await runBroadcasts(env, origin, nowSec).catch((e) => console.error('bc', e));
   const all = await db.prepare('SELECT id,name,lang,remind_at,tz_min,recall_on,last_remind_day,goal_pages FROM users WHERE remind_on=1').all();
   const due = [];
   for (const u of all.results) {
@@ -1988,6 +1989,68 @@ async function botReceiptPhoto(env, m) {
   await tg(env, 'sendMessage', { chat_id: m.chat.id, text: r.error ? "To'lovingiz allaqachon tasdiqlangan." : "✅ Chek qabul qilindi. Admin tasdiqlagach bot sizga xabar beradi va guruhga kirish yo'li ochiladi." });
   return true;
 }
+// ---------- Botdan hammaga e'lon (faqat egasi botda «Hammaga yuborish»ni bosgandan keyin) ----------
+const BROADCASTS = [
+  { key: 'bc-2026-12-29-chellenj', text: "📚 Assalomu alaykum! «Ilm yo'lida» botidan yangilik.\n\n🏁 2-yanvarda 20 kunlik kitob chellenji boshlanadi: o'zingiz tanlagan kitobni har kuni kamida 10 bet o'qiysiz. G'oliblarga kitob sovg'alari bor.\n\nEndi chellenjga botning o'zida qo'shilsa bo'ladi: shartlar, shaxsiy taklif havolangiz va hisobingiz shu yerda. Pastdagi tugmani bosing yoki /chellenj deb yozing.\n\n⏳ Qo'shilish 1-yanvar soat 23:59 da yopiladi." },
+];
+const BC_KB = (origin) => ({ inline_keyboard: [[{ text: "🏁 Chellenjga qo'shilish", callback_data: 'ch:m:0' }], [{ text: '📚 Ilovani ochish', web_app: { url: origin + '/' } }]] });
+async function bcTable(db) {
+  await db.prepare(`CREATE TABLE IF NOT EXISTS broadcasts (id INTEGER PRIMARY KEY AUTOINCREMENT, k TEXT UNIQUE, text TEXT NOT NULL, status TEXT DEFAULT 'draft',
+    admin_msg INTEGER, cursor INTEGER DEFAULT 0, sent INTEGER DEFAULT 0, failed INTEGER DEFAULT 0, blocked INTEGER DEFAULT 0, created_at INTEGER, started_at INTEGER, done_at INTEGER)`).run();
+}
+const bcAudience = (db) => db.prepare('SELECT COUNT(*) AS k FROM users WHERE id<>?');
+async function sendBcPreview(env, origin, b) {
+  const n = await bcAudience(env.DB).bind(String(env.ADMIN_ID || 0)).first();
+  const kb = { inline_keyboard: [[{ text: `✅ Hammaga yuborish (${n.k} kishi)`, callback_data: 'bc:go:' + b.id }], [{ text: '❌ Bekor qilish', callback_data: 'bc:no:' + b.id }]] };
+  const j = await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, text: `📣 Botdan hammaga e'lon (qoralama). Botga kirgan ${n.k} kishiga boradi:\n\n${b.text}`, reply_markup: kb });
+  if (j.ok) {
+    await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, reply_to_message_id: j.result.message_id, text: "✏️ Matnni o'zgartirish uchun shu xabarga javob (reply) qilib yangi matnni yuboring." }).catch(() => null);
+    await env.DB.prepare("UPDATE broadcasts SET status='sent_admin', admin_msg=? WHERE id=?").bind(j.result.message_id ?? null, b.id).run();
+  }
+  return j;
+}
+async function runBroadcasts(env, origin, nowSec) {
+  if (!env.ADMIN_ID) return 0;
+  const db = env.DB;
+  await bcTable(db);
+  for (const x of BROADCASTS) await db.prepare("INSERT OR IGNORE INTO broadcasts (k,text,status,created_at) VALUES (?,?,'draft',?)").bind(x.key, x.text, nowSec).run();
+  const drafts = await db.prepare("SELECT * FROM broadcasts WHERE status='draft'").all();
+  for (const b of drafts.results) await sendBcPreview(env, origin, b);
+  const b = await db.prepare("SELECT * FROM broadcasts WHERE status='sending' ORDER BY id LIMIT 1").first();
+  if (!b) return 0;
+  const us = await db.prepare('SELECT id FROM users WHERE id>? AND id<>? ORDER BY id LIMIT 150').bind(b.cursor || 0, String(env.ADMIN_ID)).all();
+  let sent = 0, failed = 0, blocked = 0, cur = b.cursor || 0, wait = false;
+  for (const u of us.results) {
+    const j = await tg(env, 'sendMessage', { chat_id: u.id, text: b.text, reply_markup: BC_KB(origin) }).catch(() => ({ ok: false }));
+    if (j.ok) sent++;
+    else if (j.error_code === 429) { wait = true; break; }
+    else if (j.error_code === 403 || /blocked|deactivated|chat not found/i.test(j.description || '')) blocked++;
+    else failed++;
+    cur = u.id;
+    await new Promise((r) => setTimeout(r, 45));
+  }
+  const done = !wait && us.results.length < 150;
+  await db.prepare('UPDATE broadcasts SET cursor=?, sent=sent+?, failed=failed+?, blocked=blocked+?, status=?, done_at=? WHERE id=?')
+    .bind(cur, sent, failed, blocked, done ? 'done' : 'sending', done ? nowSec : null, b.id).run();
+  if (done) {
+    const r = await db.prepare('SELECT sent, failed, blocked FROM broadcasts WHERE id=?').bind(b.id).first();
+    await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, text: `📣 E'lon yuborildi: ${r.sent} kishiga yetdi.${r.blocked ? ` ${r.blocked} kishi botni bloklagan yoki o'chirgan.` : ''}${r.failed ? ` ${r.failed} tasiga xatolik sabab bormadi.` : ''}` }).catch(() => null);
+  }
+  return sent;
+}
+async function bcCallback(env, origin, q) {
+  const g = /^bc:(go|no):(\d+)$/.exec(q.data || '');
+  const ans = (text) => tg(env, 'answerCallbackQuery', { callback_query_id: q.id, text: text || '' });
+  if (!g || String(q.from && q.from.id) !== String(env.ADMIN_ID)) { await ans(); return; }
+  await bcTable(env.DB);
+  const b = await env.DB.prepare('SELECT * FROM broadcasts WHERE id=?').bind(+g[2]).first();
+  const done = (label) => tg(env, 'editMessageReplyMarkup', { chat_id: q.message.chat.id, message_id: q.message.message_id, reply_markup: { inline_keyboard: [[{ text: label, callback_data: 'bc:x' }]] } });
+  if (!b || !['draft', 'sent_admin'].includes(b.status)) { await ans(b && b.status === 'sending' ? 'Yuborilmoqda' : b ? 'Allaqachon yuborilgan yoki bekor qilingan' : 'Topilmadi'); return; }
+  if (g[1] === 'no') { await env.DB.prepare("UPDATE broadcasts SET status='cancelled' WHERE id=?").bind(b.id).run(); await ans('Bekor qilindi'); await done('❌ Bekor qilindi'); return; }
+  const lock = await env.DB.prepare("UPDATE broadcasts SET status='sending', started_at=? WHERE id=? AND status IN ('draft','sent_admin')").bind(now(), b.id).run();
+  if (!lock.meta.changes) { await ans('Yuborilmoqda'); return; }
+  await ans('Yuborish boshlandi'); await done('⏳ Yuborilmoqda: bir necha daqiqada hammaga yetadi');
+}
 async function botWebhook(request, env) {
   if (request.headers.get('x-telegram-bot-api-secret-token') !== (await webhookSecret(env))) return new Response('no', { status: 401 });
   let up;
@@ -2017,6 +2080,10 @@ async function botWebhook(request, env) {
       const why = !m ? "Avval ilovada chellenjga qo'shiling" : String(m.access || '').startsWith('rv:') ? "So'rovingiz admin tasdig'ini kutyapti, tasdiqlangach shu havola orqali qayta so'rov yuboring" : "Avval ilovada 3 shartdan birini bajarib, «Bajarildi»ni bosing";
       await tg(env, 'sendMessage', { chat_id: dm, text: `Guruhga hozircha qo'shib bo'lmadi. ${why}.`, reply_markup: { inline_keyboard: [[{ text: '📲 Ilovani ochish', web_app: { url: new URL(request.url).origin + '/' } }]] } }).catch(() => null);
     }
+    return new Response('ok');
+  }
+  if (up.callback_query && /^bc:/.test(up.callback_query.data || '')) {
+    await bcCallback(env, new URL(request.url).origin, up.callback_query);
     return new Response('ok');
   }
   if (up.callback_query && /^ch:/.test(up.callback_query.data || '')) {
@@ -2105,6 +2172,17 @@ async function botWebhook(request, env) {
   // Admin bot ichida postni tahrirlaydi: qoralama xabariga javob qilib yangi matn, rasm yoki vaqt yuboradi
   if (m && m.chat && m.chat.type === 'private' && m.reply_to_message && String(m.from && m.from.id) === String(env.ADMIN_ID)) {
     const rid = m.reply_to_message.message_id;
+    if (typeof m.text === 'string' && m.text.trim()) {
+      await bcTable(env.DB);
+      const b = await env.DB.prepare("SELECT * FROM broadcasts WHERE status='sent_admin' AND admin_msg IN (?,?) ORDER BY id DESC LIMIT 1").bind(rid, rid - 1).first();
+      if (b) {
+        await env.DB.prepare("UPDATE broadcasts SET text=?, status='draft' WHERE id=?").bind(m.text.trim().slice(0, 3500), b.id).run();
+        if (b.admin_msg) await tg(env, 'editMessageReplyMarkup', { chat_id: m.chat.id, message_id: b.admin_msg, reply_markup: { inline_keyboard: [[{ text: '✏️ Tahrirlandi, yangisi pastda', callback_data: 'bc:x' }]] } }).catch(() => null);
+        const nb = await env.DB.prepare('SELECT * FROM broadcasts WHERE id=?').bind(b.id).first();
+        await sendBcPreview(env, new URL(request.url).origin, nb);
+        return new Response('ok');
+      }
+    }
     const p = await env.DB.prepare("SELECT * FROM channel_posts WHERE admin_msg=? AND status<>'posted' ORDER BY updated_at DESC LIMIT 1").bind(rid).first()
       || await env.DB.prepare("SELECT * FROM channel_posts WHERE admin_msg=? AND status<>'posted' ORDER BY updated_at DESC LIMIT 1").bind(rid - 1).first();
     if (p) {
@@ -2153,6 +2231,7 @@ async function botWebhook(request, env) {
     const url = new URL(request.url).origin + '/';
     const en = (m.from?.language_code || '').startsWith('en');
     const chNow = await botChallenge(env).catch(() => null);
+    if (m.from) await botUpsertUser(env, m.from).catch(() => null);
     // Eski pastki tugmalar panelini olib tashlaymiz
     await tg(env, 'sendMessage', { chat_id: m.chat.id, text: en ? "Welcome to Ilm yo'lida!" : "Ilm yo'lida ilovasiga xush kelibsiz!", reply_markup: { remove_keyboard: true } }).catch(() => null);
     await tg(env, 'sendMessage', {
