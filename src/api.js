@@ -630,7 +630,10 @@ on('GET', '/challenges', async (c) => {
   for (const ch of r.results) {
     const top = await chBoard(db, ch, 10);
     const mine = ch.joined ? await chMine(db, ch, uid, c.today) : null;
-    const o = chOut(ch, { done: mine ? mine.done : 0, my_pages: mine ? mine.pages : 0, today_pages: mine ? mine.today_pages : 0, top });
+    // Qo'shilish yo'li uchun: kitob tanlanganmi, kirish holati, depozit holati
+    const mm = ch.joined ? await db.prepare('SELECT m.access, m.book_id, (SELECT status FROM challenge_payments p WHERE p.challenge_id=m.challenge_id AND p.user_id=m.user_id) AS pay FROM challenge_members m WHERE m.challenge_id=? AND m.user_id=?').bind(ch.id, uid).first() : null;
+    const my = mm ? { book: !!mm.book_id, access: ch.gated ? (mm.access || '') : 'open', pay: mm.pay || '' } : null;
+    const o = chOut(ch, { done: mine ? mine.done : 0, my_pages: mine ? mine.pages : 0, today_pages: mine ? mine.today_pages : 0, top, my });
     if (ch.gated && !c.isAdmin) o.group_url = '';
     out.push(o);
   }
@@ -1866,6 +1869,12 @@ async function botChallenge(env, id) {
 }
 const sumFmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const channelUrl = (env) => { const ch = String(channelId(env)); return ch.startsWith('@') ? 'https://t.me/' + ch.slice(1) : 'https://t.me/' + botUsername(env); };
+function botSteps(ch, a, hasBook) {
+  const granted = a.granted, review = a.review || (a.pay && a.pay.status === 'new' && !granted);
+  const cur = !a.joined ? 1 : !granted ? (review ? 3 : 2) : 4;
+  const items = ch.gated ? [[1, "Chellenjga yozilish"], [2, "Kirish shartlaridan birini bajarish"], [3, "Admin tasdig'i"], [4, "Mutolaa Marafoni guruhiga qo'shilish"]] : [[1, 'Chellenjga yozilish'], [4, "Guruhga qo'shilish"]];
+  return ["<b>Qo'shilish yo'li:</b>", ...items.map(([k, l], i) => `${k < cur ? '✅' : k === cur ? '▶️' : '▫️'} ${i + 1}. ${l}${k === 1 && a.joined && !hasBook ? " (kitobni ilovada tanlang)" : ''}`)].join('\n');
+}
 async function chMenu(env, origin, ch, uid) {
   const app = { text: '📚 Ilovada ochish', web_app: { url: origin + '/' } };
   const head = [`🏁 <b>${escHtml(ch.title)}</b>`, `📅 ${ch.start} — ${ch.end_day} · kuniga kamida ${ch.pages} bet`];
@@ -1874,6 +1883,8 @@ async function chMenu(env, origin, ch, uid) {
       kb: [[{ text: "📢 Kanalga a'zo bo'lish", url: channelUrl(env) }], [{ text: '🔄 Tekshirish', callback_data: 'ch:m:' + ch.id }]] };
   }
   const a = await chAccess(env, ch, uid, false);
+  const bk = a.joined ? await env.DB.prepare('SELECT book_id FROM challenge_members WHERE challenge_id=? AND user_id=?').bind(ch.id, uid).first() : null;
+  head.push('', botSteps(ch, a, !!(bk && bk.book_id)));
   if (!a.joined) {
     const closed = ch.join_close && tashToday() > ch.join_close;
     const lines = [...head, ''];

@@ -127,7 +127,7 @@ const T = {
   how: ['❓ Ilova qanday ishlaydi', '❓ How the app works'],
   i1_t: ["Ilm yo'lidaga xush kelibsiz!", "Welcome to Ilm yo'lida!"], i1_d: ["Bu kanal a'zolarining o'qish daftari: kitoblar, podkastlar va ulardan olgan ilmingiz bir joyda saqlanadi.", 'A reading notebook for channel members: your books, podcasts and what you learn from them, all in one place.'],
   i2_t: ["Har kuni bir oz o'qing", 'Read a little every day'], i2_d: ["Pastdagi ➕ tugmasi bilan kitob qo'shing va bugun necha bet o'qiganingizni belgilang. Ketma-ket kunlar 🔥 sizni ruhlantiradi, bot esa eslatib turadi.", 'Use the ➕ button to add a book and log how many pages you read today. Your 🔥 streak keeps you going, and the bot reminds you.'],
-  i3_t: ['Yozing va ulashing', 'Write and share'], i3_d: ["Yoqqan iqtibos va xulosalarni yozing. «Ochiq» qilsangiz, a'zolar Lentada ko'radi, qizil kitob-yurakcha bosadi va izoh yozadi.", 'Save quotes and summaries you like. Make them public and members see them in the Feed, tap the red book-heart and comment.'],
+  i3_t: ['🏁 Kitob chellenjlari', '🏁 Book challenges'], i3_d: ["Bosh sahifadagi chellenj kartasini oching va qadamlarni birma-bir bajaring: kitob tanlash, kirish sharti, admin tasdig'i, guruh. Har bir qadamda nima qilish kerakligi yozilgan.", 'Open the challenge card on the home screen and follow the steps one by one: pick a book, meet a condition, admin approval, the group. Each step says exactly what to do.'],
   next: ['Keyingisi', 'Next'], skip: ["O'tkazib yuborish", 'Skip'], start: ['Boshladik!', "Let's start!"],
   weekly: ['🏆 Haftalik eng faollar', '🏆 Most active this week'], weekly_d: ["Oxirgi 7 kun natijasi kanal uchun tayyor post bo'lib chiqadi. Kanalga faqat siz bosganingizda yuboriladi. Faqat roziligi bor a'zolar nomi chiqadi.", "A ready post with the last 7 days' results. It goes to the channel only when you tap send. Only members who consented are named."],
   weekly_show: ["Postni ko'rish", 'Preview the post'], weekly_send: ['Kanalga yuborish', 'Send to channel'], weekly_hidden: ["{0} a'zo roziligi yo'qligi uchun ro'yxatga kirmadi.", '{0} members are left out because they have not consented.'],
@@ -171,6 +171,16 @@ const T = {
   gst_title: ['📣 Guruhga kunlik statistika', '📣 Daily stats to the group'], gst_d: ["Har kuni 23:59 dan keyin bot kechagi natijalarni guruhga yozadi. Avval botni guruhga admin qilib qo'shing va guruhda /ulash deb yozing.", 'After 23:59 each day the bot posts the results to the group. First add the bot to the group as an admin and send /ulash in the group.'],
   gst_bound: ['✓ Guruh ulangan', '✓ Group connected'], gst_unbound: ["Guruh hali ulanmagan", 'Group not connected yet'], gst_on: ['Statistikani yoqish', 'Turn stats on'], gst_off: ["Statistikani o'chirish", 'Turn stats off'], gst_is_on: ['Yoqilgan', 'On'], gst_is_off: ["O'chiq", 'Off'], gst_prev: ["Namuna (kechagi kun)", 'Preview (yesterday)'], gst_confirm: ["Har kuni 23:59 dan keyin bot guruhga ishtirokchilar ismi va natijalarini yozadi. Yoqaymi?", "Every day after 23:59 the bot will post participants' names and results to the group. Turn on?"],
   pc_stopped: ["Chellenj siz uchun to'xtatilgan, guruhga karta yuborib bo'lmaydi", "The challenge stopped for you, so you can't share to the group"],
+  jp_title: ["🏁 Chellenjga qo'shilish yo'li", '🏁 How to join'], jp_d: ["Qadamlarni birma-bir bajaring. Har bir qadamda bitta ish bor.", 'Follow the steps one by one. Each step has one thing to do.'],
+  js1: ["Chellenjga yoziling va kitobingizni tanlang", 'Sign up and pick your book'], js1_h: ["Chellenj davomida o'qiydigan kitobingiz", 'The book you will read during the challenge'],
+  js2: ["Kirish shartlaridan birini bajaring", 'Complete one access condition'], js2_h: ["3 yo'ldan bittasi yetarli", 'Any one of the 3 is enough'],
+  js3: ["Admin tasdig'ini kuting", 'Wait for admin approval'], js3_h: ["Tasdiqlangach bot sizga xabar beradi", 'The bot tells you once approved'],
+  js4: ["Mutolaa Marafoni guruhiga qo'shiling", 'Join the reading group'], js4_h: ["Har kuni dalil kartasini shu guruhga ulashasiz", 'You share your daily proof card there'],
+  js1_ok: ["✅ 1-qadam bajarildi. Endi 2-qadam: kirish shartlaridan birini tanlang.", '✅ Step 1 done. Now step 2: pick one access condition.'],
+  js_next: ['{0}-qadam: {1}', 'Step {0}: {1}'], js_go: ['Davom etish', 'Continue'], js_choose: ["Qaysi yo'l sizga qulay? Bittasini tanlang:", 'Which way suits you? Pick one:'],
+  js_other: ["◀ Boshqa yo'lni tanlash", '◀ Pick another way'], js_inv: ["Kanalga {0} ta do'st", '{0} friends to the channel'], js_pay: ["{0} so'm depozit", '{0} so‘m deposit'], js_ref: ["Chellenjga {0} ta do'st", '{0} friends to the challenge'],
+  js_ready: ["✅ Siz ro'yxatdasiz", "✅ You're in"], js_ready_d: ['Chellenj {0} kuni boshlanadi. Shu kuni ilovada birinchi kundaligingizni yozasiz.', 'The challenge starts on {0}. That day you write your first log in the app.'],
+  js_rules: ["📋 Qoidalar va sovg'alar", '📋 Rules and prizes'], js_book_ok: ['Kitob: {0}', 'Book: {0}'],
   ac_title: ['🔑 Qatnashish shartlari', '🔑 How to get access'], ac_d: ["Chellenjda qatnashish uchun quyidagi 3 yo'ldan bittasini bajaring. Bajarilgach «Bajarildi» tugmasi yonadi: bosing, admin tasdiqlagach Mutolaa Marafoni guruhiga kirish yo'li ochiladi.", 'Complete any one of these 3. When done, the «Done» button lights up: press it, and after the admin approves, the group link opens.'],
   ac_inv: ["Kanalga {0} ta do'stingizni shaxsiy havolangiz orqali taklif qiling. Ular 2-yanvarda ham kanalda bo'lishi kerak.", 'Invite {0} friends to the channel with your personal link. They must still be in the channel on January 2.'],
   ac_pay: ["{0} so'm depozit to'lang: karta orqali yoki naqd. Chellenj shartlarini to'liq bajarsangiz, pul 22–25-yanvar kunlari qaytariladi.", 'Pay a {0} so‘m deposit by card or in cash. If you meet all the challenge conditions, it is returned on January 22–25.'],
@@ -454,7 +464,11 @@ views.home = () => {
   const B = S.buddy;
   const pop = S.popular ? S.popular.books : null;
   const hf = S.homeFeed;
-  return homeSeg() + `<h2>${t('hello', esc((me.name || '').split(' ')[0]))}</h2>${startCard()}
+  const today = localDay();
+  // Avval qo'shilishni boshlagan, lekin tugatmagan chellenj; bo'lmasa eng yaqin ochiq chellenj
+  const jc = chs.find((c) => c.my && joinState(c, c.my, null).cur < 4) || chs.slice().sort((a, b) => (a.start < b.start ? -1 : 1)).find((c) => c.my ? chState(c, today) === 'soon' : joinOpen(c, today));
+  const jh = jc ? joinHome(jc, today) : '';
+  return homeSeg() + `<h2>${t('hello', esc((me.name || '').split(' ')[0]))}</h2>${jh || startCard()}
   <div class="card row goalc">${ring(tp, goal)}<div class="grow"><h3>${t('goal_today')}</h3><div class="mut">${tp >= goal ? t('goal_done') : t('goal_left', left)}</div>
   <div class="streakline">🔥 <b>${t('streak_n', st.streak || 0)}</b> <span class="mut">${t('st_streak')}</span></div>
   <div class="row" style="margin-top:8px"><button class="s" data-a="sheet" data-v="pages">${tp ? t('update') : t('log_pages')}</button><button class="g s" data-a="tab" data-v="set">${t('goal_change')}</button></div></div></div>
@@ -462,7 +476,7 @@ views.home = () => {
   ${cur ? `<div class="card"><div class="book">${cover(cur)}<div class="grow"><button class="link title" data-a="mybook" data-id="${cur.id}">${esc(cur.title)}</button><div class="mut">${esc(cur.author)}</div>
     ${progHtml(cur)}<div class="row" style="margin-top:8px"><button class="g s" data-a="popen" data-id="${cur.id}">${t('prog_btn')}</button><button class="g s" data-a="notefor" data-key="b${cur.id}">✍️ ${t('write')}</button></div></div></div></div>`
     : L ? emptyBox(t('no_reading'), `<button class="s" data-a="sheet" data-v="book">${t('add_book')}</button>`) : `<div class="card mut">${t('loading')}</div>`}
-  ${chs.length ? `<div class="sh"><h3>${t('challenges')}</h3><button class="link" data-a="tab" data-v="ch">${t('all')} →</button></div>${chs.slice(0, 2).map(chMini).join('')}` : ''}
+  ${chs.filter((c) => !jh || c !== jc).length ? `<div class="sh"><h3>${t('challenges')}</h3><button class="link" data-a="tab" data-v="ch">${t('all')} →</button></div>${chs.filter((c) => !jh || c !== jc).slice(0, 2).map(chMini).join('')}` : ''}
   ${B && (B.active || B.incoming.length) ? buddyCard() : ''}
   <div class="sh"><h3>${t('popular_books')}</h3></div>
   ${pop ? pop.length ? `<div class="hs" id="pop">${pop.map((b) => `<button class="hcard" data-a="book" data-id="${b.id}">${cover(b, 'lg')}<b>${esc(b.title)}</b><span class="mut">👥 ${t('readers_n', b.readers)}</span></button>`).join('')}</div>` : `<div class="card mut">${t('pop_empty')}</div>` : `<div class="card mut">${t('loading')}</div>`}
@@ -737,11 +751,13 @@ function chDetail() {
     cal.push(`<i class="${cls}${d === today ? ' today' : ''}" title="${d}: ${p}">${i + 1}</i>`);
   }
   const R = S.chRes;
+  const showPath = stt !== 'over' && (c.joined || joinOpen(c, today)) && joinState(c, { book: !!(D.mine && D.mine.book) }, P.acc).cur < 4 && !S.chSwitch;
   return back + `<div class="card hero"><div class="row sp"><span class="tag ${stt === 'live' ? 'o' : ''}">${stt === 'live' ? t('ch_dayn', dayNo(c, today), c.days) : stt === 'soon' ? t('ch_in', Math.round((Date.parse(c.start) - Date.parse(today)) / 864e5)) : t('ch_over')}</span><span class="mut">${c.start} – ${c.end_day}</span></div>
   <h2 style="margin:10px 0 4px">${esc(c.title)}</h2><div class="mut">${c.book ? '📖 ' + esc(c.book) + ' · ' : ''}${t('ch_meta', c.days, c.pages)}</div>
   <div class="kp" style="margin-top:12px"><div><b>${c.members}</b><span>${t('ch_members')}</span></div><div><b>${D.finishers}</b><span>${stt === 'over' ? t('ch_finished') : t('ch_ontrack')}</span></div><div><b>${c.winners}</b><span>${t('ch_prizes')}</span></div></div>
   ${c.prize ? `<div class="prize">🎁 ${esc(c.prize)}</div>` : ''}</div>
-  ${c.gallery && c.gallery.length ? `<div class="card"><h3>${t('gal_title')}</h3>${galleryHtml(c.gallery)}</div>` : ''}
+  ${showPath ? joinPath(c, D, P.acc, today) + `<details class="card rules"><summary><b>${t('js_rules')}</b></summary><p class="txt" style="margin-top:4px">${t('ch_rule', c.pages, c.days, c.winners)}</p><p class="txt"><b>${t('el_rule', c.pages)}</b> ${t('el_rule2', 2)}</p>
+  ${c.descr ? `<p class="txt">${esc(c.descr)}</p>` : ''}${c.gallery && c.gallery.length ? `<h3 style="margin-top:10px">${t('gal_title')}</h3>${galleryHtml(c.gallery)}` : ''}<p class="mut">${t('ch_join_note')}</p></details>` : `  ${c.gallery && c.gallery.length ? `<div class="card"><h3>${t('gal_title')}</h3>${galleryHtml(c.gallery)}</div>` : ''}
   <div class="card"><h3>${t('ch_rules')}</h3><p class="txt" style="margin-top:4px">${t('ch_rule', c.pages, c.days, c.winners)}</p><p class="txt"><b>${t('el_rule', c.pages)}</b> ${t('el_rule2', 2)}</p>
   ${c.gated ? `<h3 style="margin-top:12px">${t('ac_title')}</h3><p class="mut">${t('ac_d')}</p><ol class="acl"><li>${t('ac_inv', c.invite_goal || 10)}</li><li>${t('ac_pay', fmtSum(c.pay_amount ?? 25000))}</li><li>${t('ac_ref', c.ref_goal || 2)}</li></ol>` : ''}${c.descr ? `<p class="txt">${esc(c.descr)}</p>` : ''}
   ${c.joined && c.group_url && !c.gated ? `<button class="g" style="margin-top:10px;width:100%" data-a="opengroup" data-v="${esc(c.group_url)}">${t('group_join')}</button>` : ''}
@@ -750,8 +766,9 @@ function chDetail() {
   ${!c.joined && stt !== 'over' && S.chJoin && !(c.join_close && today > c.join_close) ? joinForm(c) : ''}
   ${c.joined && (!D.mine || !D.mine.book || S.chSwitch) && stt !== 'over' ? joinForm(c, true) : ''}
   ${c.joined && c.gated && P.acc ? accessHtml(c, P.acc) : ''}
+`}
   ${c.joined && D.mine && D.mine.book && (!c.gated || (P.acc && P.acc.granted)) ? entryForm(c, D.mine, stt, today) : ''}
-  ${c.joined ? `<div class="card"><div class="row sp"><h3>${t('ch_my')}</h3>${D.my_rank ? `<span class="tag o">#${D.my_rank}</span>` : ''}</div>
+  ${c.joined && !showPath ? `<div class="card"><div class="row sp"><h3>${t('ch_my')}</h3>${D.my_rank ? `<span class="tag o">#${D.my_rank}</span>` : ''}</div>
     <div class="mut">${t('ch_prog', c.done, c.days)} · ${t('pages_n', c.my_pages)}</div>
     ${stt === 'live' ? `<div class="bar"><i style="width:${Math.min(100, (c.today_pages / c.pages) * 100)}%"></i></div><div class="row sp"><span>${t('ch_today', c.today_pages, c.pages)}</span><button class="s" data-a="sheet" data-v="pages">${t('log_pages')}</button></div>` : ''}
     <div class="cal">${cal.join('')}</div><div class="mut legend"><i class="ok"></i>${t('cal_ok')} <i class="part"></i>${t('cal_part')} <i class="miss"></i>${t('cal_miss')}</div>
@@ -763,29 +780,85 @@ function chDetail() {
     ${R && R.id === c.id ? `<div class="pv">${esc(R.text.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'))}</div>${R.ended ? '' : `<p class="mut">${t('ch_res_early')}</p>`}${R.announced ? `<p class="mut">✓ ${t('ch_res_sent')}</p>` : ''}${S.owner ? `<button data-a="cressend" data-id="${c.id}">${t('ch_res_send')}</button>` : ''}` : ''}</div>` : ''}`;
 }
 
+// ---------- Chellenjga qo'shilish yo'li: har bir qadamda bitta aniq ish ----------
+const grantedA = (a) => !!a && !String(a).startsWith('rv:');
+function joinState(c, my, acc) {
+  const joined = !!c.joined, book = !!(my && my.book);
+  const access = acc ? acc.access : my ? my.access : '';
+  const granted = !c.gated || (acc ? acc.granted : grantedA(access));
+  const payNew = (acc ? acc.pay && acc.pay.status : my && my.pay) === 'new';
+  const review = !granted && (String(access).startsWith('rv:') || payNew);
+  const cur = !joined || !book ? 1 : !granted ? (review ? 3 : 2) : 4;
+  return { cur, joined, book, granted, review, steps: c.gated ? [1, 2, 3, 4] : [1, 4] };
+}
+const joinOpen = (c, today) => chState(c, today) !== 'over' && !(c.join_close && today > c.join_close);
+function stepDots(J) {
+  return `<div class="jdots">${J.steps.map((k, i) => `<span class="${k < J.cur ? 'd' : k === J.cur ? 'c' : ''}"><b>${k < J.cur ? '✓' : i + 1}</b>${t('js' + k)}</span>`).join('')}</div>`;
+}
+// Bosh sahifa: chellenj boshlanguncha eng muhim karta
+function joinHome(c, today) {
+  const J = joinState(c, c.my, null), stt = chState(c, today);
+  const badge = stt === 'live' ? t('ch_dayn', dayNo(c, today), c.days) : t('ch_in', Math.round((Date.parse(c.start) - Date.parse(today)) / 864e5));
+  const head = `<div class="row sp"><b class="jt">🏁 ${esc(c.title)}</b><span class="tag ${stt === 'live' ? 'o' : ''}">${badge}</span></div>
+    <div class="mut">${t('ch_meta', c.days, c.pages)}${c.prize ? ' · 🎁 ' + esc(c.prize) : ''}</div>`;
+  if (J.cur === 4) return `<button class="card jhome ok" data-a="chopen" data-id="${c.id}">${head}<div class="elig y" style="margin-top:8px">${t('js_ready')}</div>${stt === 'soon' ? `<div class="mut">${t('js_ready_d', esc(fmtDay(c.start)))}</div>` : ''}</button>`;
+  if (!c.joined && !joinOpen(c, today)) return '';
+  const idx = J.steps.indexOf(J.cur) + 1;
+  return `<div class="card jhome">${head}${stepDots(J)}
+    <button class="big" style="margin-top:10px" data-a="chopen" data-id="${c.id}">${t('js_next', idx, t('js' + J.cur))} →</button>
+    ${c.join_close && !c.joined ? `<div class="mut" style="margin-top:6px;text-align:center">⏳ ${t('jc_until', esc(fmtDay(c.join_close)))}</div>` : ''}</div>`;
+}
+// Chellenj sahifasi: qadamlar ro'yxati, faqat hozirgi qadam ochiq
+function joinPath(c, D, A2, today) {
+  const J = joinState(c, { book: !!(D.mine && D.mine.book) }, A2);
+  const body = (k) => {
+    if (k === 1) return c.joined ? joinForm(c, true, true) : joinOpen(c, today) ? joinForm(c, false, true) : `<p class="mut">${t('jc_closed')}</p>`;
+    if (k === 2) return A2 ? accChoose(c, A2) : `<div class="mut">${t('loading')}</div>`;
+    if (k === 3) return `<div class="elig n" style="background:var(--bg);color:var(--ink)">${A2 && A2.pay && A2.pay.status === 'new' && !String(A2.access).startsWith('rv:') ? t('ac_wait') + ' · ' + (A2.pay.method === 'cash' ? t('pq_cash') : t('pq_card')) : t('ac_rv')}</div>`;
+    return '';
+  };
+  const done = (k) => k === 1 && D.mine && D.mine.book ? t('js_book_ok', esc(D.mine.book.title)) : k === 2 && A2 ? (String(A2.access).startsWith('rv:') ? tl(T.ac_by[A2.access.slice(3)] || ['', '']) : A2.pay && A2.pay.status === 'new' ? t('js_pay', fmtSum(A2.pay.amount)) : tl(T.ac_by[A2.access] || ['', ''])) : '';
+  return `<div class="card hi" id="jpath"><h3>${t('jp_title')}</h3><p class="mut" style="margin-bottom:6px">${t('jp_d')}</p>
+  ${J.steps.map((k, i) => `<div class="jstep ${k < J.cur ? 'd' : k === J.cur ? 'c' : 'n'}"><div class="row"><b class="jn">${k < J.cur ? '✓' : i + 1}</b><div class="grow"><b>${t('js' + k)}</b><div class="mut">${k < J.cur ? done(k) : t('js' + k + '_h')}</div></div></div>${k === J.cur ? `<div class="jbody">${body(k)}</div>` : ''}</div>`).join('')}
+  ${c.join_close && !c.joined ? `<p class="mut" style="margin-top:8px">⏳ ${today > c.join_close ? t('jc_closed') : t('jc_until', esc(fmtDay(c.join_close)))}</p>` : ''}</div>`;
+}
+// 2-qadam: 3 yo'ldan birini tanlash, keyin faqat o'sha yo'l ko'rinadi
+function accChoose(c, A2) {
+  const path = S.acPath || (A2.ready && A2.ready.invite ? 'invite' : A2.ready && A2.ready.ref ? 'ref' : A2.pay && A2.pay.status === 'no' ? 'pay' : '');
+  if (!path) {
+    const opt = (v, ic, label, prog) => `<button class="jopt" data-a="acpath" data-v="${v}"><span class="ji">${ic}</span><span class="grow"><b>${label}</b>${prog ? `<span class="mut">${prog}</span>` : ''}</span><span>›</span></button>`;
+    return `<p class="mut" style="margin:2px 0 6px">${t('js_choose')}</p>
+      ${opt('invite', '🔗', t('js_inv', A2.invites.goal), t('ac_prog', A2.invites.count, A2.invites.goal))}
+      ${opt('pay', '💳', t('js_pay', fmtSum(A2.pay.amount)), '')}
+      ${opt('ref', '👥', t('js_ref', A2.refs.goal), t('ac_prog', A2.refs.count, A2.refs.goal))}`;
+  }
+  return accTip(c, A2, path) + `<button class="link" style="margin-top:8px" data-a="acpath" data-v="">${t('js_other')}</button>`;
+}
 function accessHtml(c, A2) {
   if (A2.granted) return `<div class="card"><div class="elig y">${t('ac_ok')} · ${tl(T.ac_by[A2.access] || ['', ''])}</div>${A2.pay.refunded ? `<p class="mut">${t('ac_refunded')}</p>` : ''}
     ${c.group_url ? `<button style="margin-top:10px;width:100%" data-a="opengroup" data-v="${esc(c.group_url)}">${t('group_join')}</button><p class="mut" style="margin-top:6px">${t('ac_group_d')}</p>` : ''}</div>`;
   if (A2.review) return `<div class="card hi" id="acc"><h3>${t('ac_title')}</h3><div class="elig n" style="background:var(--bg);color:var(--ink)">${t('ac_rv')}</div></div>`;
-  const doneBtn = (path) => A2.ready && A2.ready[path] ? `<button style="margin-top:8px;width:100%" data-a="acdone" data-id="${c.id}" data-v="${path}">${t('ac_done')}</button>` : `<button class="g" style="margin-top:8px;width:100%" disabled>${t('ac_done')}</button>`;
+  return `<div class="card hi" id="acc"><h3>${t('ac_title')}</h3><p class="mut">${t('ac_d')}</p>${accTip(c, A2, 'invite')}${accTip(c, A2, 'pay')}${accTip(c, A2, 'ref')}</div>`;
+}
+function accTip(c, A2, path) {
+  const doneBtn = (p) => A2.ready && A2.ready[p] ? `<button style="margin-top:8px;width:100%" data-a="acdone" data-id="${c.id}" data-v="${p}">${t('ac_done')}</button>` : `<button class="g" style="margin-top:8px;width:100%" disabled>${t('ac_done')}</button>`;
+  const bar = (n, g) => `<div class="bar"><i style="width:${Math.min(100, (n / g) * 100)}%"></i></div><div class="mut">${t('ac_prog', n, g)}</div>`;
+  if (path === 'invite') return `<div class="tip"><b>🔗 ${t('ac_inv', A2.invites.goal)}</b>${bar(A2.invites.count, A2.invites.goal)}<div class="mut">${t('ac_inv_note')}</div>
+    ${A2.invites.link ? `<div class="row" style="margin-top:6px"><code class="grow">${esc(A2.invites.link)}</code><button class="g s" data-a="acshare" data-v="${esc(A2.invites.link)}">${t('ac_share')}</button></div>` : `<button class="g s" style="margin-top:6px" data-a="invlink" data-id="${c.id}">${t('ac_link')}</button>`}${doneBtn('invite')}</div>`;
+  if (path === 'ref') return `<div class="tip"><b>👥 ${t('ac_ref', A2.refs.goal)}</b>${bar(A2.refs.count, A2.refs.goal)}
+    ${A2.refs.names.length ? `<div class="mut">${t('ac_friends', A2.refs.names.map((x) => esc(x.name) + (x.ok ? ' ✓' : ' ⏳')).join(', '))}</div>` : ''}
+    <div class="row" style="margin-top:6px"><code class="grow">${esc(A2.refs.link)}</code><button class="g s" data-a="acshare" data-v="${esc(A2.refs.link)}">${t('ac_share')}</button></div>${doneBtn('ref')}</div>`;
   const P2 = A2.pay, step = S.payStep;
   const payBox = P2.status === 'new' ? `<div class="elig n" style="background:var(--bg);color:var(--ink)">${t('ac_wait')} · ${P2.method === 'cash' ? t('pq_cash') : t('pq_card')}</div>`
     : step === 'card' ? (P2.card ? `<p class="mut">${t('ac_card_d', fmtSum(P2.amount))}</p><div class="cardno"><b id="paycard">${esc(P2.card)}</b>${P2.holder ? `<span>${esc(P2.holder)}</span>` : ''}<button class="g s" data-a="copycard">${t('ac_copy')}</button></div>
         <label class="fl2">${t('ac_receipt')}<input type="file" id="payR" accept="image/*"></label><div class="row" style="margin-top:8px"><button class="s" data-a="paysend" data-id="${c.id}" data-v="card">${t('ac_send')}</button><button class="g s" data-a="paystep" data-v="">${t('cancel')}</button></div>` : `<p class="mut">${t('ac_nocard')}</p>`)
     : `${P2.status === 'no' ? `<p class="mut">${t('ac_no')}</p>` : ''}<div class="row"><button class="s" data-a="paystep" data-id="${c.id}" data-v="card">${t('ac_card')}</button><button class="g s" data-a="paysend" data-id="${c.id}" data-v="cash">${t('ac_cash')}</button></div>`;
-  const bar = (n, g) => `<div class="bar"><i style="width:${Math.min(100, (n / g) * 100)}%"></i></div><div class="mut">${t('ac_prog', n, g)}</div>`;
-  return `<div class="card hi" id="acc"><h3>${t('ac_title')}</h3><p class="mut">${t('ac_d')}</p>
-  <div class="tip"><b>1. ${t('ac_inv', A2.invites.goal)}</b>${bar(A2.invites.count, A2.invites.goal)}<div class="mut">${t('ac_inv_note')}</div>
-    ${A2.invites.link ? `<div class="row" style="margin-top:6px"><code class="grow">${esc(A2.invites.link)}</code><button class="g s" data-a="acshare" data-v="${esc(A2.invites.link)}">${t('ac_share')}</button></div>` : `<button class="g s" style="margin-top:6px" data-a="invlink" data-id="${c.id}">${t('ac_link')}</button>`}${doneBtn('invite')}</div>
-  <div class="tip"><b>2. ${t('ac_pay', fmtSum(P2.amount))}</b><div style="margin-top:6px">${payBox}</div></div>
-  <div class="tip"><b>3. ${t('ac_ref', A2.refs.goal)}</b>${bar(A2.refs.count, A2.refs.goal)}
-    ${A2.refs.names.length ? `<div class="mut">${t('ac_friends', A2.refs.names.map((x) => esc(x.name) + (x.ok ? ' ✓' : ' ⏳')).join(', '))}</div>` : ''}
-    <div class="row" style="margin-top:6px"><code class="grow">${esc(A2.refs.link)}</code><button class="g s" data-a="acshare" data-v="${esc(A2.refs.link)}">${t('ac_share')}</button></div>${doneBtn('ref')}</div></div>`;
+  return `<div class="tip"><b>💳 ${t('ac_pay', fmtSum(P2.amount))}</b><div style="margin-top:6px">${payBox}</div></div>`;
 }
-function joinForm(c, pickOnly) {
+function joinForm(c, pickOnly, bare) {
   const L = S.lib, books = L ? L.books.filter((b) => b.status !== 'done') : [];
   const J = S.chJoinMode || (books.length ? 'shelf' : 'new');
-  return `<div class="card hi" id="cjoin"><h3>${pickOnly ? (S.chSwitch ? t('sw_book') : t('ce_choose')) : t('cj_title')}</h3><p class="mut" style="margin:4px 0 8px">${S.chSwitch ? t('sw_d') : t('cj_d')}</p>
+  return `<div class="${bare ? '' : 'card hi'}" id="cjoin">${bare ? '' : `<h3>${pickOnly ? (S.chSwitch ? t('sw_book') : t('ce_choose')) : t('cj_title')}</h3><p class="mut" style="margin:4px 0 8px">${S.chSwitch ? t('sw_d') : t('cj_d')}</p>`}
   ${books.length ? `<div class="seg"><button aria-pressed="${J === 'shelf'}" data-a="cjmode" data-v="shelf">${t('cj_shelf')}</button><button aria-pressed="${J === 'new'}" data-a="cjmode" data-v="new">${t('cj_new')}</button></div>` : ''}
   ${J === 'shelf' && books.length ? `<select id="cjb">${books.map((b) => `<option value="${b.id}">${esc(b.title)}${b.author ? ' — ' + esc(b.author) : ''}</option>`).join('')}</select>`
     : `<input id="cjt" maxlength="200" placeholder="${t('book_title')}"><input id="cja" maxlength="200" placeholder="${t('author')}">`}
@@ -1096,7 +1169,7 @@ function drawIntro() {
   let el = $('intro');
   if (S.intro == null) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'intro'; document.body.append(el); }
-  const i = S.intro, ic = ['📚', '🔥', '❤️'][i];
+  const i = S.intro, ic = ['📚', '🔥', '🏁'][i];
   el.innerHTML = `<div class="intro"><img src="/logo.png" alt="" class="ilogo"><div class="iic">${ic}</div><h2>${t('i' + (i + 1) + '_t')}</h2><p>${t('i' + (i + 1) + '_d')}</p>
   <div class="dots">${[0, 1, 2].map((x) => `<i class="${x === i ? 'on' : ''}"></i>`).join('')}</div>
   <button class="big" data-a="inext">${i < 2 ? t('next') : t('start')}</button>${i < 2 ? `<button class="big g" data-a="iskip">${t('skip')}</button>` : ''}</div>`;
@@ -1459,8 +1532,8 @@ const A = {
     S.flipped = false; haptic(); draw();
   },
   rankp: async (d) => { S.rank = { p: d.v, data: null }; draw(); await loadRank(); draw(); },
-  chopen: async (d) => { S.tab = 'ch'; S.chOpen = { id: +d.id, data: null }; S.chEdit = false; S.chRes = null; S.prof = null; S.tagPage = null; S.bookPage = null; draw(); scrollTo(0, 0); await loadChOpen(); draw(); },
-  chback: () => { S.payStep = ''; S.rcpt = null; S.chOpen = null; S.chEdit = false; S.chRes = null; S.chJoin = false; S.queue = null; S.adm = null; draw(); loadCh().then(draw).catch(() => {}); },
+  chopen: async (d) => { S.acPath = ''; S.tab = 'ch'; S.chOpen = { id: +d.id, data: null }; S.chEdit = false; S.chRes = null; S.prof = null; S.tagPage = null; S.bookPage = null; draw(); scrollTo(0, 0); await loadChOpen(); draw(); },
+  chback: () => { S.acPath = ''; S.payStep = ''; S.rcpt = null; S.chOpen = null; S.chEdit = false; S.chRes = null; S.chJoin = false; S.queue = null; S.adm = null; draw(); loadCh().then(draw).catch(() => {}); },
   cform: () => { S.chForm = true; draw(); const f = $('cT'); if (f) f.focus(); },
   cformx: () => { S.chForm = false; draw(); },
   cedit: () => { S.chEdit = true; draw(); },
@@ -1659,6 +1732,7 @@ const A = {
     S.chJoin = true; if (!S.lib) await loadLib(); draw(); const f = $('cjoin'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' });
   },
   cjmode: (d) => { S.chJoinMode = d.v; draw(); },
+  acpath: (d) => { S.acPath = d.v || ''; S.payStep = ''; draw(); const f = $('jpath'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
   cjgo: async (d, b) => {
     const body = {}, tp = parseInt(($('cjp') || {}).value, 10);
     if ($('cjb')) body.book_id = +$('cjb').value; else { body.title = ($('cjt').value || '').trim(); body.author = ($('cja').value || '').trim(); if (!body.title) return toast(t('cj_need')); }
@@ -1668,7 +1742,10 @@ const A = {
     try { await api('POST', `/challenges/${d.id}/join`, body); } catch (e) { b.disabled = false; if (e.code === 'ended') return toast(t('ch_over')); if (e.code === 'join_closed') return toast(t('jc_closed')); throw e; }
     S.chSwitch = false;
     if ($('cons2') && $('cons2').checked !== !!S.me.consent) { await api('PATCH', '/me', { consent: $('cons2').checked }); S.me.consent = $('cons2').checked; }
-    S.chJoin = false; toast(t('ch_joined_ok')); haptic(); await Promise.all([loadCh(), loadLib()]); if (S.chOpen) await loadChOpen(); draw();
+    S.chJoin = false; haptic(); await Promise.all([loadCh(), loadLib()]); if (S.chOpen) await loadChOpen(); draw();
+    const P0 = S.chOpen, c0 = P0 && P0.data && P0.data.challenge;
+    toast(c0 && c0.gated && !(P0.acc && P0.acc.granted) ? t('js1_ok') : t('ch_joined_ok'));
+    const jp = $('jpath'); if (jp) jp.scrollIntoView({ behavior: 'smooth', block: 'start' });
   },
   ceday: (d) => { S.ceDay = d.v; draw(); },
   opengroup: (d) => openTg(d.v),

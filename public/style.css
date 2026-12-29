@@ -241,3 +241,28 @@ textarea.f-hand{font-size:20px}
 .av-btn{padding:0;overflow:hidden}.av-btn .av{width:40px;height:40px;margin:0;font-size:16px}
 #hseg{margin-bottom:12px}
 nav button{font-size:10px;letter-spacing:-.02em;white-space:nowrap}
+/* Chellenjga qo'shilish yo'li */
+.jhome{display:block;width:100%;text-align:start;border:2px solid var(--ac)}
+.jhome.ok{border-color:var(--ln)}
+.jhome .jt{font-size:17px}
+.jdots{display:flex;gap:6px;margin-top:10px}
+.jdots span{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10.5px;line-height:1.2;text-align:center;color:var(--mut)}
+.jdots b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--ln);background:var(--bg);color:var(--mut);font-size:13px}
+.jdots .d b{background:var(--hd);border-color:var(--hd);color:#fff}
+.jdots .c{color:var(--ink);font-weight:700}
+.jdots .c b{background:var(--ac);border-color:var(--ac);color:var(--on-ac)}
+.jstep{border-top:1px solid var(--ln);padding:10px 0}
+.jstep:first-of-type{border-top:0}
+.jstep .row{align-items:flex-start;gap:10px;flex-wrap:nowrap}
+.jn{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;border:2px solid var(--ln);color:var(--mut)}
+.jstep.d .jn{background:var(--hd);border-color:var(--hd);color:#fff}
+.jstep.c .jn{background:var(--ac);border-color:var(--ac);color:var(--on-ac)}
+.jstep.n{opacity:.55}
+.jbody{margin:8px 0 0 38px}
+.jbody .tip{margin-top:0}
+.jopt{display:flex;align-items:center;gap:10px;width:100%;text-align:start;background:var(--bg);color:var(--ink);border:1px solid var(--ln);margin-top:8px;padding:12px}
+.jopt .ji{font-size:22px}
+.jopt b{display:block}
+.rules summary{cursor:pointer;list-style:none}
+.rules summary::after{content:' ▾';color:var(--mut)}
+.rules[open] summary::after{content:' ▴'}
