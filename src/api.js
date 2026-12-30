@@ -2045,6 +2045,10 @@ const BROADCASTS = [
 // 30-dekabr: hali qo'shilmaganlarga eslatma (kechagi yuborilmagan e'lon o'rniga)
 const NUDGE_KEY = 'bc-2026-12-30-nudge2';
 const nudgeText = (ch) => `🎉 Yangilik: chellenjga qo'shilish shartlari osonlashdi!\n\n🎁 Faqat 1-yanvargacha: kanalga 10 ta emas, atigi ${ch.invite_goal || 7} ta do'stingizni taklif qilsangiz kifoya. Shaxsiy taklif havolangiz botda tayyor.\n\n📚 20 kunlik kitob chellenji 2-yanvarda boshlanadi. Kuniga atigi ${ch.pages || 10} bet: 20 kunda bitta kitobni tugatasiz, har kuni o'qiyotgan do'stlar guruhida bo'lasiz, eng muntazam o'qiganlarga kitob sovg'alari bor.\n\n⏳ Qo'shilish 1-yanvar soat 23:59 da yopiladi.\n\n👇 Pastdagi tugmani bosing, bot sizni qadamma-qadam olib boradi.`;
+// 30-dekabr kechasi: xato eslatma uchun uzr va yozuvlar imkoniyati (hammaga, faqat egasi bossa ketadi)
+const SORRY_KEY = 'bc-2026-12-30-uzr';
+const SORRY_TEXT = "🙏 Kechirasiz! Kechki eslatmada ba'zilaringizga «Bugun o'qidingizmi?» degan xabar xato keldi: kitobingizda betni belgilagan bo'lsangiz ham, bot buni o'qish deb sanamagan edi. Xato tuzatildi.\n\n📍 Endi kitobingizda «Betni belgilash» orqali qaysi betdaligingizni yozsangiz, o'sha kungi o'qishingiz hisoblanadi va ketma-ketligingiz davom etadi.\n\n✍️ Yana bir imkoniyat: o'qiyotgan kitobingizdan iqtibos, xulosa va qaydlaringizni ilovada yozib borishingiz mumkin. Pastdagi ➕ tugmasini bosib, «Iqtibos yoki xulosa yozish»ni tanlang. Yozganlaringiz «O'rganganlarim» bo'limida saqlanadi, xohlasangiz ochiq qilib boshqalar bilan ulashasiz.\n\nSabr va fikrlaringiz uchun rahmat, ilovani birga yaxshilaymiz! 📚";
+const APP_KB = (origin) => ({ inline_keyboard: [[{ text: '📲 Ilovani ochish', web_app: { url: origin + '/' } }]] });
 const NJ_KB = { inline_keyboard: [[{ text: "🏁 Chellenjga qo'shilish", callback_data: 'ch:m:0' }]] };
 // Auditoriya: hamma yoki "nj:<chellenj>" = shu chellenjda kirishi ochilmaganlar
 const AUD_WHERE = `id<>?1 AND (?2 IS NULL OR NOT EXISTS (SELECT 1 FROM challenge_members m JOIN challenges c ON c.id=m.challenge_id WHERE m.challenge_id=?2 AND m.user_id=users.id AND (IFNULL(c.gated,0)=0 OR (IFNULL(m.access,'')<>'' AND m.access NOT LIKE 'rv:%'))))`;
@@ -2095,6 +2099,7 @@ async function runBroadcasts(env, origin, nowSec) {
   await bcTable(db);
   for (const x of BROADCASTS) await db.prepare("INSERT OR IGNORE INTO broadcasts (k,text,status,created_at) VALUES (?,?,'draft',?)").bind(x.key, x.text, nowSec).run();
   await db.prepare('ALTER TABLE broadcasts ADD COLUMN aud TEXT').run().catch(() => null);
+  await db.prepare("INSERT OR IGNORE INTO broadcasts (k,text,status,created_at,aud) VALUES (?,?,'draft',?,'app')").bind(SORRY_KEY, SORRY_TEXT, nowSec).run();
   if (!(await db.prepare('SELECT 1 FROM broadcasts WHERE k=?').bind(NUDGE_KEY).first())) {
     const ch = await ilChallenge(env);
     if (ch && ch.gated && (!ch.join_close || ch.join_close >= tashToday())) {
@@ -2113,7 +2118,7 @@ async function runBroadcasts(env, origin, nowSec) {
   const us = await db.prepare(`SELECT id FROM users WHERE id>?3 AND ${AUD_WHERE} ORDER BY id LIMIT 150`).bind(String(env.ADMIN_ID), audCh(b), b.cursor || 0).all();
   let sent = 0, failed = 0, blocked = 0, cur = b.cursor || 0, wait = false;
   for (const u of us.results) {
-    const j = await tg(env, 'sendMessage', { chat_id: u.id, text: b.text, reply_markup: audCh(b) !== null ? NJ_KB : BC_KB(origin) }).catch(() => ({ ok: false }));
+    const j = await tg(env, 'sendMessage', { chat_id: u.id, text: b.text, reply_markup: audCh(b) !== null ? NJ_KB : b.aud === 'app' ? APP_KB(origin) : BC_KB(origin) }).catch(() => ({ ok: false }));
     if (j.ok) sent++;
     else if (j.error_code === 429) { wait = true; break; }
     else if (j.error_code === 403 || /blocked|deactivated|chat not found/i.test(j.description || '')) blocked++;
