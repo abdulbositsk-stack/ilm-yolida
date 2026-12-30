@@ -96,15 +96,27 @@ const NOTE_SELECT = `SELECT n.*, u.name, u.username, u.photo_url, u.consent,
   b.title AS book_title, b.author AS book_author, v.title AS video_title, v.yt_id, v.author AS video_author,
   (SELECT COUNT(*) FROM hearts h WHERE h.note_id=n.id) AS hearts,
   EXISTS(SELECT 1 FROM hearts h WHERE h.note_id=n.id AND h.user_id=?1) AS my_heart,
+  (SELECT group_concat(IFNULL(h.kind,'heart')) FROM hearts h WHERE h.note_id=n.id) AS react_list,
+  (SELECT IFNULL(h.kind,'heart') FROM hearts h WHERE h.note_id=n.id AND h.user_id=?1) AS my_react,
   (SELECT COUNT(*) FROM comments c WHERE c.note_id=n.id) AS comments,
   (SELECT group_concat(t.tag, ' ') FROM note_tags t WHERE t.note_id=n.id) AS tags
   FROM notes n JOIN users u ON u.id=n.user_id
   LEFT JOIN books b ON b.id=n.book_id LEFT JOIN videos v ON v.id=n.video_id`;
 
+// Kitob reaksiyalari: yurakcha (kitob-yurak), o'qidim, foydali, o'ylantirdi, saqlab qo'ydim
+const REACTS = ['heart', 'read', 'idea', 'think', 'save'];
+const reactCounts = (list) => { const o = {}; for (const k of String(list || '').split(',')) if (REACTS.includes(k)) o[k] = (o[k] || 0) + 1; return o; };
+let reactCol = false;
+async function ensureReactCol(db) {
+  if (reactCol) return;
+  await db.prepare('ALTER TABLE hearts ADD COLUMN kind TEXT').run().catch(() => null);
+  reactCol = true;
+}
 const noteOut = (r) => ({
   id: r.id, kind: r.kind, text: r.text, page: r.page || '', ts: r.ts, public: !!r.public, sent: !!r.sent_at,
   author: r.author || '', font: r.font || '', tpl: r.tpl || '',
   created_at: r.created_at, hearts: r.hearts || 0, my_heart: !!r.my_heart, comments: r.comments || 0,
+  reacts: reactCounts(r.react_list), my_react: r.my_react || '',
   user: { id: r.user_id, name: r.name, username: r.username, photo: r.photo_url, consent: !!r.consent },
   book: r.book_id ? { id: r.book_id, title: r.book_title, author: r.book_author } : null,
   video: r.video_id ? { id: r.video_id, title: r.video_title, yt: r.yt_id, author: r.video_author || '' } : null,
@@ -468,10 +480,13 @@ on('POST', '/notes/:id/heart', async (c) => {
   const n = await loadNote(c.env, c.user.id, c.p.id);
   if (!canSee(n, c.user.id)) return err('not_found', 404);
   const db = c.env.DB;
-  if (n.my_heart) await db.prepare('DELETE FROM hearts WHERE note_id=? AND user_id=?').bind(n.id, c.user.id).run();
-  else await db.prepare('INSERT OR IGNORE INTO hearts (note_id,user_id) VALUES (?,?)').bind(n.id, c.user.id).run();
-  const cnt = await db.prepare('SELECT COUNT(*) AS k FROM hearts WHERE note_id=?').bind(n.id).first();
-  return json({ hearts: cnt.k, mine: !n.my_heart });
+  const kind = REACTS.includes(c.body.kind) ? c.body.kind : 'heart';
+  const mineNow = n.my_react || '';
+  if (mineNow === kind) await db.prepare('DELETE FROM hearts WHERE note_id=? AND user_id=?').bind(n.id, c.user.id).run();
+  else await db.prepare('INSERT INTO hearts (note_id,user_id,kind) VALUES (?,?,?) ON CONFLICT(note_id,user_id) DO UPDATE SET kind=excluded.kind').bind(n.id, c.user.id, kind).run();
+  const r = await db.prepare("SELECT COUNT(*) AS k, group_concat(IFNULL(kind,'heart')) AS l FROM hearts WHERE note_id=?").bind(n.id).first();
+  const my = mineNow === kind ? '' : kind;
+  return json({ hearts: r.k, mine: !!my, my_react: my, reacts: reactCounts(r.l) });
 });
 on('GET', '/notes/:id/comments', async (c) => {
   const n = await loadNote(c.env, c.user.id, c.p.id);
@@ -1633,8 +1648,22 @@ async function ensureWebhook(env, origin) {
   if (r.ok && env.ADMIN_ID) await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, text: "🔧 Bot tugmalari yoqildi. Endi qoralama ostidagi «Kanalga yuborish» va vaqt tugmalari ishlaydi, yana bir marta bosing." }).catch(() => null);
   return r.ok ? 'fixed' : 'fail';
 }
+// Eslatmadan bir bosishda bugungi betlarni belgilash
+const rdButtons = (day, en) => [[10, 20, 30].map((n) => ({ text: en ? `${n} pages` : `${n} bet`, callback_data: `rd:${n}:${day}` })).concat([{ text: en ? 'Other' : 'Boshqa son', callback_data: `rd:x:${day}` }])];
+const RDW = (uid) => 'rdw:' + uid;
+async function rdLog(env, uid, day, pages) {
+  const db = env.DB;
+  const today = isoDay(new Date((now() + 300 * 60) * 1000));
+  if (day !== today && day !== addDays(today, -1)) return { ok: false, why: 'old' };
+  await db.prepare('INSERT INTO reads (user_id,day,pages) VALUES (?,?,?) ON CONFLICT(user_id,day) DO UPDATE SET pages=MAX(pages, excluded.pages)').bind(uid, day, pages).run();
+  const r = await db.prepare('SELECT day, pages FROM reads WHERE user_id=? AND pages>0').bind(uid).all();
+  const cur = (r.results.find((x) => x.day === day) || {}).pages || pages;
+  return { ok: true, pages: cur, streak: streaks(new Set(r.results.map((x) => x.day)), today).cur, today: day === today };
+}
+const rdDoneText = (r) => r.ok ? `✅ ${r.today ? 'Bugun' : 'Kecha'} ${r.pages} bet belgilandi. Ketma-ketlik: ${r.streak} kun 🔥\nIqtibos yoki xulosa yozish uchun ilovani oching.` : "Bu kun uchun belgilash vaqti o'tib ketgan. Bugungi betlaringizni ilovada belgilang.";
 export async function runCron(env, origin, nowSec = now()) {
   const db = env.DB;
+  await ensureReactCol(db);
   await ensureWebhook(env, origin).catch(() => null);
   await resetUserMenus(env, origin).catch((e) => console.error('menu', e));
   await applyPostFixes(env, nowSec).catch((e) => console.error('postfix', e));
@@ -1709,7 +1738,7 @@ export async function runCron(env, origin, nowSec = now()) {
     }
     const j = await tg(env, 'sendMessage', {
       chat_id: u.id, text: lines.join('\n'), parse_mode: 'HTML',
-      reply_markup: { inline_keyboard: [[{ text: en ? '📚 Open my learnings' : "📚 O'rganganlarimni ochish", web_app: { url: origin + '/' } }]] },
+      reply_markup: { inline_keyboard: [...rdButtons(u.day, en), [{ text: en ? '📚 Open my learnings' : "📚 O'rganganlarimni ochish", web_app: { url: origin + '/' } }]] },
     });
     if (j.ok) sent++;
   }
@@ -2300,6 +2329,22 @@ async function botWebhook(request, env) {
     await ilCallback(env, new URL(request.url).origin, up.callback_query);
     return new Response('ok');
   }
+  if (up.callback_query && /^rd:/.test(up.callback_query.data || '')) {
+    const q = up.callback_query, g = /^rd:(\d+|x):(\d{4}-\d{2}-\d{2})$/.exec(q.data || ''), uid = q.from && q.from.id;
+    const ans = (text) => tg(env, 'answerCallbackQuery', { callback_query_id: q.id, text: text || '' }).catch(() => null);
+    if (!g || !uid) { await ans(); return new Response('ok'); }
+    if (g[1] === 'x') {
+      await env.DB.prepare('CREATE TABLE IF NOT EXISTS app_meta (k TEXT PRIMARY KEY, v TEXT)').run();
+      await env.DB.prepare('INSERT INTO app_meta (k,v) VALUES (?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind(RDW(uid), g[2] + ':' + now()).run();
+      await ans(); await tg(env, 'sendMessage', { chat_id: uid, text: "Bugun necha bet o'qidingiz? Faqat raqam yozing, masalan: 15" }).catch(() => null);
+      return new Response('ok');
+    }
+    const r = await rdLog(env, uid, g[2], Math.min(+g[1], 2000));
+    await ans(r.ok ? 'Belgilandi' : '');
+    if (r.ok && q.message) await tg(env, 'editMessageReplyMarkup', { chat_id: q.message.chat.id, message_id: q.message.message_id, reply_markup: { inline_keyboard: [[{ text: `✅ ${r.pages} bet belgilandi`, callback_data: 'rd:done' }], [{ text: "📚 O'rganganlarimni ochish", web_app: { url: new URL(request.url).origin + '/' } }]] } }).catch(() => null);
+    await tg(env, 'sendMessage', { chat_id: uid, text: rdDoneText(r) }).catch(() => null);
+    return new Response('ok');
+  }
   if (up.callback_query && /^bc:/.test(up.callback_query.data || '')) {
     await bcCallback(env, new URL(request.url).origin, up.callback_query);
     return new Response('ok');
@@ -2438,6 +2483,16 @@ async function botWebhook(request, env) {
   }
   // Eski marafon botining pastki tugmalari bosilsa ham shu yerga keladi
   const oldBtn = m && m.chat && m.chat.type === 'private' && typeof m.text === 'string' && /Holatim|Guruhga kirish|Do.stlarga ulashish|^Menyu|^Menu/i.test(m.text);
+  if (m && m.chat && m.chat.type === 'private' && m.from && typeof m.text === 'string' && !m.reply_to_message && /^\s*\d{1,4}\s*(bet)?\s*$/i.test(m.text)) {
+    const w = await env.DB.prepare('SELECT v FROM app_meta WHERE k=?').bind(RDW(m.from.id)).first().catch(() => null);
+    const [wd, wt] = w ? String(w.v).split(':') : [];
+    if (wd && now() - +wt < 2 * 3600) {
+      await env.DB.prepare('DELETE FROM app_meta WHERE k=?').bind(RDW(m.from.id)).run();
+      const pages = Math.min(parseInt(m.text, 10) || 0, 2000);
+      if (pages > 0) { const r = await rdLog(env, m.from.id, wd, pages); await tg(env, 'sendMessage', { chat_id: m.chat.id, text: rdDoneText(r) }).catch(() => null); }
+      return new Response('ok');
+    }
+  }
   if (m && m.chat && m.chat.type === 'private' && m.from && typeof m.text === 'string' && /^\/raqamlar\b/i.test(m.text)) {
     if (!(await isStaff(env, m.from.id))) return new Response('ok');
     const ch = await ilChallenge(env);
@@ -2482,7 +2537,7 @@ export async function handle(request, env) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/^\/api/, '') || '/';
   if (!env.DB || !env.BOT_TOKEN) return err('server_not_configured', 500);
-  if (path === '/bot' && request.method === 'POST') return botWebhook(request, env);
+  if (path === '/bot' && request.method === 'POST') { await ensureReactCol(env.DB); return botWebhook(request, env); }
   if (path === '/cron' && request.method === 'POST') {
     if (!env.CRON_SECRET || env.CRON_SECRET.length < 16 || request.headers.get('x-cron-key') !== env.CRON_SECRET) return err('forbidden', 403);
     return json(await runCron(env, url.origin));
@@ -2500,6 +2555,7 @@ export async function handle(request, env) {
     try { body = (await request.json()) || {}; } catch { body = {}; }
   }
   try {
+    await ensureReactCol(env.DB);
     return await route.fn({ env, request, url, p, body, user: a.user, isAdmin: a.isAdmin, isOwner: a.isOwner, perms: a.perms, today: clientDay(request) });
   } catch (e) {
     console.error(e);

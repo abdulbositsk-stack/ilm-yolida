@@ -81,7 +81,8 @@ const T = {
   open_in_tg: ["Ilovani Telegram ichida oching: @ilmm_yolidabot botidagi \"Ilova\" tugmasi orqali.", 'Open the app inside Telegram, from the "App" button in @ilmm_yolidabot.'],
   err: ["Xatolik yuz berdi. Qayta urinib ko'ring.", 'Something went wrong. Please try again.'], err_auth: ["Sessiya eskirdi. Ilovani yopib, qayta oching.", 'Your session expired. Close and reopen the app.'],
   err_cfg: ["Server hali sozlanmagan (D1 yoki BOT_TOKEN yo'q).", "The server isn't configured yet (D1 or BOT_TOKEN missing)."],
-  you: ['Siz', 'You'], heart: ['Yurak', 'Heart'], loading: ['Yuklanmoqda…', 'Loading…'],
+  you: ['Siz', 'You'], heart: ['Yurak', 'Heart'],
+  rx_heart: ['Yoqdi', 'Loved it'], rx_read: ["O'qidim", 'Read it'], rx_idea: ['Foydali', 'Useful'], rx_think: ["O'ylantirdi", 'Made me think'], rx_save: ["Saqlab qo'ydim", 'Saved'], rx_you: ['Siz: {0}', 'You: {0}'], loading: ['Yuklanmoqda…', 'Loading…'],
   b_first_note: ['Birinchi yozuv', 'First note'], b_notes_10: ['10 yozuv', '10 notes'], b_notes_50: ['50 yozuv', '50 notes'],
   b_first_book: ['Birinchi kitob', 'First book'], b_books_5: ['5 kitob', '5 books'], b_streak_7: ['7 kun ketma-ket', '7-day streak'],
   tags_ph: ['Teglar: sabr, shukr, tarix', 'Tags: patience, gratitude, history'], my_topics: ['Mavzularim', 'My topics'], popular_topics: ['Jamoada mashhur', 'Popular in the community'],
@@ -311,11 +312,14 @@ const voiceBtn = (n) => n.voice ? `<button class="g s vbtn" data-a="vplay" data-
 const bodyHtml = (n) => (n.text ? `<span class="nt${fcls(n)}">${n.kind === 'q' ? `<q>${esc(n.text)}</q>` : esc(n.text)}</span>${byLine(n)}` : '') + (n.voice ? (n.text ? '<br>' : '') + voiceBtn(n) : '');
 const tagChips = (n) => n.tags && n.tags.length ? `<div class="chips">${n.tags.map((g) => `<button class="chip" data-a="tag" data-v="${esc(g)}">#${esc(g)}</button>`).join('')}</div>` : '';
 let playingId = null;
+const RX = [['heart', ''], ['read', '📖'], ['idea', '💡'], ['think', '🤔'], ['save', '🔖']];
 
 function social(n) {
   const c = S.cm[n.id];
-  return `<div class="row" style="margin-top:10px"><button class="heart ${n.my_heart ? 'on' : ''}" data-a="heart" data-id="${n.id}" aria-label="${t('heart')}" aria-pressed="${n.my_heart}">${HB}<span>${n.hearts}</span></button>
-  <button class="g s" data-a="cm" data-id="${n.id}">${t('comments', n.comments)}</button></div>
+  const rc = n.reacts || (n.hearts ? { heart: n.hearts } : {}), my = n.my_react || (n.my_heart ? 'heart' : '');
+  const rb = RX.map(([k, ic]) => `<button class="rx ${my === k ? 'on' : ''}" data-a="heart" data-id="${n.id}" data-v="${k}" aria-label="${t('rx_' + k)}" aria-pressed="${my === k}" title="${t('rx_' + k)}">${k === 'heart' ? HB : `<span class="ri">${ic}</span>`}${rc[k] ? `<span>${rc[k]}</span>` : ''}</button>`).join('');
+  return `<div class="rxs" style="margin-top:10px">${rb}</div>
+  <div class="row" style="margin-top:6px">${my ? `<span class="mut" style="font-size:13px">${t('rx_you', t('rx_' + my))}</span>` : ''}<button class="g s" data-a="cm" data-id="${n.id}">${t('comments', n.comments)}</button></div>
   ${c ? `<div style="margin-top:8px">${c.list ? c.list.map((x) => `<div class="cm"><div><b>${esc(x.name)}</b> ${esc(x.text)}</div>${x.can_delete ? `<button class="x" data-a="cmdel" data-id="${x.id}" data-note="${n.id}" aria-label="${t('del')}">✕</button>` : ''}</div>`).join('') : `<div class="mut">${t('loading')}</div>`}
   <div class="row"><input id="cmx${n.id}" placeholder="${t('write_comment')}" maxlength="1000" class="grow"><button class="s" data-a="cmadd" data-id="${n.id}" style="margin-top:8px">${t('send')}</button></div></div>` : ''}`;
 }
@@ -1594,8 +1598,8 @@ const A = {
     haptic(); draw();
   },
   heart: async (d) => {
-    const j = await api('POST', `/notes/${d.id}/heart`); haptic();
-    eachNote(+d.id, (n) => { n.hearts = j.hearts; n.my_heart = j.mine; }); draw();
+    const j = await api('POST', `/notes/${d.id}/heart`, { kind: d.v || 'heart' }); haptic();
+    eachNote(+d.id, (n) => { n.hearts = j.hearts; n.my_heart = j.mine; n.reacts = j.reacts || n.reacts; n.my_react = j.my_react ?? ''; }); draw();
   },
   cm: async (d) => {
     const id = +d.id;

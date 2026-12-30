@@ -78,6 +78,7 @@ CREATE TABLE IF NOT EXISTS reads (
 CREATE TABLE IF NOT EXISTS hearts (
   note_id INTEGER NOT NULL,
   user_id INTEGER NOT NULL,
+  kind TEXT DEFAULT 'heart',         -- reaksiya: heart | read | idea | think | save
   PRIMARY KEY (note_id, user_id)
 );
 CREATE TABLE IF NOT EXISTS comments (

@@ -266,3 +266,9 @@ nav button{font-size:10px;letter-spacing:-.02em;white-space:nowrap}
 .rules summary{cursor:pointer;list-style:none}
 .rules summary::after{content:' ▾';color:var(--mut)}
 .rules[open] summary::after{content:' ▴'}
+
+.rxs{display:flex;gap:6px;flex-wrap:wrap}
+.rx{background:transparent;color:var(--ink);border:1px solid var(--ln);min-height:34px;padding:3px 9px;display:inline-flex;gap:5px;align-items:center;font-size:14px;border-radius:18px}
+.rx .ri{font-size:17px;line-height:1}
+.rx svg{width:18px;height:18px}
+.rx.on{border-color:var(--heart);color:var(--heart);background:color-mix(in srgb,var(--heart) 10%,transparent)}
