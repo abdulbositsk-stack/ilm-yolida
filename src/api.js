@@ -2036,8 +2036,8 @@ const BROADCASTS = [
   { key: 'bc-2026-12-29-chellenj', text: "📚 Assalomu alaykum! «Ilm yo'lida» botidan yangilik.\n\n🏁 2-yanvarda 20 kunlik kitob chellenji boshlanadi: o'zingiz tanlagan kitobni har kuni kamida 10 bet o'qiysiz. G'oliblarga kitob sovg'alari bor.\n\nEndi chellenjga botning o'zida qo'shilsa bo'ladi: shartlar, shaxsiy taklif havolangiz va hisobingiz shu yerda. Pastdagi tugmani bosing yoki /chellenj deb yozing.\n\n⏳ Qo'shilish 1-yanvar soat 23:59 da yopiladi." },
 ];
 // 30-dekabr: hali qo'shilmaganlarga eslatma (kechagi yuborilmagan e'lon o'rniga)
-const NUDGE_KEY = 'bc-2026-12-30-nudge';
-const nudgeText = (ch) => `📚 Assalomu alaykum! 2-yanvarda 20 kunlik kitob chellenji boshlanadi. Qo'shilish 1-yanvar soat 23:59 da yopiladi.\n\nKuniga atigi ${ch.pages || 10} bet: 20 kunda bitta kitobni tugatasiz, har kuni o'qiyotgan do'stlar guruhida bo'lasiz, eng muntazam o'qiganlarga kitob sovg'alari bor.\n\n🎁 Faqat 1-yanvargacha: kanalga 10 ta emas, atigi ${ch.invite_goal || 7} ta do'stingizni taklif qilsangiz kifoya. Shaxsiy taklif havolangiz botda tayyor.\n\n👇 Pastdagi tugmani bosing, bot sizni qadamma-qadam olib boradi.`;
+const NUDGE_KEY = 'bc-2026-12-30-nudge2';
+const nudgeText = (ch) => `🎉 Yangilik: chellenjga qo'shilish shartlari osonlashdi!\n\n🎁 Faqat 1-yanvargacha: kanalga 10 ta emas, atigi ${ch.invite_goal || 7} ta do'stingizni taklif qilsangiz kifoya. Shaxsiy taklif havolangiz botda tayyor.\n\n📚 20 kunlik kitob chellenji 2-yanvarda boshlanadi. Kuniga atigi ${ch.pages || 10} bet: 20 kunda bitta kitobni tugatasiz, har kuni o'qiyotgan do'stlar guruhida bo'lasiz, eng muntazam o'qiganlarga kitob sovg'alari bor.\n\n⏳ Qo'shilish 1-yanvar soat 23:59 da yopiladi.\n\n👇 Pastdagi tugmani bosing, bot sizni qadamma-qadam olib boradi.`;
 const NJ_KB = { inline_keyboard: [[{ text: "🏁 Chellenjga qo'shilish", callback_data: 'ch:m:0' }]] };
 // Auditoriya: hamma yoki "nj:<chellenj>" = shu chellenjda kirishi ochilmaganlar
 const AUD_WHERE = `id<>?1 AND (?2 IS NULL OR NOT EXISTS (SELECT 1 FROM challenge_members m JOIN challenges c ON c.id=m.challenge_id WHERE m.challenge_id=?2 AND m.user_id=users.id AND (IFNULL(c.gated,0)=0 OR (IFNULL(m.access,'')<>'' AND m.access NOT LIKE 'rv:%'))))`;
@@ -2091,10 +2091,10 @@ async function runBroadcasts(env, origin, nowSec) {
   if (!(await db.prepare('SELECT 1 FROM broadcasts WHERE k=?').bind(NUDGE_KEY).first())) {
     const ch = await ilChallenge(env);
     if (ch && ch.gated && (!ch.join_close || ch.join_close >= tashToday())) {
-      const olds = (await db.prepare("SELECT * FROM broadcasts WHERE k='bc-2026-12-29-chellenj' AND status IN ('draft','sent_admin')").all()).results;
+      const olds = (await db.prepare("SELECT * FROM broadcasts WHERE k IN ('bc-2026-12-29-chellenj','bc-2026-12-30-nudge') AND status IN ('draft','sent_admin')").all()).results;
       for (const o of olds) {
         await db.prepare("UPDATE broadcasts SET status='cancelled' WHERE id=?").bind(o.id).run();
-        if (o.admin_msg) await tg(env, 'editMessageReplyMarkup', { chat_id: env.ADMIN_ID, message_id: o.admin_msg, reply_markup: { inline_keyboard: [[{ text: "❌ Yangi eslatma bilan almashtirildi", callback_data: 'bc:x' }]] } }).catch(() => null);
+        if (o.admin_msg) await tg(env, 'editMessageReplyMarkup', { chat_id: env.ADMIN_ID, message_id: o.admin_msg, reply_markup: { inline_keyboard: [[{ text: "❌ Yangi matn bilan almashtirildi", callback_data: 'bc:x' }]] } }).catch(() => null);
       }
       await db.prepare("INSERT OR IGNORE INTO broadcasts (k,text,status,created_at,aud) VALUES (?,?,'draft',?,?)").bind(NUDGE_KEY, nudgeText(ch), nowSec, 'nj:' + ch.id).run();
     }
