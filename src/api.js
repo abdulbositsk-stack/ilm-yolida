@@ -1635,6 +1635,13 @@ export async function runCron(env, origin, nowSec = now()) {
   const previews = await runPostPreviews(env, origin, nowSec).catch(() => 0);
   await runBroadcasts(env, origin, nowSec).catch((e) => console.error('bc', e));
   await resendGroupLink(env, origin, nowSec).catch((e) => console.error('regroup', e));
+  await (async () => {
+    if (!env.ADMIN_ID) return;
+    if (await db.prepare("SELECT v FROM app_meta WHERE k='funnel_v1'").first()) return;
+    await db.prepare("INSERT INTO app_meta (k,v) VALUES ('funnel_v1',?)").bind(String(nowSec)).run();
+    const ch = await ilChallenge(env);
+    if (ch) await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, parse_mode: 'HTML', text: (await funnelText(env, ch)) + '\n\nBu raqamlarni istalgan payt /raqamlar deb yozib olasiz.' });
+  })().catch((e) => console.error('funnel', e));
   const all = await db.prepare('SELECT id,name,lang,remind_at,tz_min,recall_on,last_remind_day,goal_pages FROM users WHERE remind_on=1').all();
   const due = [];
   for (const u of all.results) {
@@ -2106,6 +2113,58 @@ async function bcCallback(env, origin, q) {
 const IL_PAGE = 15;
 const isStaff = async (env, uid) => String(uid) === String(env.ADMIN_ID) || !!(await env.DB.prepare('SELECT 1 FROM admins WHERE user_id=?').bind(uid).first().catch(() => null));
 const IL_ACCESS = { '': "🚫 kirish yo'q", 'rv:invite': "⏳ tasdiq kutmoqda: kanalga do'stlar", 'rv:ref': "⏳ tasdiq kutmoqda: chellenjga do'stlar", invite: "✅ kanalga do'stlar orqali", pay: '✅ depozit orqali', ref: "✅ chellenjga do'stlar orqali", admin: '✅ admin ochgan', open: '✅ ochiq' };
+// Admin: chellenjga qo'shilish bosqichlari bo'yicha raqamlar (/raqamlar). Faqat o'qiydi.
+async function funnelText(env, ch) {
+  const db = env.DB, q = (sql, ...b) => db.prepare(sql).bind(...b).first().then((r) => (r ? r.k : 0));
+  const since = Math.floor(Date.parse('2026-12-26T00:00:00Z') / 1000);
+  const users = await q('SELECT COUNT(*) AS k FROM users');
+  const usersNew = await q('SELECT COUNT(*) AS k FROM users WHERE created_at>=?', since);
+  const active = await q('SELECT COUNT(*) AS k FROM users WHERE IFNULL(member_ok_at,0)>=?', now() - 3 * 86400);
+  const everApp = await q('SELECT COUNT(*) AS k FROM users WHERE IFNULL(member_ok_at,0)>0');
+  const rows = (await db.prepare(`SELECT m.user_id, IFNULL(m.access,'') AS access, m.book_id,
+      (SELECT COUNT(*) FROM channel_joins j WHERE j.inviter=m.user_id AND j.left_at IS NULL) AS inv,
+      (SELECT COUNT(*) FROM channel_invites ci WHERE ci.user_id=m.user_id) AS has_link,
+      (SELECT COUNT(*) FROM challenge_refs r WHERE r.challenge_id=m.challenge_id AND r.inviter=m.user_id) AS refs_all,
+      (SELECT COUNT(*) FROM challenge_refs r JOIN challenge_members m2 ON m2.challenge_id=r.challenge_id AND m2.user_id=r.user_id WHERE r.challenge_id=m.challenge_id AND r.inviter=m.user_id AND IFNULL(m2.access,'')<>'' AND m2.access NOT LIKE 'rv:%') AS refs_ok,
+      (SELECT p.status FROM challenge_payments p WHERE p.challenge_id=m.challenge_id AND p.user_id=m.user_id) AS pay,
+      (SELECT p.method FROM challenge_payments p WHERE p.challenge_id=m.challenge_id AND p.user_id=m.user_id) AS pay_m
+      FROM challenge_members m WHERE m.challenge_id=?`).bind(ch.id).all()).results;
+  const staffIds = new Set([String(env.ADMIN_ID), ...(await db.prepare('SELECT user_id FROM admins').all().catch(() => ({ results: [] }))).results.map((x) => String(x.user_id))]);
+  const gI = ch.invite_goal || 10, gR = ch.ref_goal || 2;
+  const granted = rows.filter((x) => isGranted(x.access));
+  const notGr = rows.filter((x) => !isGranted(x.access));
+  const cnt = (f) => rows.filter(f).length;
+  const by = (k) => granted.filter((x) => x.access === k).length;
+  let inGroup = 0, checked = 0;
+  if (ch.group_chat) for (const x of granted.slice(0, 120)) {
+    const j = await tg(env, 'getChatMember', { chat_id: ch.group_chat, user_id: x.user_id }).catch(() => null);
+    checked++; if (j && j.ok && ['member', 'administrator', 'creator', 'restricted'].includes(j.result && j.result.status)) inGroup++;
+  }
+  const bucket = (arr, key, cuts) => cuts.map(([lo, hi, l]) => `${l}: ${arr.filter((x) => x[key] >= lo && x[key] <= hi).length}`).join(' · ');
+  const invUsers = notGr.filter((x) => x.has_link || x.inv > 0);
+  const refUsers = notGr.filter((x) => x.refs_all > 0);
+  const L = [
+    `📊 <b>Raqamlar</b> · ${escHtml(ch.title)}`, '',
+    `👤 Bazadagi foydalanuvchilar (ilova yoki botga /start): ${users} (26-dekabrdan beri yangilari: ${usersNew})`,
+    `📱 Ilovani kamida bir marta ochganlar: ${everApp} · oxirgi 3 kunda: ${active}`, '',
+    `<b>Chellenj bosqichlari</b>`,
+    `1️⃣ Chellenjga yozilgan (kitob tanlagan): ${rows.length}${staffIds.size ? ` (shundan admin/sherik: ${cnt((x) => staffIds.has(String(x.user_id)))})` : ''}`,
+    `2️⃣ Shart ustida ishlayotganlar (kirish hali yo'q): ${notGr.length}`,
+    `   • kanalga taklif havolasini olgan: ${invUsers.length}`,
+    `   • depozit yuborgan, tekshiruvda: ${cnt((x) => x.pay === 'new' && !isGranted(x.access))} (karta: ${cnt((x) => x.pay === 'new' && x.pay_m === 'card' && !isGranted(x.access))}, naqd: ${cnt((x) => x.pay === 'new' && x.pay_m === 'cash' && !isGranted(x.access))})`,
+    `   • depozit rad etilgan: ${cnt((x) => x.pay === 'no' && !isGranted(x.access))}`,
+    `   • chellenjga do'st taklif qila boshlagan: ${refUsers.length}`,
+    `   • hech qaysi yo'lni boshlamagan: ${notGr.filter((x) => !x.has_link && !x.inv && !x.refs_all && !x.pay && !String(x.access).startsWith('rv:')).length}`,
+    `3️⃣ «Bajarildi» bosib, tasdiq kutayotganlar: ${cnt((x) => String(x.access).startsWith('rv:'))}`,
+    `✅ Kirishi ochilganlar: ${granted.length} (taklif: ${by('invite')}, depozit: ${by('pay')}, do'stlar: ${by('ref')}, admin ochgan: ${by('admin')})`,
+    `4️⃣ Guruhda: ${ch.group_chat ? `${inGroup} / ${checked}` : "guruh botga ulanmagan, tekshirib bo'lmadi"}`, '',
+    `<b>Kanalga taklif (kirishi yo'qlar, maqsad ${gI})</b>`,
+    invUsers.length ? bucket(invUsers, 'inv', [[0, 0, '0 ta'], [1, 4, '1–4'], [5, gI - 1, `5–${gI - 1}`], [gI, 1e9, `${gI}+`]]) : "Hech kim boshlamagan",
+    `<b>Chellenjga do'st (maqsad ${gR})</b>`,
+    refUsers.length ? bucket(refUsers, 'refs_all', [[1, gR - 1, `1–${gR - 1} ta`], [gR, 1e9, `${gR}+ ta`]]) + ` (do'stlari kirish olganlari hisoblanadi)` : "Hech kim boshlamagan",
+  ];
+  return L.join('\n');
+}
 async function ilChallenge(env, id) {
   const q = `SELECT c.*, date(c.start, '+'||(c.days-1)||' days') AS end_day FROM challenges c`;
   if (id) return env.DB.prepare(q + ' WHERE c.id=?').bind(id).first();
@@ -2340,6 +2399,12 @@ async function botWebhook(request, env) {
   }
   // Eski marafon botining pastki tugmalari bosilsa ham shu yerga keladi
   const oldBtn = m && m.chat && m.chat.type === 'private' && typeof m.text === 'string' && /Holatim|Guruhga kirish|Do.stlarga ulashish|^Menyu|^Menu/i.test(m.text);
+  if (m && m.chat && m.chat.type === 'private' && m.from && typeof m.text === 'string' && /^\/raqamlar\b/i.test(m.text)) {
+    if (!(await isStaff(env, m.from.id))) return new Response('ok');
+    const ch = await ilChallenge(env);
+    await tg(env, 'sendMessage', { chat_id: m.chat.id, parse_mode: 'HTML', text: ch ? await funnelText(env, ch) : 'Hali chellenj yaratilmagan.' });
+    return new Response('ok');
+  }
   if (m && m.chat && m.chat.type === 'private' && m.from && typeof m.text === 'string' && /^\/ishtirokchilar\b/i.test(m.text)) {
     if (!(await isStaff(env, m.from.id))) return new Response('ok');
     const ch = await ilChallenge(env);
