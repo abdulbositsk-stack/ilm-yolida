@@ -1633,6 +1633,13 @@ export async function runCron(env, origin, nowSec = now()) {
   await applyPostFixes(env, nowSec).catch((e) => console.error('postfix', e));
   const stats = await runGroupStats(env, nowSec).catch(() => 0);
   const previews = await runPostPreviews(env, origin, nowSec).catch(() => 0);
+  // Bir martalik (egasining iltimosi, 30-dekabr): qo'shilish ochiq chellenjlarda kanalga taklif maqsadi 10 emas, 7 ta
+  await (async () => {
+    await db.prepare('CREATE TABLE IF NOT EXISTS app_meta (k TEXT PRIMARY KEY, v TEXT)').run();
+    if (await db.prepare("SELECT v FROM app_meta WHERE k='invgoal7_v1'").first()) return;
+    await db.prepare("UPDATE challenges SET invite_goal=7 WHERE gated=1 AND IFNULL(invite_goal,10)>7 AND (join_close IS NULL OR join_close>=?)").bind(tashToday()).run();
+    await db.prepare("INSERT INTO app_meta (k,v) VALUES ('invgoal7_v1',?)").bind(String(nowSec)).run();
+  })().catch((e) => console.error('invgoal', e));
   await runBroadcasts(env, origin, nowSec).catch((e) => console.error('bc', e));
   await resendGroupLink(env, origin, nowSec).catch((e) => console.error('regroup', e));
   await (async () => {
@@ -2028,16 +2035,24 @@ async function botReceiptPhoto(env, m) {
 const BROADCASTS = [
   { key: 'bc-2026-12-29-chellenj', text: "📚 Assalomu alaykum! «Ilm yo'lida» botidan yangilik.\n\n🏁 2-yanvarda 20 kunlik kitob chellenji boshlanadi: o'zingiz tanlagan kitobni har kuni kamida 10 bet o'qiysiz. G'oliblarga kitob sovg'alari bor.\n\nEndi chellenjga botning o'zida qo'shilsa bo'ladi: shartlar, shaxsiy taklif havolangiz va hisobingiz shu yerda. Pastdagi tugmani bosing yoki /chellenj deb yozing.\n\n⏳ Qo'shilish 1-yanvar soat 23:59 da yopiladi." },
 ];
+// 30-dekabr: hali qo'shilmaganlarga eslatma (kechagi yuborilmagan e'lon o'rniga)
+const NUDGE_KEY = 'bc-2026-12-30-nudge';
+const nudgeText = (ch) => `📚 Assalomu alaykum! 2-yanvarda 20 kunlik kitob chellenji boshlanadi. Qo'shilish 1-yanvar soat 23:59 da yopiladi.\n\nKuniga atigi ${ch.pages || 10} bet: 20 kunda bitta kitobni tugatasiz, har kuni o'qiyotgan do'stlar guruhida bo'lasiz, eng muntazam o'qiganlarga kitob sovg'alari bor.\n\n🎁 Faqat 1-yanvargacha: kanalga 10 ta emas, atigi ${ch.invite_goal || 7} ta do'stingizni taklif qilsangiz kifoya. Shaxsiy taklif havolangiz botda tayyor.\n\n👇 Pastdagi tugmani bosing, bot sizni qadamma-qadam olib boradi.`;
+const NJ_KB = { inline_keyboard: [[{ text: "🏁 Chellenjga qo'shilish", callback_data: 'ch:m:0' }]] };
+// Auditoriya: hamma yoki "nj:<chellenj>" = shu chellenjda kirishi ochilmaganlar
+const AUD_WHERE = `id<>?1 AND (?2 IS NULL OR NOT EXISTS (SELECT 1 FROM challenge_members m JOIN challenges c ON c.id=m.challenge_id WHERE m.challenge_id=?2 AND m.user_id=users.id AND (IFNULL(c.gated,0)=0 OR (IFNULL(m.access,'')<>'' AND m.access NOT LIKE 'rv:%'))))`;
+const audCh = (b) => (/^nj:(\d+)$/.exec((b && b.aud) || '') || [])[1] ? +/^nj:(\d+)$/.exec(b.aud)[1] : null;
 const BC_KB = (origin) => ({ inline_keyboard: [[{ text: "🏁 Chellenjga qo'shilish", callback_data: 'ch:m:0' }], [{ text: '📚 Ilovani ochish', web_app: { url: origin + '/' } }]] });
 async function bcTable(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS broadcasts (id INTEGER PRIMARY KEY AUTOINCREMENT, k TEXT UNIQUE, text TEXT NOT NULL, status TEXT DEFAULT 'draft',
     admin_msg INTEGER, cursor INTEGER DEFAULT 0, sent INTEGER DEFAULT 0, failed INTEGER DEFAULT 0, blocked INTEGER DEFAULT 0, created_at INTEGER, started_at INTEGER, done_at INTEGER)`).run();
 }
-const bcAudience = (db) => db.prepare('SELECT COUNT(*) AS k FROM users WHERE id<>?');
+const bcAudience = (db, b) => db.prepare(`SELECT COUNT(*) AS k FROM users WHERE ${AUD_WHERE}`);
 async function sendBcPreview(env, origin, b) {
-  const n = await bcAudience(env.DB).bind(String(env.ADMIN_ID || 0)).first();
-  const kb = { inline_keyboard: [[{ text: `✅ Hammaga yuborish (${n.k} kishi)`, callback_data: 'bc:go:' + b.id }], [{ text: '❌ Bekor qilish', callback_data: 'bc:no:' + b.id }]] };
-  const j = await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, text: `📣 Botdan hammaga e'lon (qoralama). Botga kirgan ${n.k} kishiga boradi:\n\n${b.text}`, reply_markup: kb });
+  const n = await bcAudience(env.DB).bind(String(env.ADMIN_ID || 0), audCh(b)).first();
+  const nj = audCh(b) !== null;
+  const kb = { inline_keyboard: [[{ text: `✅ ${nj ? 'Yuborish' : 'Hammaga yuborish'} (${n.k} kishi)`, callback_data: 'bc:go:' + b.id }], [{ text: '❌ Bekor qilish', callback_data: 'bc:no:' + b.id }]] };
+  const j = await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, text: nj ? `📣 Hali qo'shilmaganlarga eslatma (qoralama). Chellenjga kirishi ochilmagan ${n.k} kishiga boradi:\n\n${b.text}` : `📣 Botdan hammaga e'lon (qoralama). Botga kirgan ${n.k} kishiga boradi:\n\n${b.text}`, reply_markup: kb });
   if (j.ok) {
     await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, reply_to_message_id: j.result.message_id, text: "✏️ Matnni o'zgartirish uchun shu xabarga javob (reply) qilib yangi matnni yuboring." }).catch(() => null);
     await env.DB.prepare("UPDATE broadcasts SET status='sent_admin', admin_msg=? WHERE id=?").bind(j.result.message_id ?? null, b.id).run();
@@ -2072,14 +2087,26 @@ async function runBroadcasts(env, origin, nowSec) {
   const db = env.DB;
   await bcTable(db);
   for (const x of BROADCASTS) await db.prepare("INSERT OR IGNORE INTO broadcasts (k,text,status,created_at) VALUES (?,?,'draft',?)").bind(x.key, x.text, nowSec).run();
+  await db.prepare('ALTER TABLE broadcasts ADD COLUMN aud TEXT').run().catch(() => null);
+  if (!(await db.prepare('SELECT 1 FROM broadcasts WHERE k=?').bind(NUDGE_KEY).first())) {
+    const ch = await ilChallenge(env);
+    if (ch && ch.gated && (!ch.join_close || ch.join_close >= tashToday())) {
+      const olds = (await db.prepare("SELECT * FROM broadcasts WHERE k='bc-2026-12-29-chellenj' AND status IN ('draft','sent_admin')").all()).results;
+      for (const o of olds) {
+        await db.prepare("UPDATE broadcasts SET status='cancelled' WHERE id=?").bind(o.id).run();
+        if (o.admin_msg) await tg(env, 'editMessageReplyMarkup', { chat_id: env.ADMIN_ID, message_id: o.admin_msg, reply_markup: { inline_keyboard: [[{ text: "❌ Yangi eslatma bilan almashtirildi", callback_data: 'bc:x' }]] } }).catch(() => null);
+      }
+      await db.prepare("INSERT OR IGNORE INTO broadcasts (k,text,status,created_at,aud) VALUES (?,?,'draft',?,?)").bind(NUDGE_KEY, nudgeText(ch), nowSec, 'nj:' + ch.id).run();
+    }
+  }
   const drafts = await db.prepare("SELECT * FROM broadcasts WHERE status='draft'").all();
   for (const b of drafts.results) await sendBcPreview(env, origin, b);
   const b = await db.prepare("SELECT * FROM broadcasts WHERE status='sending' ORDER BY id LIMIT 1").first();
   if (!b) return 0;
-  const us = await db.prepare('SELECT id FROM users WHERE id>? AND id<>? ORDER BY id LIMIT 150').bind(b.cursor || 0, String(env.ADMIN_ID)).all();
+  const us = await db.prepare(`SELECT id FROM users WHERE id>?3 AND ${AUD_WHERE} ORDER BY id LIMIT 150`).bind(String(env.ADMIN_ID), audCh(b), b.cursor || 0).all();
   let sent = 0, failed = 0, blocked = 0, cur = b.cursor || 0, wait = false;
   for (const u of us.results) {
-    const j = await tg(env, 'sendMessage', { chat_id: u.id, text: b.text, reply_markup: BC_KB(origin) }).catch(() => ({ ok: false }));
+    const j = await tg(env, 'sendMessage', { chat_id: u.id, text: b.text, reply_markup: audCh(b) !== null ? NJ_KB : BC_KB(origin) }).catch(() => ({ ok: false }));
     if (j.ok) sent++;
     else if (j.error_code === 429) { wait = true; break; }
     else if (j.error_code === 403 || /blocked|deactivated|chat not found/i.test(j.description || '')) blocked++;
