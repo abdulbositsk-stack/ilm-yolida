@@ -1648,6 +1648,43 @@ async function ensureWebhook(env, origin) {
   if (r.ok && env.ADMIN_ID) await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, text: "🔧 Bot tugmalari yoqildi. Endi qoralama ostidagi «Kanalga yuborish» va vaqt tugmalari ishlaydi, yana bir marta bosing." }).catch(() => null);
   return r.ok ? 'fixed' : 'fail';
 }
+// Qo'shimcha eslatmalar (egasining iltimosi, 31-dekabr): hammaga ertalab 9:00 va kech 22:30 da, asosiy kechki eslatmadan tashqari
+async function runExtraReminders(env, origin, nowSec) {
+  const db = env.DB;
+  for (const col of ['last_morning_day', 'last_late_day']) await db.prepare(`ALTER TABLE users ADD COLUMN ${col} TEXT`).run().catch(() => null);
+  const all = (await db.prepare('SELECT id,name,lang,remind_at,tz_min,goal_pages,last_morning_day,last_late_day FROM users WHERE remind_on=1').all()).results;
+  const due = [];
+  for (const u of all) {
+    const local = new Date((nowSec + (u.tz_min ?? 300) * 60) * 1000), day = isoDay(local);
+    const mins = local.getUTCHours() * 60 + local.getUTCMinutes();
+    const [h, m] = String(u.remind_at || '21:00').split(':').map(Number), main = h * 60 + m;
+    if (mins >= 540 && mins < 600 && u.last_morning_day !== day && Math.abs(main - 540) >= 60) due.push({ u, day, slot: 'm' });
+    else if (mins >= 1350 && mins < 1410 && u.last_late_day !== day && Math.abs(main - 1350) >= 60) due.push({ u, day, slot: 'l' });
+    if (due.length >= 150) break;
+  }
+  if (!due.length) return 0;
+  let sent = 0;
+  for (const { u, day, slot } of due) {
+    await db.prepare(`UPDATE users SET ${slot === 'm' ? 'last_morning_day' : 'last_late_day'}=? WHERE id=?`).bind(day, u.id).run();
+    const rows = (await db.prepare('SELECT day, pages FROM reads WHERE user_id=? AND day>=? AND pages>0').bind(u.id, addDays(day, -400)).all()).results;
+    const map = new Map(rows.map((r) => [r.day, r.pages])), todayP = map.get(day) || 0;
+    const st = streaks(new Set(map.keys()), day).cur, goal = u.goal_pages || 20, en = u.lang === 'en';
+    const name = escHtml(u.name || '');
+    let text;
+    if (slot === 'm') text = todayP
+      ? (en ? `☀️ Good morning, ${name}! You've already read ${todayP} pages today. Keep it up! 🔥 ${st} days` : `☀️ Xayrli tong, ${name}! Bugun allaqachon ${todayP} bet o'qibsiz, zo'r! 🔥 Ketma-ketlik: ${st} kun.`)
+      : (en ? `☀️ Good morning, ${name}! Start today's reading: even ${Math.min(goal, 10)} pages is a step. 🔥 Streak: ${st} days.` : `☀️ Xayrli tong, ${name}! Bugungi o'qishni boshlaymizmi? ${Math.min(goal, 10)} bet ham katta qadam. 🔥 Ketma-ketlik: ${st} kun.`);
+    else text = todayP
+      ? (en ? `🌙 ${name}, you read ${todayP} pages today, well done! Before bed, save one quote or takeaway in the app.` : `🌙 ${name}, bugun ${todayP} bet o'qidingiz, barakalla! Uxlashdan oldin bitta iqtibos yoki xulosani ilovaga yozib qo'ying.`)
+      : (en ? `⏰ ${name}, the day is almost over! Have you read today? Log your pages so your ${st}-day streak keeps going.` : `⏰ ${name}, kun tugashiga oz qoldi! Bugun o'qidingizmi? Ketma-ketligingiz (${st} kun) uzilmasligi uchun betlaringizni belgilang.`);
+    const kb = [...(todayP && slot === 'l' ? [] : rdButtons(day, en)), [{ text: en ? '📚 Open the app' : '📚 Ilovani ochish', web_app: { url: origin + '/' } }]];
+    const j = await tg(env, 'sendMessage', { chat_id: u.id, text, parse_mode: 'HTML', reply_markup: { inline_keyboard: kb } }).catch(() => ({ ok: false }));
+    if (j.ok) sent++;
+    if (j.error_code === 429) break;
+    await new Promise((r) => setTimeout(r, 40));
+  }
+  return sent;
+}
 // Eslatmadan bir bosishda bugungi betlarni belgilash
 const rdButtons = (day, en) => [[10, 20, 30].map((n) => ({ text: en ? `${n} pages` : `${n} bet`, callback_data: `rd:${n}:${day}` })).concat([{ text: en ? 'Other' : 'Boshqa son', callback_data: `rd:x:${day}` }])];
 const RDW = (uid) => 'rdw:' + uid;
@@ -1685,6 +1722,7 @@ export async function runCron(env, origin, nowSec = now()) {
     const ch = await ilChallenge(env);
     if (ch) await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, parse_mode: 'HTML', text: (await funnelText(env, ch)) + '\n\nBu raqamlarni istalgan payt /raqamlar deb yozib olasiz.' });
   })().catch((e) => console.error('funnel', e));
+  await runExtraReminders(env, origin, nowSec).catch((e) => console.error('xrem', e));
   const all = await db.prepare('SELECT id,name,lang,remind_at,tz_min,recall_on,last_remind_day,goal_pages FROM users WHERE remind_on=1').all();
   const due = [];
   for (const u of all.results) {
