@@ -1648,6 +1648,23 @@ async function ensureWebhook(env, origin) {
   if (r.ok && env.ADMIN_ID) await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, text: "🔧 Bot tugmalari yoqildi. Endi qoralama ostidagi «Kanalga yuborish» va vaqt tugmalari ishlaydi, yana bir marta bosing." }).catch(() => null);
   return r.ok ? 'fixed' : 'fail';
 }
+// Eslatmalar hisobi: kun va vaqt bo'yicha yetgan / bloklagan / boshqa xato (app_meta, /raqamlar uchun)
+async function remCount(db, day, slot, j) {
+  const kind = j && j.ok ? 'ok' : (j && (j.error_code === 403 || /blocked|deactivated|chat not found/i.test(j.description || ''))) ? 'blk' : 'err';
+  await db.prepare("INSERT INTO app_meta (k,v) VALUES (?, '1') ON CONFLICT(k) DO UPDATE SET v=CAST(v AS INTEGER)+1").bind(`rem:${day}:${slot}:${kind}`).run().catch(() => null);
+}
+async function remReport(db, day) {
+  const meta = Object.fromEntries((await db.prepare('SELECT k, v FROM app_meta WHERE k LIKE ?').bind(`rem:${day}:%`).all().catch(() => ({ results: [] }))).results.map((r) => [r.k, +r.v]));
+  const L = [`<b>Bugungi eslatmalar</b> (${day})`];
+  for (const [slot, col, label] of [['m', 'last_morning_day', '☀️ 9:00'], ['e', 'last_remind_day', '🌙 21:00'], ['l', 'last_late_day', '⏰ 22:30']]) {
+    const r = await db.prepare(`SELECT COUNT(*) AS k, SUM(CASE WHEN EXISTS(SELECT 1 FROM reads x WHERE x.user_id=users.id AND x.day=?1 AND x.pages>0) THEN 1 ELSE 0 END) AS rd FROM users WHERE ${col}=?1`).bind(day).first().catch(() => null);
+    const n = (r && r.k) || 0;
+    if (!n) { L.push(`${label}: hali yuborilmagan`); continue; }
+    const ok = meta[`rem:${day}:${slot}:ok`], blk = meta[`rem:${day}:${slot}:blk`] || 0, er = meta[`rem:${day}:${slot}:err`] || 0;
+    L.push(`${label}: ${n} kishiga yuborildi${ok !== undefined || blk || er ? ` · yetdi: ${ok || 0}, botni bloklagan: ${blk}${er ? `, xato: ${er}` : ''}` : ' (yetganlar soni bugundan boshlab hisoblanadi)'} · shulardan bugun o'qishini belgilagan: ${r.rd || 0}`);
+  }
+  return L.join('\n');
+}
 // Qo'shimcha eslatmalar (egasining iltimosi, 31-dekabr): hammaga ertalab 9:00 va kech 22:30 da, asosiy kechki eslatmadan tashqari
 async function runExtraReminders(env, origin, nowSec) {
   const db = env.DB;
@@ -1680,6 +1697,7 @@ async function runExtraReminders(env, origin, nowSec) {
     const kb = [...(todayP && slot === 'l' ? [] : rdButtons(day, en)), [{ text: en ? '📚 Open the app' : '📚 Ilovani ochish', web_app: { url: origin + '/' } }]];
     const j = await tg(env, 'sendMessage', { chat_id: u.id, text, parse_mode: 'HTML', reply_markup: { inline_keyboard: kb } }).catch(() => ({ ok: false }));
     if (j.ok) sent++;
+    await remCount(db, day, slot, j);
     if (j.error_code === 429) break;
     await new Promise((r) => setTimeout(r, 40));
   }
@@ -1779,6 +1797,7 @@ export async function runCron(env, origin, nowSec = now()) {
       reply_markup: { inline_keyboard: [...rdButtons(u.day, en), [{ text: en ? '📚 Open my learnings' : "📚 O'rganganlarimni ochish", web_app: { url: origin + '/' } }]] },
     });
     if (j.ok) sent++;
+    await remCount(db, u.day, 'e', j);
   }
   const upd = [
     db.prepare(`UPDATE users SET last_remind_day = CASE id ${due.map(() => 'WHEN ? THEN ?').join(' ')} END WHERE id IN (${ph})`)
@@ -2269,6 +2288,7 @@ async function funnelText(env, ch) {
     `<b>Chellenjga do'st (maqsad ${gR})</b>`,
     refUsers.length ? bucket(refUsers, 'refs_all', [[1, gR - 1, `1–${gR - 1} ta`], [gR, 1e9, `${gR}+ ta`]]) + ` (do'stlari kirish olganlari hisoblanadi)` : "Hech kim boshlamagan",
   ];
+  L.push('', await remReport(db, tashToday()));
   return L.join('\n');
 }
 async function ilChallenge(env, id) {
