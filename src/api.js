@@ -1030,8 +1030,13 @@ on('POST', '/challenges/:id/done', async (c) => {
   return r.error ? err(r.error, 409) : json(r);
 });
 // «Bajarildi»: shart bajarilganini tekshirib, egasiga tasdiqlash tugmalari bilan yuboradi (ilova va bot uchun umumiy)
+// Bepul kirishli chellenjda sovg'a sharti faqat qo'shilish yopilguncha (egasining qarori, 1-yanvar)
+const UZM = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+const fmtUzDay = (d) => `${+String(d).slice(8, 10)}-${UZM[+String(d).slice(5, 7) - 1]}`;
+const prizeClosed = (ch) => !!(ch && ch.gated && ch.open_join && ch.join_close && tashToday() > ch.join_close);
 async function submitDone(env, ch, uid, path) {
   const db = env.DB;
+  if (prizeClosed(ch)) return { error: 'prize_closed' };
   const a = await chAccess(env, ch, uid, true);
   if (!a.joined) return { error: 'not_joined' };
   if (a.granted) return { ok: true, granted: true };
@@ -1112,6 +1117,7 @@ on('POST', '/challenges/:id/pay', async (c) => {
 });
 async function submitPayment(env, ch, uid, method, receipt) {
   const db = env.DB;
+  if (prizeClosed(ch)) return { error: 'prize_closed' };
   const old = await db.prepare('SELECT status FROM challenge_payments WHERE challenge_id=? AND user_id=?').bind(ch.id, uid).first();
   if (old && old.status === 'ok') return { error: 'already_ok' };
   await db.prepare('INSERT INTO challenge_payments (challenge_id,user_id,method,receipt,status,created_at) VALUES (?,?,?,?,?,?) ON CONFLICT(challenge_id,user_id) DO UPDATE SET method=excluded.method, receipt=excluded.receipt, status=\'new\', created_at=excluded.created_at, decided_at=NULL')
@@ -2036,12 +2042,13 @@ async function chMenu(env, origin, ch, uid) {
     const lines = [...head, '', `✅ Siz chellenjdasiz! Guruhga qo'shilish so'rovini yuboring: bot sizni avtomatik qabul qiladi.`, ''];
     if (a.granted) lines.push(`🎁 Siz sovg'a yo'lidasiz: kitob sovg'alari uchun bellashasiz.`);
     else if (a.review) lines.push(`🎁 Sovg'a yo'li: so'rovingiz admin tasdig'ini kutyapti.`);
+    else if (prizeClosed(ch)) lines.push(`🎁 Sovg'a yo'li ${ch.join_close ? fmtUzDay(ch.join_close) + ' 23:59 da' : ''} yopildi. Chellenjda davom etasiz, lekin sovg'a uchun bellashmaysiz.`);
     else {
       lines.push(`🎁 <b>Sovg'a yo'li</b> (ixtiyoriy): kitob sovg'alari uchun bellashish uchun 3 shartdan birini bajaring.`,
         `1️⃣ Kanalga ${a.invites.goal} ta do'st: <b>${a.invites.count} / ${a.invites.goal}</b>${a.ready.invite ? ' ✅' : ''}`,
         `2️⃣ ${sumFmt(a.pay.amount)} so'm depozit${a.pay.status === 'new' ? ' · ⏳ tasdiqlash kutilyapti' : a.pay.status === 'no' ? ' · tasdiqlanmadi, qayta yuborishingiz mumkin' : ''}`,
         `3️⃣ Chellenjga ${a.refs.goal} ta do'st: <b>${a.refs.count} / ${a.refs.goal}</b>${a.ready.ref ? ' ✅' : ''}`,
-        "Buni chellenj davomida ham bajarsangiz bo'ladi.");
+        `⏳ Buni ${ch.join_close ? fmtUzDay(ch.join_close) + ' soat 23:59 gacha' : "qo'shilish yopilguncha"} bajaring.`);
       kbO.push([{ text: '🔗 Kanalga taklif havolam', callback_data: 'ch:i:' + ch.id }]);
       if (a.ready.invite) kbO.push([{ text: "✅ Bajarildi: kanalga do'stlar", callback_data: 'ch:d:' + ch.id }]);
       if (a.pay.status !== 'new') kbO.push([{ text: "💳 Depozit to'lash", callback_data: 'ch:p:' + ch.id }]);
@@ -2123,7 +2130,7 @@ async function botChallengeCallback(env, origin, q) {
   }
   if (act === 'd' || act === 'e') {
     const r = await submitDone(env, ch, uid, act === 'd' ? 'invite' : 'ref');
-    await ans(r.error === 'not_ready' ? "Shart hali bajarilmagan" : r.error ? 'Xatolik' : "So'rov adminga yuborildi", !!r.error);
+    await ans(r.error === 'not_ready' ? "Shart hali bajarilmagan" : r.error === 'prize_closed' ? "Sovg'a yo'li yopilgan" : r.error ? 'Xatolik' : "So'rov adminga yuborildi", !!r.error);
     await sendChMenu(env, origin, chat, ch, uid, menuMsg);
     return;
   }
@@ -2136,7 +2143,7 @@ async function botChallengeCallback(env, origin, q) {
   }
   if (act === 'c') {
     const r = await submitPayment(env, ch, uid, 'cash', null);
-    await ans(r.error ? "To'lov allaqachon tasdiqlangan" : 'Yuborildi');
+    await ans(r.error === 'prize_closed' ? "Sovg'a yo'li yopilgan" : r.error ? "To'lov allaqachon tasdiqlangan" : 'Yuborildi');
     if (!r.error) await tg(env, 'sendMessage', { chat_id: chat, text: "✅ Yuborildi. Pulni adminga topshirganingizdan keyin admin tasdiqlaydi va bot sizga xabar beradi." });
     return;
   }
@@ -2165,7 +2172,7 @@ async function botReceiptPhoto(env, m) {
   let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
   const r = await submitPayment(env, ch, uid, 'card', btoa(bin));
   await db.prepare('DELETE FROM app_meta WHERE k=?').bind(PAYW(uid)).run();
-  await tg(env, 'sendMessage', { chat_id: m.chat.id, text: r.error ? "To'lovingiz allaqachon tasdiqlangan." : "✅ Chek qabul qilindi. Admin tasdiqlagach bot sizga xabar beradi va guruhga kirish yo'li ochiladi." });
+  await tg(env, 'sendMessage', { chat_id: m.chat.id, text: r.error === 'prize_closed' ? "Sovg'a yo'li yopilgan, chek qabul qilinmadi." : r.error ? "To'lovingiz allaqachon tasdiqlangan." : "✅ Chek qabul qilindi. Admin tasdiqlagach bot sizga xabar beradi va guruhga kirish yo'li ochiladi." });
   return true;
 }
 // ---------- Botdan hammaga e'lon (faqat egasi botda «Hammaga yuborish»ni bosgandan keyin) ----------
@@ -2181,7 +2188,7 @@ const SORRY_TEXT = "🙏 Kechirasiz! Kechki eslatmada ba'zilaringizga «Bugun o'
 const APP_KB = (origin) => ({ inline_keyboard: [[{ text: '📲 Ilovani ochish', web_app: { url: origin + '/' } }]] });
 // 1-yanvar: guruhga hali kirmagan ishtirokchilarga «hamma bepul, sovg'a uchun shart» xabari
 const FREE_KEY = 'bc-2027-01-01-free';
-const freeText = (ch) => `🎉 Yangilik: «${ch.title}»ga endi hamma bepul qatnashadi!\n\nSiz chellenjga yozilgansiz. Ertaga, 2-yanvarda boshlaymiz: har kuni kamida ${ch.pages || 10} bet o'qiysiz, ilovada kundalik yozasiz va dalil kartasini guruhga ulashasiz.\n\n🤝 Birinchi qadam: pastdagi «Guruhga kirish» tugmasini bosing va qo'shilish so'rovini yuboring. Bot sizni darhol qabul qiladi.\n\n🎁 Kitob sovg'alari uchun bellashmoqchi bo'lsangiz, 3 shartdan birini bajaring: kanalga ${ch.invite_goal || 7} ta do'st taklif qilish, ${sumFmt(ch.pay_amount ?? 25000)} so'm depozit yoki chellenjga ${ch.ref_goal || 2} ta do'st taklif qilish. Buni chellenj davomida ham qilsa bo'ladi.\n\n⏳ Qo'shilish bugun 23:59 da yopiladi.`;
+const freeText = (ch) => `🎉 Yangilik: «${ch.title}»ga endi hamma bepul qatnashadi!\n\nSiz chellenjga yozilgansiz. Ertaga, 2-yanvarda boshlaymiz: har kuni kamida ${ch.pages || 10} bet o'qiysiz, ilovada kundalik yozasiz va dalil kartasini guruhga ulashasiz.\n\n🤝 Birinchi qadam: pastdagi «Guruhga kirish» tugmasini bosing va qo'shilish so'rovini yuboring. Bot sizni darhol qabul qiladi.\n\n🎁 Kitob sovg'alari uchun bellashmoqchi bo'lsangiz, 3 shartdan birini bajaring: kanalga ${ch.invite_goal || 7} ta do'st taklif qilish, ${sumFmt(ch.pay_amount ?? 25000)} so'm depozit yoki chellenjga ${ch.ref_goal || 2} ta do'st taklif qilish. Buni bugun 23:59 gacha bajaring.\n\n⏳ Qo'shilish bugun 23:59 da yopiladi.`;
 // Egasi qoralamani nusxalab tahrirlasa, tepadagi «📣 ... (qoralama)» sarlavha qatorlari xabarga kirib ketmasin
 const stripBcHeader = (t) => { let x = String(t || ''); for (;;) { const y = x.replace(/^\s*📣 [^\n]*\(qoralama\)[^\n]*\n*/u, ''); if (y === x) break; x = y; } return x.trim(); };
 const audNg = (b) => { const m = /^ng:(\d+)$/.exec((b && b.aud) || ''); return m ? +m[1] : null; };
