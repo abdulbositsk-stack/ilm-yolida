@@ -2182,6 +2182,8 @@ const APP_KB = (origin) => ({ inline_keyboard: [[{ text: '📲 Ilovani ochish', 
 // 1-yanvar: guruhga hali kirmagan ishtirokchilarga «hamma bepul, sovg'a uchun shart» xabari
 const FREE_KEY = 'bc-2027-01-01-free';
 const freeText = (ch) => `🎉 Yangilik: «${ch.title}»ga endi hamma bepul qatnashadi!\n\nSiz chellenjga yozilgansiz. Ertaga, 2-yanvarda boshlaymiz: har kuni kamida ${ch.pages || 10} bet o'qiysiz, ilovada kundalik yozasiz va dalil kartasini guruhga ulashasiz.\n\n🤝 Birinchi qadam: pastdagi «Guruhga kirish» tugmasini bosing va qo'shilish so'rovini yuboring. Bot sizni darhol qabul qiladi.\n\n🎁 Kitob sovg'alari uchun bellashmoqchi bo'lsangiz, 3 shartdan birini bajaring: kanalga ${ch.invite_goal || 7} ta do'st taklif qilish, ${sumFmt(ch.pay_amount ?? 25000)} so'm depozit yoki chellenjga ${ch.ref_goal || 2} ta do'st taklif qilish. Buni chellenj davomida ham qilsa bo'ladi.\n\n⏳ Qo'shilish bugun 23:59 da yopiladi.`;
+// Egasi qoralamani nusxalab tahrirlasa, tepadagi «📣 ... (qoralama)» sarlavha qatorlari xabarga kirib ketmasin
+const stripBcHeader = (t) => { let x = String(t || ''); for (;;) { const y = x.replace(/^\s*📣 [^\n]*\(qoralama\)[^\n]*\n*/u, ''); if (y === x) break; x = y; } return x.trim(); };
 const audNg = (b) => { const m = /^ng:(\d+)$/.exec((b && b.aud) || ''); return m ? +m[1] : null; };
 // Chellenj a'zolaridan guruhda yo'qlari (guruh botga ulanmagan bo'lsa, hammasi)
 async function ngMembers(env, chId, after, limit) {
@@ -2212,6 +2214,7 @@ async function sendBcPreview(env, origin, b) {
     while (more) { const r = await ngMembers(env, ngc, after, 200); ch = r.ch; ids = ids.concat(r.ids); after = r.last; more = r.more; }
     const kb = { inline_keyboard: [[{ text: `✅ Yuborish (${ids.length} kishi)`, callback_data: 'bc:go:' + b.id }], [{ text: '❌ Bekor qilish', callback_data: 'bc:no:' + b.id }]] };
     const who = ch && ch.group_chat ? `Chellenjga yozilgan, lekin guruhga hali kirmagan ${ids.length} kishiga boradi` : `Guruh botga ulanmagani uchun guruhdagilarni ajrata olmadim: chellenjga yozilgan hamma ${ids.length} kishiga boradi`;
+    if (b.image) await tg(env, 'sendPhoto', { chat_id: env.ADMIN_ID, photo: /^https:/.test(b.image) ? b.image : origin + b.image, caption: "🖼 Xabar shu rasm bilan boradi (matn rasm tagida bo'ladi)." }).catch(() => null);
     const j = await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, text: `📣 Ishtirokchilarga xabar (qoralama). ${who}:\n\n${b.text}`, reply_markup: kb });
     if (j.ok) {
       await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, reply_to_message_id: j.result.message_id, text: "✏️ Matnni o'zgartirish uchun shu xabarga javob (reply) qilib yangi matnni yuboring." }).catch(() => null);
@@ -2258,6 +2261,16 @@ async function runBroadcasts(env, origin, nowSec) {
   await bcTable(db);
   for (const x of BROADCASTS) await db.prepare("INSERT OR IGNORE INTO broadcasts (k,text,status,created_at) VALUES (?,?,'draft',?)").bind(x.key, x.text, nowSec).run();
   await db.prepare('ALTER TABLE broadcasts ADD COLUMN aud TEXT').run().catch(() => null);
+  await db.prepare('ALTER TABLE broadcasts ADD COLUMN image TEXT').run().catch(() => null);
+  // 1-yanvar: egasining tahriridagi sarlavha qatorlarini olib tashlash va sovg'a kitoblar posterini qo'shish
+  if (!(await db.prepare("SELECT v FROM app_meta WHERE k='free_fix_v1'").first().catch(() => null))) {
+    const fb = await db.prepare("SELECT * FROM broadcasts WHERE k='bc-2027-01-01-free' AND status IN ('draft','sent_admin')").first();
+    if (fb) {
+      if (fb.admin_msg && fb.status === 'sent_admin') await tg(env, 'editMessageReplyMarkup', { chat_id: env.ADMIN_ID, message_id: fb.admin_msg, reply_markup: { inline_keyboard: [[{ text: '🔄 Rasm bilan yangilandi, pastda', callback_data: 'bc:x' }]] } }).catch(() => null);
+      await db.prepare("UPDATE broadcasts SET text=?, image='/posts/02b-sovgalar.jpg', status='draft' WHERE id=?").bind(stripBcHeader(fb.text).slice(0, 1000), fb.id).run();
+    }
+    await db.prepare("INSERT INTO app_meta (k,v) VALUES ('free_fix_v1',?)").bind(String(nowSec)).run();
+  }
   await db.prepare("INSERT OR IGNORE INTO broadcasts (k,text,status,created_at,aud) VALUES (?,?,'draft',?,'app')").bind(SORRY_KEY, SORRY_TEXT, nowSec).run();
   if (!(await db.prepare('SELECT 1 FROM broadcasts WHERE k=?').bind(FREE_KEY).first())) {
     const chF = await db.prepare("SELECT * FROM challenges WHERE open_join=1 AND (join_close IS NULL OR join_close>=?1) AND date(start, '+'||(days-1)||' days')>=?1 ORDER BY start LIMIT 1").bind(tashToday()).first().catch(() => null);
@@ -2268,7 +2281,7 @@ async function runBroadcasts(env, origin, nowSec) {
         await db.prepare("UPDATE broadcasts SET status='cancelled' WHERE id=?").bind(o.id).run();
         if (o.admin_msg) await tg(env, 'editMessageReplyMarkup', { chat_id: env.ADMIN_ID, message_id: o.admin_msg, reply_markup: { inline_keyboard: [[{ text: "❌ Eskirdi: endi kirish bepul", callback_data: 'bc:x' }]] } }).catch(() => null);
       }
-      await db.prepare("INSERT OR IGNORE INTO broadcasts (k,text,status,created_at,aud) VALUES (?,?,'draft',?,?)").bind(FREE_KEY, freeText(chF), nowSec, 'ng:' + chF.id).run();
+      await db.prepare("INSERT OR IGNORE INTO broadcasts (k,text,status,created_at,aud,image) VALUES (?,?,'draft',?,?,'/posts/02b-sovgalar.jpg')").bind(FREE_KEY, freeText(chF), nowSec, 'ng:' + chF.id).run();
     }
   }
   if (!(await db.prepare('SELECT 1 FROM broadcasts WHERE k=?').bind(NUDGE_KEY).first())) {
@@ -2293,7 +2306,8 @@ async function runBroadcasts(env, origin, nowSec) {
   } else us = await db.prepare(`SELECT id FROM users WHERE id>?3 AND ${AUD_WHERE} ORDER BY id LIMIT 150`).bind(String(env.ADMIN_ID), audCh(b), b.cursor || 0).all();
   let sent = 0, failed = 0, blocked = 0, cur = b.cursor || 0, wait = false;
   for (const u of us.results) {
-    const j = await tg(env, 'sendMessage', { chat_id: u.id, text: b.text, reply_markup: ngCh ? { inline_keyboard: [...(groupLink(ngCh) ? [[{ text: '🤝 Guruhga kirish', url: groupLink(ngCh) }]] : []), [{ text: '🏁 Chellenj menyusi', callback_data: 'ch:m:0' }]] } : audCh(b) !== null ? NJ_KB : b.aud === 'app' ? APP_KB(origin) : BC_KB(origin) }).catch(() => ({ ok: false }));
+    const rm = ngCh ? { inline_keyboard: [...(groupLink(ngCh) ? [[{ text: '🤝 Guruhga kirish', url: groupLink(ngCh) }]] : []), [{ text: '🏁 Chellenj menyusi', callback_data: 'ch:m:0' }]] } : null;
+    const j = b.image && rm && b.text.length <= 1024 ? await tg(env, 'sendPhoto', { chat_id: u.id, photo: /^https:/.test(b.image) ? b.image : origin + b.image, caption: b.text, reply_markup: rm }).catch(() => ({ ok: false })) : await tg(env, 'sendMessage', { chat_id: u.id, text: b.text, reply_markup: ngCh ? { inline_keyboard: [...(groupLink(ngCh) ? [[{ text: '🤝 Guruhga kirish', url: groupLink(ngCh) }]] : []), [{ text: '🏁 Chellenj menyusi', callback_data: 'ch:m:0' }]] } : audCh(b) !== null ? NJ_KB : b.aud === 'app' ? APP_KB(origin) : BC_KB(origin) }).catch(() => ({ ok: false }));
     if (j.ok) sent++;
     else if (j.error_code === 429) { wait = true; break; }
     else if (j.error_code === 403 || /blocked|deactivated|chat not found/i.test(j.description || '')) blocked++;
@@ -2587,7 +2601,7 @@ async function botWebhook(request, env) {
       await bcTable(env.DB);
       const b = await env.DB.prepare("SELECT * FROM broadcasts WHERE status='sent_admin' AND admin_msg IN (?,?) ORDER BY id DESC LIMIT 1").bind(rid, rid - 1).first();
       if (b) {
-        await env.DB.prepare("UPDATE broadcasts SET text=?, status='draft' WHERE id=?").bind(m.text.trim().slice(0, 3500), b.id).run();
+        await env.DB.prepare("UPDATE broadcasts SET text=?, status='draft' WHERE id=?").bind(stripBcHeader(m.text).slice(0, b.image ? 1000 : 3500), b.id).run();
         if (b.admin_msg) await tg(env, 'editMessageReplyMarkup', { chat_id: m.chat.id, message_id: b.admin_msg, reply_markup: { inline_keyboard: [[{ text: '✏️ Tahrirlandi, yangisi pastda', callback_data: 'bc:x' }]] } }).catch(() => null);
         const nb = await env.DB.prepare('SELECT * FROM broadcasts WHERE id=?').bind(b.id).first();
         await sendBcPreview(env, new URL(request.url).origin, nb);
