@@ -1561,7 +1561,7 @@ async function shareImage(env, key) {
 }
 
 // --- Kunlik eslatma va takrorlash (Cloudflare cron har 5 daqiqada chaqiradi) ---
-const CRON_BATCH = 40;
+const CRON_BATCH = 25;
 // Navbatdagi postlarga admin so'ragan tuzatishlar (2026-12-27): kanal postlarida qo'shilish shartlari va pul haqida gap yo'q.
 // Faqat hali qoralama turgan postlarga tegadi va bir marta ishlaydi (eski matn qolgan bo'lsagina).
 const POST_FIXES = [
@@ -1701,7 +1701,7 @@ async function runExtraReminders(env, origin, nowSec) {
     const [h, m] = String(u.remind_at || '21:00').split(':').map(Number), main = h * 60 + m;
     if (mins >= 540 && mins < 600 && u.last_morning_day !== day && Math.abs(main - 540) >= 60) due.push({ u, day, slot: 'm' });
     else if (mins >= 1350 && mins < 1410 && u.last_late_day !== day && Math.abs(main - 1350) >= 60) due.push({ u, day, slot: 'l' });
-    if (due.length >= 150) break;
+    if (due.length >= 25) break;
   }
   if (!due.length) return 0;
   let sent = 0;
@@ -1803,6 +1803,9 @@ export async function runCron(env, origin, nowSec = now()) {
   ]);
   const recalled = [];
   let sent = 0;
+  // Yuborishdan OLDIN belgilaymiz: ish yarmida uzilsa ham (Telegram yoki Cloudflare cheklovi) hech kimga ikki marta bormaydi
+  await db.prepare(`UPDATE users SET last_remind_day = CASE id ${due.map(() => 'WHEN ? THEN ?').join(' ')} END WHERE id IN (${ph})`)
+    .bind(...due.flatMap((u) => [u.id, u.day]), ...ids).run();
   for (const u of due) {
     const en = u.lang === 'en';
     const rows = reads.results.filter((r) => r.user_id === u.id);
@@ -2317,9 +2320,9 @@ async function runBroadcasts(env, origin, nowSec) {
   if (!b) return 0;
   let us, ngCh = null, ngLast = null, ngMore = false;
   if (audNg(b) !== null) {
-    const r = await ngMembers(env, audNg(b), b.cursor || 0, 150);
+    const r = await ngMembers(env, audNg(b), b.cursor || 0, 18);
     ngCh = r.ch; ngLast = r.last; ngMore = r.more; us = { results: r.ids.map((id) => ({ id })) };
-  } else us = await db.prepare(`SELECT id FROM users WHERE id>?3 AND ${AUD_WHERE} ORDER BY id LIMIT 150`).bind(String(env.ADMIN_ID), audCh(b), b.cursor || 0).all();
+  } else us = await db.prepare(`SELECT id FROM users WHERE id>?3 AND ${AUD_WHERE} ORDER BY id LIMIT 35`).bind(String(env.ADMIN_ID), audCh(b), b.cursor || 0).all();
   let sent = 0, failed = 0, blocked = 0, cur = b.cursor || 0, wait = false;
   for (const u of us.results) {
     const rm = ngCh ? { inline_keyboard: [...(groupLink(ngCh) ? [[{ text: '🤝 Guruhga kirish', url: groupLink(ngCh) }]] : []), [{ text: '🏁 Chellenj menyusi', callback_data: 'ch:m:0' }]] } : null;
@@ -2329,10 +2332,12 @@ async function runBroadcasts(env, origin, nowSec) {
     else if (j.error_code === 403 || /blocked|deactivated|chat not found/i.test(j.description || '')) blocked++;
     else failed++;
     cur = u.id;
+    // Har xabardan keyin joyni saqlaymiz: ish uzilsa, keyingi safar shu joydan davom etadi, hech kimga ikki marta bormaydi
+    await db.prepare('UPDATE broadcasts SET cursor=? WHERE id=?').bind(cur, b.id).run();
     await new Promise((r) => setTimeout(r, 45));
   }
   if (ngCh && !wait) cur = Math.max(cur, ngLast || 0);
-  const done = ngCh ? !wait && !ngMore : !wait && us.results.length < 150;
+  const done = ngCh ? !wait && !ngMore : !wait && us.results.length < 35;
   await db.prepare('UPDATE broadcasts SET cursor=?, sent=sent+?, failed=failed+?, blocked=blocked+?, status=?, done_at=? WHERE id=?')
     .bind(cur, sent, failed, blocked, done ? 'done' : 'sending', done ? nowSec : null, b.id).run();
   if (done) {
