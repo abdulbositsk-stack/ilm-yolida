@@ -110,6 +110,8 @@ let reactCol = false;
 async function ensureReactCol(db) {
   if (reactCol) return;
   await db.prepare('ALTER TABLE hearts ADD COLUMN kind TEXT').run().catch(() => null);
+  // Hamma bepul qo'shiladigan, sovg'a uchun shart qo'yilgan chellenj (1-yanvar)
+  await db.prepare('ALTER TABLE challenges ADD COLUMN open_join INTEGER DEFAULT 0').run().catch(() => null);
   reactCol = true;
 }
 const noteOut = (r) => ({
@@ -613,7 +615,8 @@ async function chMine(db, ch, uid, today) {
   ]);
   const book = m.results[0] && m.results[0].id ? m.results[0] : null;
   const entries = e.results.map((x) => entryState(x, ch));
-  return { done, pages, today_pages: t ? t.pages : 0, days: r.results, book, entries, excuses: x.results, eligible: eligibility(ch, entries, today, x.results) };
+  const acc = await db.prepare('SELECT access FROM challenge_members WHERE challenge_id=? AND user_id=?').bind(ch.id, uid).first();
+  return { done, pages, today_pages: t ? t.pages : 0, days: r.results, book, entries, excuses: x.results, eligible: eligibility(ch, entries, today, x.results, acc && acc.access) };
 }
 // Kunlik holat: me'yor bajarildimi, 23:59 gacha bajarildimi va karta ulashildimi
 function entryState(x, ch) {
@@ -624,7 +627,9 @@ function entryState(x, ch) {
 // Sovg'aga talabgorlik: boshlanishdan kechagacha (va bugun bajarilgan bo'lsa bugun ham) har kuni o'z vaqtida me'yor + karta
 // Qoldirilgan kunlar (tasdiqlangan muhim sababdan tashqari) MISS_LIMIT ga yetsa, chellenj shu ishtirokchi uchun to'xtaydi
 const MISS_LIMIT = 2;
-function eligibility(ch, entries, today, excuses = []) {
+function eligibility(ch, entries, today, excuses = [], access) {
+  // Bepul kirishli chellenjda sovg'a faqat 3 shartdan birini bajarganlarga (sovg'a yo'li)
+  const prize = !(ch.gated && ch.open_join) || isGranted(access);
   const by = new Map(entries.map((x) => [x.day, x]));
   const exOk = new Set(excuses.filter((x) => x.status === 'ok').map((x) => x.day));
   const last = today > ch.end_day ? ch.end_day : today;
@@ -638,10 +643,10 @@ function eligibility(ch, entries, today, excuses = []) {
   const doneDays = entries.filter((x) => x.on_time && x.shared_on_time && x.day >= ch.start && x.day <= ch.end_day).length;
   const stopped = missed.length >= MISS_LIMIT;
   // O'rinlarga faqat muntazamlar: sababli kun ham talabgorlikdan chiqaradi, lekin chellenjda qoldiradi
-  return { ok: missed.length === 0 && excused.length === 0, stopped, missed, excused, days: doneDays, limit: MISS_LIMIT };
+  return { ok: prize && missed.length === 0 && excused.length === 0, noprize: !prize, stopped, missed, excused, days: doneDays, limit: MISS_LIMIT };
 }
 const parseGallery = (g) => { try { const a = JSON.parse(g || '[]'); return Array.isArray(a) ? a.filter((x) => x && typeof x.img === 'string' && /^\/prizes\/[\w-]+\.(jpg|png|webp)$/.test(x.img)).slice(0, 12).map((x) => ({ img: x.img, title: String(x.title || '').slice(0, 120), author: String(x.author || '').slice(0, 120) })) : []; } catch { return []; } };
-const chOut = (ch, extra) => ({ ...ch, pay_card: undefined, pay_holder: undefined, has_card: !!ch.pay_card, gated: !!ch.gated, gallery: parseGallery(ch.gallery), group_url: /^https:\/\/t\.me\/[\w+/-]+$/.test(ch.group_url || '') ? ch.group_url : '', promo: !!ch.promo, hidden: !!ch.hidden, joined: !!ch.joined, winners: ch.winners ?? 3, descr: ch.descr || '', announced: !!ch.results_at, ...extra });
+const chOut = (ch, extra) => ({ ...ch, pay_card: undefined, pay_holder: undefined, has_card: !!ch.pay_card, gated: !!ch.gated && !ch.open_join, prize_gated: !!ch.gated && !!ch.open_join, gallery: parseGallery(ch.gallery), group_url: /^https:\/\/t\.me\/[\w+/-]+$/.test(ch.group_url || '') ? ch.group_url : '', promo: !!ch.promo, hidden: !!ch.hidden, joined: !!ch.joined, winners: ch.winners ?? 3, descr: ch.descr || '', announced: !!ch.results_at, ...extra });
 on('GET', '/challenges', async (c) => {
   const db = c.env.DB, uid = c.user.id;
   const r = await db.prepare(CH_SELECT + (c.isAdmin ? '' : ' WHERE IFNULL(c.hidden,0)=0') + ' ORDER BY c.start DESC, c.id DESC LIMIT 30').bind(uid).all();
@@ -653,7 +658,7 @@ on('GET', '/challenges', async (c) => {
     const mm = ch.joined ? await db.prepare('SELECT m.access, m.book_id, (SELECT status FROM challenge_payments p WHERE p.challenge_id=m.challenge_id AND p.user_id=m.user_id) AS pay FROM challenge_members m WHERE m.challenge_id=? AND m.user_id=?').bind(ch.id, uid).first() : null;
     const my = mm ? { book: !!mm.book_id, access: ch.gated ? (mm.access || '') : 'open', pay: mm.pay || '' } : null;
     const o = chOut(ch, { done: mine ? mine.done : 0, my_pages: mine ? mine.pages : 0, today_pages: mine ? mine.today_pages : 0, top, my });
-    if (ch.gated && !c.isAdmin) o.group_url = '';
+    if (ch.gated && !c.isAdmin && !(ch.open_join && ch.joined)) o.group_url = '';
     out.push(o);
   }
   return json({ challenges: out, today: c.today });
@@ -668,7 +673,7 @@ on('GET', '/challenges/:id', async (c) => {
   const myRank = ch.joined ? board.findIndex((x) => x.id === uid) + 1 : null;
   const out = chOut(ch, { done: mine ? mine.done : 0, my_pages: mine ? mine.pages : 0, today_pages: mine ? mine.today_pages : 0 });
   // Yopiq chellenjda guruh havolasi faqat admin tasdiqlagan ishtirokchiga ko'rinadi
-  if (ch.gated && !c.isAdmin) { const am = ch.joined ? await db.prepare('SELECT access FROM challenge_members WHERE challenge_id=? AND user_id=?').bind(ch.id, uid).first() : null; if (!isGranted(am && am.access)) out.group_url = ''; }
+  if (ch.gated && !c.isAdmin && !(ch.open_join && ch.joined)) { const am = ch.joined ? await db.prepare('SELECT access FROM challenge_members WHERE challenge_id=? AND user_id=?').bind(ch.id, uid).first() : null; if (!isGranted(am && am.access)) out.group_url = ''; }
   return json({ challenge: out, board, mine, finishers, my_rank: myRank, today: c.today });
 });
 on('PATCH', '/challenges/:id', async (c) => {
@@ -703,15 +708,17 @@ async function chResults(c) {
   const ch = await c.env.DB.prepare(CH_SELECT + ' WHERE c.id=?2').bind(c.user.id, c.p.id).first();
   if (!ch) return null;
   const board = await chBoard(c.env.DB, ch, 200);
-  const [ent, exc] = await c.env.DB.batch([
+  const [ent, exc, accs] = await c.env.DB.batch([
     c.env.DB.prepare('SELECT user_id, day, from_page, to_page, ok_at, shared_at FROM challenge_entries WHERE challenge_id=?').bind(ch.id),
     c.env.DB.prepare('SELECT user_id, day, status FROM challenge_excuses WHERE challenge_id=?').bind(ch.id),
+    c.env.DB.prepare('SELECT user_id, access FROM challenge_members WHERE challenge_id=?').bind(ch.id),
   ]);
+  const accOf = new Map(accs.results.map((a) => [a.user_id, a.access]));
   const after = addDays(ch.end_day, 1);
   const finishers = board.filter((x) => {
     const es = ent.results.filter((e) => e.user_id === x.id).map((e) => entryState(e, ch));
     if (!es.length) return false;
-    const el = eligibility(ch, es, after, exc.results.filter((e) => e.user_id === x.id));
+    const el = eligibility(ch, es, after, exc.results.filter((e) => e.user_id === x.id), accOf.get(x.id));
     return el.ok;
   }).sort((a, b) => b.pages - a.pages); // g'oliblar: har kuni bajarganlar orasidan eng ko'p bet o'qiganlar
   const winners = finishers.slice(0, ch.winners ?? 3);
@@ -1012,7 +1019,7 @@ async function chAccess(env, ch, uid, verify = false) {
     pay: { amount: ch.pay_amount ?? 25000, has_card: !!ch.pay_card, status: p ? p.status : '', method: p ? p.method : '', refunded: !!(p && p.refunded_at) },
   };
 }
-const needAccess = async (c, ch) => !ch.gated || (await chAccess(c.env, ch, c.user.id)).granted;
+const needAccess = async (c, ch) => !ch.gated || !!ch.open_join || (await chAccess(c.env, ch, c.user.id)).granted;
 // Ishtirokchi shartni bajarib «Bajarildi»ni bosadi: admin tasdig'iga yuboriladi
 on('POST', '/challenges/:id/done', async (c) => {
   const ch = await c.env.DB.prepare('SELECT * FROM challenges WHERE id=?').bind(c.p.id).first();
@@ -1041,7 +1048,9 @@ const groupLink = (ch) => (/^https:\/\/t\.me\/[\w+/-]+$/.test((ch && ch.group_ur
 function accessOkMsg(origin, ch, why) {
   const g = groupLink(ch);
   const kb = [...(g ? [[{ text: '🤝 Guruhga kirish', url: g }]] : []), [{ text: '📲 Ilovani ochish', web_app: { url: origin + '/' } }]];
-  const text = `✅ «${ch.title}»: ${why}, kirishingiz ochildi!\n\n` + (g ? "Pastdagi «🤝 Guruhga kirish» tugmasini bosing va «Qo'shilish so'rovini yuborish»ni bosing: bot sizni darhol qabul qiladi." : "Guruh havolasini admin tez orada yuboradi.");
+  const text = ch.open_join
+    ? `✅ «${ch.title}»: ${why}, endi siz sovg'a yo'lidasiz: kitob sovg'alari uchun bellashasiz!` + (g ? "\n\nGuruhda hali bo'lmasangiz, pastdagi «🤝 Guruhga kirish» tugmasini bosib, qo'shilish so'rovini yuboring." : '')
+    : `✅ «${ch.title}»: ${why}, kirishingiz ochildi!\n\n` + (g ? "Pastdagi «🤝 Guruhga kirish» tugmasini bosing va «Qo'shilish so'rovini yuborish»ni bosing: bot sizni darhol qabul qiladi." : "Guruh havolasini admin tez orada yuboradi.");
   return { text, reply_markup: { inline_keyboard: kb } };
 }
 // Kirishni ochish yoki yopish (egasi): ilova yoki bot tugmasidan
@@ -1196,7 +1205,7 @@ on('GET', '/challenges/:id/admin', async (c) => {
   const rows = mem.results.map((m) => {
     const es = ent.results.filter((x) => x.user_id === m.user_id).map((x) => entryState(x, ch));
     const xs = exc.results.filter((x) => x.user_id === m.user_id);
-    const el = eligibility(ch, es, c.today, xs);
+    const el = eligibility(ch, es, c.today, xs, m.access);
     return {
       access: ch.gated ? (m.access || '') : 'open', invites: m.invites, refs: m.refs,
       excuses: xs, excused: el.excused, stopped: el.stopped,
@@ -1253,7 +1262,7 @@ on('PATCH', '/challenges/:id/stats', async (c) => {
 // Guruh uchun kunlik statistika matni
 export async function groupStatsText(db, ch, day) {
   const [mem, ent, exc] = await db.batch([
-    db.prepare('SELECT m.user_id, u.name, b.title, b.total_pages, b.cur_page FROM challenge_members m JOIN users u ON u.id=m.user_id LEFT JOIN books b ON b.id=m.book_id WHERE m.challenge_id=?').bind(ch.id),
+    db.prepare('SELECT m.user_id, m.access, u.name, b.title, b.total_pages, b.cur_page FROM challenge_members m JOIN users u ON u.id=m.user_id LEFT JOIN books b ON b.id=m.book_id WHERE m.challenge_id=?').bind(ch.id),
     db.prepare('SELECT user_id, day, from_page, to_page, ok_at, shared_at FROM challenge_entries WHERE challenge_id=? AND day<=?').bind(ch.id, day),
     db.prepare('SELECT user_id, day, status FROM challenge_excuses WHERE challenge_id=? AND day<=?').bind(ch.id, day),
   ]);
@@ -1263,7 +1272,7 @@ export async function groupStatsText(db, ch, day) {
   for (const m of mem.results) {
     const es = ent.results.filter((x) => x.user_id === m.user_id).map((x) => entryState(x, ch));
     const xs = exc.results.filter((x) => x.user_id === m.user_id);
-    const el = eligibility(ch, es, after, xs);
+    const el = eligibility(ch, es, after, xs, m.access);
     const e = es.find((x) => x.day === day);
     const bookTxt = m.title ? ` · «${escHtml(m.title)}»${m.total_pages ? ` ${m.cur_page || 0}/${m.total_pages}` : ''}` : '';
     if (e) total += e.pages;
@@ -1731,6 +1740,16 @@ export async function runCron(env, origin, nowSec = now()) {
     await db.prepare("UPDATE challenges SET invite_goal=7 WHERE gated=1 AND IFNULL(invite_goal,10)>7 AND (join_close IS NULL OR join_close>=?)").bind(tashToday()).run();
     await db.prepare("INSERT INTO app_meta (k,v) VALUES ('invgoal7_v1',?)").bind(String(nowSec)).run();
   })().catch((e) => console.error('invgoal', e));
+  // Bir martalik (egasining qarori, 1-yanvar): qo'shilish ochiq yopiq chellenjlarga hamma bepul kiradi, sovg'a faqat 3 shartdan birini bajarganlarga
+  await (async () => {
+    if (await db.prepare("SELECT v FROM app_meta WHERE k='openjoin_v1'").first()) return;
+    await db.prepare('ALTER TABLE challenges ADD COLUMN open_join INTEGER DEFAULT 0').run().catch(() => null);
+    await db.prepare("UPDATE challenges SET open_join=1 WHERE gated=1 AND (join_close IS NULL OR join_close>=?1) AND date(start, '+'||(days-1)||' days')>=?1").bind(tashToday()).run();
+    // Botning eski «5 ta do'st» tavsifi o'rniga yangi tartib
+    await tg(env, 'setMyShortDescription', { short_description: "Ilm yo'lida | 20 kunlik kitob chellenji: hamma bepul qatnashadi, kitob sovg'alari bor." }).catch(() => null);
+    await tg(env, 'setMyDescription', { description: "📚 «Ilm yo'lida» kitobxonlar ilovasi: kitob javoni, kunlik o'qish, iqtibos va xulosalar.\n\n🏁 20 kunlik kitob chellenjiga hamma bepul qo'shiladi. Kitob sovg'alari uchun bellashish uchun 3 shartdan birini bajarasiz.\n\nBoshlash uchun pastdagi «Start» tugmasini bosing." }).catch(() => null);
+    await db.prepare("INSERT INTO app_meta (k,v) VALUES ('openjoin_v1',?)").bind(String(nowSec)).run();
+  })().catch((e) => console.error('openjoin', e));
   await runBroadcasts(env, origin, nowSec).catch((e) => console.error('bc', e));
   await resendGroupLink(env, origin, nowSec).catch((e) => console.error('regroup', e));
   await (async () => {
@@ -1987,6 +2006,10 @@ const channelUrl = (env) => { const ch = String(channelId(env)); return ch.start
 function botSteps(ch, a, hasBook) {
   const granted = a.granted, review = a.review || (a.pay && a.pay.status === 'new' && !granted);
   const cur = !a.joined ? 1 : !granted ? (review ? 3 : 2) : 4;
+  if (ch.gated && ch.open_join) {
+    const cur2 = !a.joined ? 1 : 4;
+    return ["<b>Qo'shilish yo'li:</b>", ...[[1, 'Chellenjga yozilish'], [4, "Chellenj guruhiga qo'shilish"]].map(([k, l], i) => `${k < cur2 ? '✅' : k === cur2 ? '▶️' : '▫️'} ${i + 1}. ${l}${k === 1 && a.joined && !hasBook ? " (kitobni ilovada tanlang)" : ''}`)].join('\n');
+  }
   const items = ch.gated ? [[1, "Chellenjga yozilish"], [2, "Kirish shartlaridan birini bajarish"], [3, "Admin tasdig'i"], [4, "Chellenj guruhiga qo'shilish"]] : [[1, 'Chellenjga yozilish'], [4, "Guruhga qo'shilish"]];
   return ["<b>Qo'shilish yo'li:</b>", ...items.map(([k, l], i) => `${k < cur ? '✅' : k === cur ? '▶️' : '▫️'} ${i + 1}. ${l}${k === 1 && a.joined && !hasBook ? " (kitobni ilovada tanlang)" : ''}`)].join('\n');
 }
@@ -2003,9 +2026,30 @@ async function chMenu(env, origin, ch, uid) {
   if (!a.joined) {
     const closed = ch.join_close && tashToday() > ch.join_close;
     const lines = [...head, ''];
-    if (ch.gated) lines.push(`🔑 Qatnashish uchun 3 yo'ldan birini bajarasiz:`, `1️⃣ Kanalga ${a.invites.goal} ta do'st taklif qilish`, `2️⃣ ${sumFmt(a.pay.amount)} so'm depozit`, `3️⃣ Chellenjga ${a.refs.goal} ta do'st taklif qilish`, '');
+    if (ch.gated && ch.open_join) lines.push(`🆓 Chellenjga hamma bepul qo'shiladi.`, `🎁 Kitob sovg'alari uchun bellashmoqchi bo'lsangiz, 3 shartdan birini bajarasiz: kanalga ${a.invites.goal} ta do'st, ${sumFmt(a.pay.amount)} so'm depozit yoki chellenjga ${a.refs.goal} ta do'st.`, '');
+    else if (ch.gated) lines.push(`🔑 Qatnashish uchun 3 yo'ldan birini bajarasiz:`, `1️⃣ Kanalga ${a.invites.goal} ta do'st taklif qilish`, `2️⃣ ${sumFmt(a.pay.amount)} so'm depozit`, `3️⃣ Chellenjga ${a.refs.goal} ta do'st taklif qilish`, '');
     lines.push(closed ? "Qo'shilish yopilgan." : `Avval chellenjga qo'shiling${ch.join_close ? ` (${ch.join_close} gacha ochiq)` : ''}.`);
     return { text: lines.join('\n'), kb: closed ? [[app]] : [[{ text: "✅ Chellenjga qo'shilish", callback_data: 'ch:j:' + ch.id }], [app]] };
+  }
+  if (ch.gated && ch.open_join) {
+    const g = groupLink(ch), kbO = [...(g ? [[{ text: '🤝 Guruhga kirish', url: g }]] : [])];
+    const lines = [...head, '', `✅ Siz chellenjdasiz! Guruhga qo'shilish so'rovini yuboring: bot sizni avtomatik qabul qiladi.`, ''];
+    if (a.granted) lines.push(`🎁 Siz sovg'a yo'lidasiz: kitob sovg'alari uchun bellashasiz.`);
+    else if (a.review) lines.push(`🎁 Sovg'a yo'li: so'rovingiz admin tasdig'ini kutyapti.`);
+    else {
+      lines.push(`🎁 <b>Sovg'a yo'li</b> (ixtiyoriy): kitob sovg'alari uchun bellashish uchun 3 shartdan birini bajaring.`,
+        `1️⃣ Kanalga ${a.invites.goal} ta do'st: <b>${a.invites.count} / ${a.invites.goal}</b>${a.ready.invite ? ' ✅' : ''}`,
+        `2️⃣ ${sumFmt(a.pay.amount)} so'm depozit${a.pay.status === 'new' ? ' · ⏳ tasdiqlash kutilyapti' : a.pay.status === 'no' ? ' · tasdiqlanmadi, qayta yuborishingiz mumkin' : ''}`,
+        `3️⃣ Chellenjga ${a.refs.goal} ta do'st: <b>${a.refs.count} / ${a.refs.goal}</b>${a.ready.ref ? ' ✅' : ''}`,
+        "Buni chellenj davomida ham bajarsangiz bo'ladi.");
+      kbO.push([{ text: '🔗 Kanalga taklif havolam', callback_data: 'ch:i:' + ch.id }]);
+      if (a.ready.invite) kbO.push([{ text: "✅ Bajarildi: kanalga do'stlar", callback_data: 'ch:d:' + ch.id }]);
+      if (a.pay.status !== 'new') kbO.push([{ text: "💳 Depozit to'lash", callback_data: 'ch:p:' + ch.id }]);
+      kbO.push([{ text: '👥 Chellenjga taklif havolam', callback_data: 'ch:r:' + ch.id }]);
+      if (a.ready.ref) kbO.push([{ text: "✅ Bajarildi: chellenjga do'stlar", callback_data: 'ch:e:' + ch.id }]);
+    }
+    kbO.push([{ text: '🔄 Yangilash', callback_data: 'ch:m:' + ch.id }, app]);
+    return { text: lines.join('\n'), kb: kbO };
   }
   if (a.granted) {
     return { text: [...head, '', `✅ Kirishingiz ochilgan. Guruhga qo'shilish so'rovini yuboring: bot sizni avtomatik qabul qiladi.`].join('\n'),
@@ -2135,6 +2179,22 @@ const nudgeText = (ch) => `🎉 Yangilik: chellenjga qo'shilish shartlari osonla
 const SORRY_KEY = 'bc-2026-12-30-uzr';
 const SORRY_TEXT = "🙏 Kechirasiz! Kechki eslatmada ba'zilaringizga «Bugun o'qidingizmi?» degan xabar xato keldi: kitobingizda betni belgilagan bo'lsangiz ham, bot buni o'qish deb sanamagan edi. Xato tuzatildi.\n\n📍 Endi kitobingizda «Betni belgilash» orqali qaysi betdaligingizni yozsangiz, o'sha kungi o'qishingiz hisoblanadi va ketma-ketligingiz davom etadi.\n\n✍️ Yana bir imkoniyat: o'qiyotgan kitobingizdan iqtibos, xulosa va qaydlaringizni ilovada yozib borishingiz mumkin. Pastdagi ➕ tugmasini bosib, «Iqtibos yoki xulosa yozish»ni tanlang. Yozganlaringiz «O'rganganlarim» bo'limida saqlanadi, xohlasangiz ochiq qilib boshqalar bilan ulashasiz.\n\nSabr va fikrlaringiz uchun rahmat, ilovani birga yaxshilaymiz! 📚";
 const APP_KB = (origin) => ({ inline_keyboard: [[{ text: '📲 Ilovani ochish', web_app: { url: origin + '/' } }]] });
+// 1-yanvar: guruhga hali kirmagan ishtirokchilarga «hamma bepul, sovg'a uchun shart» xabari
+const FREE_KEY = 'bc-2027-01-01-free';
+const freeText = (ch) => `🎉 Yangilik: «${ch.title}»ga endi hamma bepul qatnashadi!\n\nSiz chellenjga yozilgansiz. Ertaga, 2-yanvarda boshlaymiz: har kuni kamida ${ch.pages || 10} bet o'qiysiz, ilovada kundalik yozasiz va dalil kartasini guruhga ulashasiz.\n\n🤝 Birinchi qadam: pastdagi «Guruhga kirish» tugmasini bosing va qo'shilish so'rovini yuboring. Bot sizni darhol qabul qiladi.\n\n🎁 Kitob sovg'alari uchun bellashmoqchi bo'lsangiz, 3 shartdan birini bajaring: kanalga ${ch.invite_goal || 7} ta do'st taklif qilish, ${sumFmt(ch.pay_amount ?? 25000)} so'm depozit yoki chellenjga ${ch.ref_goal || 2} ta do'st taklif qilish. Buni chellenj davomida ham qilsa bo'ladi.\n\n⏳ Qo'shilish bugun 23:59 da yopiladi.`;
+const audNg = (b) => { const m = /^ng:(\d+)$/.exec((b && b.aud) || ''); return m ? +m[1] : null; };
+// Chellenj a'zolaridan guruhda yo'qlari (guruh botga ulanmagan bo'lsa, hammasi)
+async function ngMembers(env, chId, after, limit) {
+  const ch = await env.DB.prepare('SELECT * FROM challenges WHERE id=?').bind(chId).first();
+  if (!ch) return { ch: null, ids: [], last: after, more: false };
+  const r = (await env.DB.prepare('SELECT user_id FROM challenge_members WHERE challenge_id=? AND user_id>? AND user_id<>? ORDER BY user_id LIMIT ?').bind(chId, after, String(env.ADMIN_ID || 0), limit).all()).results;
+  const ids = [];
+  for (const x of r) {
+    if (ch.group_chat) { const j = await tg(env, 'getChatMember', { chat_id: ch.group_chat, user_id: x.user_id }).catch(() => null); const st = j && j.ok && j.result && j.result.status; if (['member', 'administrator', 'creator', 'restricted'].includes(st)) continue; }
+    ids.push(x.user_id);
+  }
+  return { ch, ids, last: r.length ? r[r.length - 1].user_id : after, more: r.length === limit };
+}
 const NJ_KB = { inline_keyboard: [[{ text: "🏁 Chellenjga qo'shilish", callback_data: 'ch:m:0' }]] };
 // Auditoriya: hamma yoki "nj:<chellenj>" = shu chellenjda kirishi ochilmaganlar
 const AUD_WHERE = `id<>?1 AND (?2 IS NULL OR NOT EXISTS (SELECT 1 FROM challenge_members m JOIN challenges c ON c.id=m.challenge_id WHERE m.challenge_id=?2 AND m.user_id=users.id AND (IFNULL(c.gated,0)=0 OR (IFNULL(m.access,'')<>'' AND m.access NOT LIKE 'rv:%'))))`;
@@ -2146,6 +2206,19 @@ async function bcTable(db) {
 }
 const bcAudience = (db, b) => db.prepare(`SELECT COUNT(*) AS k FROM users WHERE ${AUD_WHERE}`);
 async function sendBcPreview(env, origin, b) {
+  const ngc = audNg(b);
+  if (ngc !== null) {
+    let ids = [], after = 0, more = true, ch = null;
+    while (more) { const r = await ngMembers(env, ngc, after, 200); ch = r.ch; ids = ids.concat(r.ids); after = r.last; more = r.more; }
+    const kb = { inline_keyboard: [[{ text: `✅ Yuborish (${ids.length} kishi)`, callback_data: 'bc:go:' + b.id }], [{ text: '❌ Bekor qilish', callback_data: 'bc:no:' + b.id }]] };
+    const who = ch && ch.group_chat ? `Chellenjga yozilgan, lekin guruhga hali kirmagan ${ids.length} kishiga boradi` : `Guruh botga ulanmagani uchun guruhdagilarni ajrata olmadim: chellenjga yozilgan hamma ${ids.length} kishiga boradi`;
+    const j = await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, text: `📣 Ishtirokchilarga xabar (qoralama). ${who}:\n\n${b.text}`, reply_markup: kb });
+    if (j.ok) {
+      await tg(env, 'sendMessage', { chat_id: env.ADMIN_ID, reply_to_message_id: j.result.message_id, text: "✏️ Matnni o'zgartirish uchun shu xabarga javob (reply) qilib yangi matnni yuboring." }).catch(() => null);
+      await env.DB.prepare("UPDATE broadcasts SET status='sent_admin', admin_msg=? WHERE id=?").bind(j.result.message_id ?? null, b.id).run();
+    }
+    return j;
+  }
   const n = await bcAudience(env.DB).bind(String(env.ADMIN_ID || 0), audCh(b)).first();
   const nj = audCh(b) !== null;
   const kb = { inline_keyboard: [[{ text: `✅ ${nj ? 'Yuborish' : 'Hammaga yuborish'} (${n.k} kishi)`, callback_data: 'bc:go:' + b.id }], [{ text: '❌ Bekor qilish', callback_data: 'bc:no:' + b.id }]] };
@@ -2186,6 +2259,18 @@ async function runBroadcasts(env, origin, nowSec) {
   for (const x of BROADCASTS) await db.prepare("INSERT OR IGNORE INTO broadcasts (k,text,status,created_at) VALUES (?,?,'draft',?)").bind(x.key, x.text, nowSec).run();
   await db.prepare('ALTER TABLE broadcasts ADD COLUMN aud TEXT').run().catch(() => null);
   await db.prepare("INSERT OR IGNORE INTO broadcasts (k,text,status,created_at,aud) VALUES (?,?,'draft',?,'app')").bind(SORRY_KEY, SORRY_TEXT, nowSec).run();
+  if (!(await db.prepare('SELECT 1 FROM broadcasts WHERE k=?').bind(FREE_KEY).first())) {
+    const chF = await db.prepare("SELECT * FROM challenges WHERE open_join=1 AND (join_close IS NULL OR join_close>=?1) AND date(start, '+'||(days-1)||' days')>=?1 ORDER BY start LIMIT 1").bind(tashToday()).first().catch(() => null);
+    if (chF) {
+      // Shart talab qilgan eski eslatma qoralamalari endi eskirdi
+      const olds = (await db.prepare("SELECT * FROM broadcasts WHERE k IN ('bc-2026-12-29-chellenj','bc-2026-12-30-nudge','bc-2026-12-30-nudge2') AND status IN ('draft','sent_admin')").all()).results;
+      for (const o of olds) {
+        await db.prepare("UPDATE broadcasts SET status='cancelled' WHERE id=?").bind(o.id).run();
+        if (o.admin_msg) await tg(env, 'editMessageReplyMarkup', { chat_id: env.ADMIN_ID, message_id: o.admin_msg, reply_markup: { inline_keyboard: [[{ text: "❌ Eskirdi: endi kirish bepul", callback_data: 'bc:x' }]] } }).catch(() => null);
+      }
+      await db.prepare("INSERT OR IGNORE INTO broadcasts (k,text,status,created_at,aud) VALUES (?,?,'draft',?,?)").bind(FREE_KEY, freeText(chF), nowSec, 'ng:' + chF.id).run();
+    }
+  }
   if (!(await db.prepare('SELECT 1 FROM broadcasts WHERE k=?').bind(NUDGE_KEY).first())) {
     const ch = await ilChallenge(env);
     if (ch && ch.gated && (!ch.join_close || ch.join_close >= tashToday())) {
@@ -2201,10 +2286,14 @@ async function runBroadcasts(env, origin, nowSec) {
   for (const b of drafts.results) await sendBcPreview(env, origin, b);
   const b = await db.prepare("SELECT * FROM broadcasts WHERE status='sending' ORDER BY id LIMIT 1").first();
   if (!b) return 0;
-  const us = await db.prepare(`SELECT id FROM users WHERE id>?3 AND ${AUD_WHERE} ORDER BY id LIMIT 150`).bind(String(env.ADMIN_ID), audCh(b), b.cursor || 0).all();
+  let us, ngCh = null, ngLast = null, ngMore = false;
+  if (audNg(b) !== null) {
+    const r = await ngMembers(env, audNg(b), b.cursor || 0, 150);
+    ngCh = r.ch; ngLast = r.last; ngMore = r.more; us = { results: r.ids.map((id) => ({ id })) };
+  } else us = await db.prepare(`SELECT id FROM users WHERE id>?3 AND ${AUD_WHERE} ORDER BY id LIMIT 150`).bind(String(env.ADMIN_ID), audCh(b), b.cursor || 0).all();
   let sent = 0, failed = 0, blocked = 0, cur = b.cursor || 0, wait = false;
   for (const u of us.results) {
-    const j = await tg(env, 'sendMessage', { chat_id: u.id, text: b.text, reply_markup: audCh(b) !== null ? NJ_KB : b.aud === 'app' ? APP_KB(origin) : BC_KB(origin) }).catch(() => ({ ok: false }));
+    const j = await tg(env, 'sendMessage', { chat_id: u.id, text: b.text, reply_markup: ngCh ? { inline_keyboard: [...(groupLink(ngCh) ? [[{ text: '🤝 Guruhga kirish', url: groupLink(ngCh) }]] : []), [{ text: '🏁 Chellenj menyusi', callback_data: 'ch:m:0' }]] } : audCh(b) !== null ? NJ_KB : b.aud === 'app' ? APP_KB(origin) : BC_KB(origin) }).catch(() => ({ ok: false }));
     if (j.ok) sent++;
     else if (j.error_code === 429) { wait = true; break; }
     else if (j.error_code === 403 || /blocked|deactivated|chat not found/i.test(j.description || '')) blocked++;
@@ -2212,7 +2301,8 @@ async function runBroadcasts(env, origin, nowSec) {
     cur = u.id;
     await new Promise((r) => setTimeout(r, 45));
   }
-  const done = !wait && us.results.length < 150;
+  if (ngCh && !wait) cur = Math.max(cur, ngLast || 0);
+  const done = ngCh ? !wait && !ngMore : !wait && us.results.length < 150;
   await db.prepare('UPDATE broadcasts SET cursor=?, sent=sent+?, failed=failed+?, blocked=blocked+?, status=?, done_at=? WHERE id=?')
     .bind(cur, sent, failed, blocked, done ? 'done' : 'sending', done ? nowSec : null, b.id).run();
   if (done) {
@@ -2373,7 +2463,7 @@ async function botWebhook(request, env) {
     const m = await env.DB.prepare('SELECT access FROM challenge_members WHERE challenge_id=? AND user_id=?').bind(ch.id, uid).first();
     const staff = String(uid) === String(env.ADMIN_ID) || !!(await env.DB.prepare('SELECT 1 FROM admins WHERE user_id=?').bind(uid).first().catch(() => null));
     const dm = jr.user_chat_id || uid;
-    if (staff || (m && (!ch.gated || isGranted(m.access)))) {
+    if (staff || (m && (!ch.gated || ch.open_join || isGranted(m.access)))) {
       await tg(env, 'approveChatJoinRequest', { chat_id: chatId, user_id: uid });
       await tg(env, 'sendMessage', { chat_id: dm, text: `🤝 «${ch.title}» guruhiga xush kelibsiz! Har kuni kundaligingizni ilovada yozib, dalil kartasini shu guruhga ulashasiz.` }).catch(() => null);
     } else {

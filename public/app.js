@@ -181,6 +181,7 @@ const T = {
   js_next: ['{0}-qadam: {1}', 'Step {0}: {1}'], js_go: ['Davom etish', 'Continue'], js_choose: ["Qaysi yo'l sizga qulay? Bittasini tanlang:", 'Which way suits you? Pick one:'],
   js_other: ["◀ Boshqa yo'lni tanlash", '◀ Pick another way'], js_inv: ["Kanalga {0} ta do'st", '{0} friends to the channel'], js_pay: ["{0} so'm depozit", '{0} so‘m deposit'], js_ref: ["Chellenjga {0} ta do'st", '{0} friends to the challenge'],
   js_ready: ["✅ Siz ro'yxatdasiz", "✅ You're in"], js_ready_d: ['Chellenj {0} kuni boshlanadi. Shu kuni ilovada birinchi kundaligingizni yozasiz.', 'The challenge starts on {0}. That day you write your first log in the app.'],
+  pz_title: ["Sovg'a yo'li", 'Prize track'], pz_d: ["Chellenjda hamma bepul qatnashadi. Kitob sovg'alari uchun bellashmoqchi bo'lsangiz, quyidagi 3 shartdan birini bajaring. Buni chellenj davomida ham qilsa bo'ladi.", 'Everyone takes part for free. To compete for the book prizes, complete any one of these 3, even during the challenge.'], pz_in: ["Siz sovg'a yo'lidasiz: kitob sovg'alari uchun bellashasiz", "You're on the prize track"], pz_no: ["Sovg'a uchun bellashish uchun 3 shartdan birini bajaring", 'Complete one condition to compete for prizes'],
   js_rules: ["📋 Qoidalar va sovg'alar", '📋 Rules and prizes'], js_book_ok: ['Kitob: {0}', 'Book: {0}'],
   ac_title: ['🔑 Qatnashish shartlari', '🔑 How to get access'], ac_d: ["Chellenjda qatnashish uchun quyidagi 3 yo'ldan bittasini bajaring. Bajarilgach «Bajarildi» tugmasi yonadi: bosing, admin tasdiqlagach chellenj guruhiga kirish yo'li ochiladi.", 'Complete any one of these 3. When done, the «Done» button lights up: press it, and after the admin approves, the group link opens.'],
   ac_inv: ["Kanalga {0} ta do'stingizni shaxsiy havolangiz orqali taklif qiling. Ular 2-yanvarda ham kanalda bo'lishi kerak.", 'Invite {0} friends to the channel with your personal link. They must still be in the channel on January 2.'],
@@ -763,13 +764,14 @@ function chDetail() {
   ${showPath ? joinPath(c, D, P.acc, today) + `<details class="card rules"><summary><b>${t('js_rules')}</b></summary><p class="txt" style="margin-top:4px">${t('ch_rule', c.pages, c.days, c.winners)}</p><p class="txt"><b>${t('el_rule', c.pages)}</b> ${t('el_rule2', 2)}</p>
   ${c.descr ? `<p class="txt">${esc(c.descr)}</p>` : ''}${c.gallery && c.gallery.length ? `<h3 style="margin-top:10px">${t('gal_title')}</h3>${galleryHtml(c.gallery)}` : ''}<p class="mut">${t('ch_join_note')}</p></details>` : `  ${c.gallery && c.gallery.length ? `<div class="card"><h3>${t('gal_title')}</h3>${galleryHtml(c.gallery)}</div>` : ''}
   <div class="card"><h3>${t('ch_rules')}</h3><p class="txt" style="margin-top:4px">${t('ch_rule', c.pages, c.days, c.winners)}</p><p class="txt"><b>${t('el_rule', c.pages)}</b> ${t('el_rule2', 2)}</p>
-  ${c.gated ? `<h3 style="margin-top:12px">${t('ac_title')}</h3><p class="mut">${t('ac_d')}</p><ol class="acl"><li>${t('ac_inv', c.invite_goal || 10)}</li><li>${t('ac_pay', fmtSum(c.pay_amount ?? 25000))}</li><li>${t('ac_ref', c.ref_goal || 2)}</li></ol>` : ''}${c.descr ? `<p class="txt">${esc(c.descr)}</p>` : ''}
+  ${c.gated ? `<h3 style="margin-top:12px">${t('ac_title')}</h3><p class="mut">${t('ac_d')}</p><ol class="acl"><li>${t('ac_inv', c.invite_goal || 10)}</li><li>${t('ac_pay', fmtSum(c.pay_amount ?? 25000))}</li><li>${t('ac_ref', c.ref_goal || 2)}</li></ol>` : ''}${c.prize_gated ? `<h3 style="margin-top:12px">🎁 ${t('pz_title')}</h3><p class="mut">${t('pz_d')}</p><ol class="acl"><li>${t('ac_inv', c.invite_goal || 10)}</li><li>${t('ac_pay', fmtSum(c.pay_amount ?? 25000))}</li><li>${t('ac_ref', c.ref_goal || 2)}</li></ol>` : ''}${c.descr ? `<p class="txt">${esc(c.descr)}</p>` : ''}
   ${c.joined && c.group_url && !c.gated ? `<button class="g" style="margin-top:10px;width:100%" data-a="opengroup" data-v="${esc(c.group_url)}">${t('group_join', esc(c.title))}</button>` : ''}
   ${c.join_close ? `<p class="mut">${today > c.join_close ? t('jc_closed') : t('jc_until', esc(fmtDay(c.join_close)))}</p>` : ''}
   ${!c.joined && stt !== 'over' && !(c.join_close && today > c.join_close) ? (S.chJoin ? '' : `<button style="margin-top:10px;width:100%" data-a="cjoin" data-id="${c.id}">${t('join')}</button>`) + `<p class="mut">${t('ch_join_note')}</p>` : ''}</div>
   ${!c.joined && stt !== 'over' && S.chJoin && !(c.join_close && today > c.join_close) ? joinForm(c) : ''}
   ${c.joined && (!D.mine || !D.mine.book || S.chSwitch) && stt !== 'over' ? joinForm(c, true) : ''}
   ${c.joined && c.gated && P.acc ? accessHtml(c, P.acc) : ''}
+  ${c.joined && c.prize_gated && P.acc ? prizeHtml(c, P.acc) : ''}
 `}
   ${c.joined && D.mine && D.mine.book && (!c.gated || (P.acc && P.acc.granted)) ? entryForm(c, D.mine, stt, today) : ''}
   ${c.joined && !showPath ? `<div class="card"><div class="row sp"><h3>${t('ch_my')}</h3>${D.my_rank ? `<span class="tag o">#${D.my_rank}</span>` : ''}</div>
@@ -844,6 +846,12 @@ function accessHtml(c, A2) {
   if (A2.review) return `<div class="card hi" id="acc"><h3>${t('ac_title')}</h3><div class="elig n" style="background:var(--bg);color:var(--ink)">${t('ac_rv')}</div></div>`;
   return `<div class="card hi" id="acc"><h3>${t('ac_title')}</h3><p class="mut">${t('ac_d')}</p>${accTip(c, A2, 'invite')}${accTip(c, A2, 'pay')}${accTip(c, A2, 'ref')}</div>`;
 }
+// Bepul kirishli chellenjda: sovg'a yo'li (ixtiyoriy, 3 shartdan biri)
+function prizeHtml(c, A2) {
+  if (A2.granted) return `<div class="card"><div class="elig y">🎁 ${t('pz_in')}</div></div>`;
+  if (A2.review) return `<div class="card hi" id="acc"><h3>🎁 ${t('pz_title')}</h3><div class="elig n" style="background:var(--bg);color:var(--ink)">${t('ac_rv')}</div></div>`;
+  return `<div class="card hi" id="acc"><h3>🎁 ${t('pz_title')}</h3><p class="mut">${t('pz_d')}</p>${accTip(c, A2, 'invite')}${accTip(c, A2, 'pay')}${accTip(c, A2, 'ref')}</div>`;
+}
 function accTip(c, A2, path) {
   const doneBtn = (p) => A2.ready && A2.ready[p] ? `<button style="margin-top:8px;width:100%" data-a="acdone" data-id="${c.id}" data-v="${p}">${t('ac_done')}</button>` : `<button class="g" style="margin-top:8px;width:100%" disabled>${t('ac_done')}</button>`;
   const bar = (n, g) => `<div class="bar"><i style="width:${Math.min(100, (n / g) * 100)}%"></i></div><div class="mut">${t('ac_prog', n, g)}</div>`;
@@ -884,7 +892,7 @@ function entryForm(c, M, stt, today) {
   const chips = (x) => `<div class="chips"><span class="${x.ok ? 'y' : 'n'}">${x.ok ? '✓' : '✕'} ${t('st_ok')}</span><span class="${x.on_time ? 'y' : 'n'}">${x.on_time ? '✓ ' + t('st_time') : '✕ ' + t('st_late')}</span><span class="${x.shared_on_time ? 'y' : 'n'}">${x.shared ? '✓ ' + t('st_sh') : '✕ ' + t('st_nosh')}</span></div>`;
   const EL = M.eligible;
   return `<div class="card hi" id="centry"><div class="row sp"><h3>${t('ce_title')}</h3>${stt === 'live' ? `<div class="seg" style="margin:0"><button aria-pressed="${S.ceDay !== 'y'}" data-a="ceday" data-v="t">${t('today')}</button>${today > c.start ? `<button aria-pressed="${S.ceDay === 'y'}" data-a="ceday" data-v="y">${t('yesterday')}</button>` : ''}</div>` : ''}</div>
-  ${EL ? (EL.stopped ? `<div class="elig n">${t('st_stop', EL.missed.length)}</div>` : `<div class="elig ${EL.ok ? 'y' : 'n'}">${EL.ok ? t('el_ok') : t('el_bad', EL.missed.length + (EL.excused || []).length)}</div>`) : ''}
+  ${EL ? (EL.stopped ? `<div class="elig n">${t('st_stop', EL.missed.length)}</div>` : `<div class="elig ${EL.ok ? 'y' : 'n'}">${EL.ok ? t('el_ok') : EL.noprize && !EL.missed.length && !(EL.excused || []).length ? '🎁 ' + t('pz_no') : t('el_bad', EL.missed.length + (EL.excused || []).length)}</div>`) : ''}
   <div class="who" style="margin-top:8px">${cover(b)}<div class="grow"><b>${esc(b.title)}</b>${b.author ? `<div class="mut">${esc(b.author)}</div>` : ''}
   <button class="link mut" data-a="swbook">${t('sw_book')}</button>
   ${b.total_pages ? `<div class="bar"><i style="width:${pct}%"></i></div><div class="mut">${b.cur_page >= b.total_pages ? t('ce_done_book') : t('ce_book', b.cur_page || 0, b.total_pages) + (pace ? ' · ' + t('ce_pace', pace) : '')}</div>` : ''}</div></div>
@@ -1249,7 +1257,7 @@ async function loadChOpen() {
   const [j] = await Promise.all([api('GET', '/challenges/' + S.chOpen.id), S.lib ? null : loadLib()]);
   if (!S.chOpen) return;
   S.chOpen.data = j;
-  S.chOpen.acc = j.challenge.gated && j.challenge.joined ? await api('GET', `/challenges/${S.chOpen.id}/access${S.payStep === 'card' ? '?step=pay' : ''}`) : null;
+  S.chOpen.acc = (j.challenge.gated || j.challenge.prize_gated) && j.challenge.joined ? await api('GET', `/challenges/${S.chOpen.id}/access${S.payStep === 'card' ? '?step=pay' : ''}`) : null;
 }
 async function enterTab(tab) {
   S.tab = tab; S.open = null; S.prof = null; S.tagPage = null; S.bookPage = null; S.myBook = null; S.cards = false; S.chOpen = null; S.chEdit = false; S.chRes = null;
