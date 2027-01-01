@@ -2662,6 +2662,18 @@ async function botWebhook(request, env) {
       return new Response('ok');
     }
   }
+  // Egasi: kutib turgan e'lon qoralamalarini hozir qayta ko'rsatish
+  if (m && m.chat && m.chat.type === 'private' && m.from && typeof m.text === 'string' && /^\/qoralama\b/i.test(m.text) && String(m.from.id) === String(env.ADMIN_ID)) {
+    await bcTable(env.DB);
+    await env.DB.prepare('ALTER TABLE broadcasts ADD COLUMN image TEXT').run().catch(() => null);
+    const rows = (await env.DB.prepare("SELECT * FROM broadcasts WHERE status IN ('draft','sent_admin') ORDER BY id").all()).results;
+    if (!rows.length) await tg(env, 'sendMessage', { chat_id: m.chat.id, text: "Kutib turgan qoralama yo'q." });
+    for (const b of rows) {
+      if (b.admin_msg) await tg(env, 'editMessageReplyMarkup', { chat_id: m.chat.id, message_id: b.admin_msg, reply_markup: { inline_keyboard: [[{ text: '🔄 Qayta yuborildi, pastda', callback_data: 'bc:x' }]] } }).catch(() => null);
+      await sendBcPreview(env, new URL(request.url).origin, b);
+    }
+    return new Response('ok');
+  }
   if (m && m.chat && m.chat.type === 'private' && m.from && typeof m.text === 'string' && /^\/raqamlar\b/i.test(m.text)) {
     if (!(await isStaff(env, m.from.id))) return new Response('ok');
     const ch = await ilChallenge(env);
